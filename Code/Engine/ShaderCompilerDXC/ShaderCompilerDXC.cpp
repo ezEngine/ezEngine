@@ -914,7 +914,7 @@ ezResult ezShaderCompilerDXC::ReflectShaderStage(ezShaderProgramData& inout_Data
     {
       auto& info = *vars[i];
 
-      ezLog::Info("Bound Resource: '{}' at slot {} (Count: {})", info.name, info.binding, info.count);
+      ezLog::Debug("Bound Resource: '{}' at slot {} (Count: {})", info.name, info.binding, info.count);
 
       ezShaderResourceBinding shaderResourceBinding;
       shaderResourceBinding.m_iBindGroup = static_cast<ezInt16>(info.set);
