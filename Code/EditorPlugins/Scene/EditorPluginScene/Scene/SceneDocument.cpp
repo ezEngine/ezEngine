@@ -1310,7 +1310,12 @@ const ezDocumentObject* ezSceneDocument::GetSettingsObject() const
 
 const ezSceneDocumentSettingsBase* ezSceneDocument::GetSettingsBase() const
 {
-  return static_cast<const ezSceneDocumentSettingsBase*>(m_ObjectMirror.GetNativeObjectPointer(GetSettingsObject()));
+  // The settings object is an ordinary top level object, thus an edit (e.g. over MCP) can delete it.
+  const ezDocumentObject* pSettingsObject = GetSettingsObject();
+  if (pSettingsObject == nullptr)
+    return nullptr;
+
+  return static_cast<const ezSceneDocumentSettingsBase*>(m_ObjectMirror.GetNativeObjectPointer(pSettingsObject));
 }
 
 ezStatus ezSceneDocument::CreateExposedProperty(ezObjectAccessorBase* pAccessor, const ezDocumentObject* pObject, const ezRTTI* pType, const ezAbstractProperty* pProperty, ezVariant index, ezExposedSceneProperty& out_key) const
@@ -1378,6 +1383,9 @@ ezInt32 ezSceneDocument::FindExposedParameter(ezObjectAccessorBase* pAccessor, c
     return -1;
 
   const ezPrefabDocumentSettings* settings = GetSettings<ezPrefabDocumentSettings>();
+  if (settings == nullptr)
+    return -1;
+
   for (ezUInt32 i = 0; i < settings->m_ExposedProperties.GetCount(); i++)
   {
     const auto& param = settings->m_ExposedProperties[i];
@@ -1874,76 +1882,83 @@ void ezSceneDocument::UpdateAssetDocumentInfo(ezAssetDocumentInfo* pInfo) const
     ezSet<ezString> alreadyExposed;
 
     auto pSettings = GetSettings<ezPrefabDocumentSettings>();
-    for (auto prop : pSettings->m_ExposedProperties)
+    if (pSettings == nullptr)
     {
-      auto pRootObject = GetObjectManager()->GetObject(prop.m_Object);
-      if (!pRootObject)
+      ezLog::Error("The prefab '{}' has no settings object, its exposed parameters are lost.", GetDocumentPath());
+    }
+    else
+    {
+      for (const auto& prop : pSettings->m_ExposedProperties)
       {
-        ezLog::Warning("The exposed scene property '{0}' does not point to a valid object and is skipped.", prop.m_sName);
-        continue;
-      }
-
-      ezObjectPropertyPathContext context = {pRootObject, GetObjectAccessor(), "Children"};
-
-      ezPropertyReference key;
-      auto res = ezObjectPropertyPath::ResolvePropertyPath(context, prop.m_sPropertyPath, key);
-      if (res.Failed())
-      {
-        ezLog::Warning("The exposed scene property '{0}' can no longer be resolved and is skipped.", prop.m_sName);
-        continue;
-      }
-      ezVariant value;
-
-      const ezExposedParameter* pSourceParameter = nullptr;
-      auto pLeafObject = GetObjectManager()->GetObject(key.m_Object);
-      if (const ezExposedParametersAttribute* pAttrib = key.m_pProperty->GetAttributeByType<ezExposedParametersAttribute>())
-      {
-        // If the target of the exposed parameter is yet another exposed parameter, we need to do the following:
-        // A: Get the default value from via an ezExposedParameterCommandAccessor. This ensures that in case the target does not actually exist (because it was not overwritten in this template instance) we get the default parameter of the exposed param instead.
-        // B: Replace the property type of the exposed parameter (which will always be an ezVariant inside the ezVariantDictionary) with the property type the exposed parameter actually points to.
-        const ezAbstractProperty* pParameterSourceProp = pLeafObject->GetType()->FindPropertyByName(pAttrib->GetParametersSource());
-        EZ_ASSERT_DEBUG(pParameterSourceProp, "The exposed parameter source '{0}' does not exist on type '{1}'", pAttrib->GetParametersSource(), pLeafObject->GetType()->GetTypeName());
-
-        ezExposedParameterCommandAccessor proxy(context.m_pAccessor, key.m_pProperty, pParameterSourceProp);
-        res = proxy.GetValue(pLeafObject, key.m_pProperty, value, key.m_Index);
-        if (key.m_Index.IsA<ezString>())
+        auto pRootObject = GetObjectManager()->GetObject(prop.m_Object);
+        if (!pRootObject)
         {
-          pSourceParameter = proxy.GetExposedParam(pLeafObject, key.m_Index.Get<ezString>());
+          ezLog::Warning("The exposed scene property '{0}' does not point to a valid object and is skipped.", prop.m_sName);
+          continue;
         }
-      }
-      else
-      {
-        res = context.m_pAccessor->GetValue(pLeafObject, key.m_pProperty, value, key.m_Index);
-      }
-      EZ_ASSERT_DEBUG(res.Succeeded(), "ResolvePropertyPath succeeded so GetValue should too");
 
-      // do not show the same parameter twice, even if they have different types, as the UI doesn't handle that case properly
-      // TODO: we should prevent users from using the same name for differently typed parameters
-      // don't do this earlier, we do want to validate each exposed property with the code above
-      if (alreadyExposed.Contains(prop.m_sName))
-        continue;
+        ezObjectPropertyPathContext context = {pRootObject, GetObjectAccessor(), "Children"};
 
-      alreadyExposed.Insert(prop.m_sName);
-
-      ezExposedParameter* param = EZ_DEFAULT_NEW(ezExposedParameter);
-      pExposedParams->m_Parameters.PushBack(param);
-      param->m_sName = prop.m_sName;
-      param->m_DefaultValue = value;
-      if (pSourceParameter)
-      {
-        // Copy properties of exposed parameter that we are exposing one level deeper.
-        param->m_sType = pSourceParameter->m_sType;
-        for (auto attrib : pSourceParameter->m_Attributes)
+        ezPropertyReference key;
+        auto res = ezObjectPropertyPath::ResolvePropertyPath(context, prop.m_sPropertyPath, key);
+        if (res.Failed())
         {
-          param->m_Attributes.PushBack(ezReflectionSerializer::Clone(attrib));
+          ezLog::Warning("The exposed scene property '{0}' can no longer be resolved and is skipped.", prop.m_sName);
+          continue;
         }
-      }
-      else
-      {
-        param->m_sType = key.m_pProperty->GetSpecificType()->GetTypeName();
-        for (auto attrib : key.m_pProperty->GetAttributes())
+        ezVariant value;
+
+        const ezExposedParameter* pSourceParameter = nullptr;
+        auto pLeafObject = GetObjectManager()->GetObject(key.m_Object);
+        if (const ezExposedParametersAttribute* pAttrib = key.m_pProperty->GetAttributeByType<ezExposedParametersAttribute>())
         {
-          param->m_Attributes.PushBack(ezReflectionSerializer::Clone(attrib));
+          // If the target of the exposed parameter is yet another exposed parameter, we need to do the following:
+          // A: Get the default value from via an ezExposedParameterCommandAccessor. This ensures that in case the target does not actually exist (because it was not overwritten in this template instance) we get the default parameter of the exposed param instead.
+          // B: Replace the property type of the exposed parameter (which will always be an ezVariant inside the ezVariantDictionary) with the property type the exposed parameter actually points to.
+          const ezAbstractProperty* pParameterSourceProp = pLeafObject->GetType()->FindPropertyByName(pAttrib->GetParametersSource());
+          EZ_ASSERT_DEBUG(pParameterSourceProp, "The exposed parameter source '{0}' does not exist on type '{1}'", pAttrib->GetParametersSource(), pLeafObject->GetType()->GetTypeName());
+
+          ezExposedParameterCommandAccessor proxy(context.m_pAccessor, key.m_pProperty, pParameterSourceProp);
+          res = proxy.GetValue(pLeafObject, key.m_pProperty, value, key.m_Index);
+          if (key.m_Index.IsA<ezString>())
+          {
+            pSourceParameter = proxy.GetExposedParam(pLeafObject, key.m_Index.Get<ezString>());
+          }
+        }
+        else
+        {
+          res = context.m_pAccessor->GetValue(pLeafObject, key.m_pProperty, value, key.m_Index);
+        }
+        EZ_ASSERT_DEBUG(res.Succeeded(), "ResolvePropertyPath succeeded so GetValue should too");
+
+        // do not show the same parameter twice, even if they have different types, as the UI doesn't handle that case properly
+        // TODO: we should prevent users from using the same name for differently typed parameters
+        // don't do this earlier, we do want to validate each exposed property with the code above
+        if (alreadyExposed.Contains(prop.m_sName))
+          continue;
+
+        alreadyExposed.Insert(prop.m_sName);
+
+        ezExposedParameter* param = EZ_DEFAULT_NEW(ezExposedParameter);
+        pExposedParams->m_Parameters.PushBack(param);
+        param->m_sName = prop.m_sName;
+        param->m_DefaultValue = value;
+        if (pSourceParameter)
+        {
+          // Copy properties of exposed parameter that we are exposing one level deeper.
+          param->m_sType = pSourceParameter->m_sType;
+          for (auto attrib : pSourceParameter->m_Attributes)
+          {
+            param->m_Attributes.PushBack(ezReflectionSerializer::Clone(attrib));
+          }
+        }
+        else
+        {
+          param->m_sType = key.m_pProperty->GetSpecificType()->GetTypeName();
+          for (auto attrib : key.m_pProperty->GetAttributes())
+          {
+            param->m_Attributes.PushBack(ezReflectionSerializer::Clone(attrib));
+          }
         }
       }
     }
@@ -2028,6 +2043,8 @@ ezTransformStatus ezSceneDocument::InternalTransformAsset(const char* szTargetFi
   if (m_DocumentType == DocumentType::Prefab)
   {
     const ezPrefabDocumentSettings* pSettings = GetSettings<ezPrefabDocumentSettings>();
+    if (pSettings == nullptr)
+      return ezStatus(ezFmt("The prefab '{}' has no settings object.", GetDocumentPath()));
 
     if (GetEditorEngineConnection() != nullptr)
     {
