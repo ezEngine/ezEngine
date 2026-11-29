@@ -80,7 +80,6 @@ ezForwardEventsToGameStateComponent;Forward Events To Game State;;https://ezengi
 ezResetTransformComponent;Reset Transform;;https://ezengine.net/pages/docs/animation/property-animation/reset-transform-component.html
 ezVolumeBoxComponent;Box Volume;;https://ezengine.net/pages/docs/effects/post-processing/volume-components.html
 ezVolumeSphereComponent;Sphere Volume;;https://ezengine.net/pages/docs/effects/post-processing/volume-components.html
-ezPostProcessingComponent;Post Processing;;https://ezengine.net/pages/docs/effects/post-processing/post-processing-component.html
 ezTwoBoneIKComponent;Two Bone IK;;https://ezengine.net/pages/docs/animation/skeletal-animation/ik/two-bone-ik-component.html
 ezAimIKComponent;Aim IK;;https://ezengine.net/pages/docs/animation/skeletal-animation/ik/aim-ik-component.html
 ezCreatureCrawlComponent;Creature Crawl;;https://ezengine.net/pages/docs/gameplay/creature-crawl-component.html

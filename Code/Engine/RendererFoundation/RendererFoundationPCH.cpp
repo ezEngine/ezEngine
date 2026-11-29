@@ -6,6 +6,7 @@ EZ_STATICLINK_LIBRARY(RendererFoundation)
     return;
 
   EZ_STATICLINK_REFERENCE(RendererFoundation_Device_Implementation_ImmutableSamplers);
+  EZ_STATICLINK_REFERENCE(RendererFoundation_Device_Implementation_OffscreenSwapChain);
   EZ_STATICLINK_REFERENCE(RendererFoundation_Device_Implementation_SharedTextureSwapChain);
   EZ_STATICLINK_REFERENCE(RendererFoundation_Device_Implementation_SwapChain);
   EZ_STATICLINK_REFERENCE(RendererFoundation_Profiling_Implementation_Profiling);

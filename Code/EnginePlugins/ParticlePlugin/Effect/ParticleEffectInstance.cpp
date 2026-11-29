@@ -834,4 +834,4 @@ const ezColor& ezParticleEffectInstance::GetColorParameter(const ezTempHashedStr
   return defaultValue;
 }
 
-EZ_STATICLINK_FILE(ParticlePlugin, ParticlePlugin_Effect_ParticleEffectInstance);
+

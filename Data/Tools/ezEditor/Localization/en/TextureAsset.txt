@@ -1,9 +1,9 @@
 # Asset Types
 
-Texture 2D;Texture 2D;;https://ezengine.net/pages/docs/graphics/textures-overview.html
-Texture 3D;Texture 3D
-Texture Cube;Texture Cube;;https://ezengine.net/pages/docs/graphics/textures-overview.html
-Render Target;Render Target;;https://ezengine.net/pages/docs/graphics/textures-overview.html
+Texture 2D;Texture 2D;;https://ezengine.net/pages/docs/graphics/textures/texture-2d-asset.html
+Texture 3D;Texture 3D;;https://ezengine.net/pages/docs/graphics/textures/texture-3d-asset.html
+Texture Cube;Texture Cube;;https://ezengine.net/pages/docs/graphics/textures/texture-cube-asset.html
+Render Target;Render Target;;https://ezengine.net/pages/docs/graphics/render-to-texture/render-target-asset.html
 
 # UI
 

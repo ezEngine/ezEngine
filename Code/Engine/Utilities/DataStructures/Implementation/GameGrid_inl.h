@@ -312,7 +312,7 @@ ezResult ezGameGridWithEdges<CellData, EdgeData>::Serialize(ezStreamWriter& ref_
 {
   auto& stream = ref_stream;
 
-  ezGameGrid<CellData>::Serialize(stream);
+  EZ_SUCCEED_OR_RETURN(ezGameGrid<CellData>::Serialize(stream));
 
   stream.WriteVersion(1);
 
@@ -326,7 +326,7 @@ ezResult ezGameGridWithEdges<CellData, EdgeData>::Deserialize(ezStreamReader& re
 {
   auto& stream = ref_stream;
 
-  ezGameGrid<CellData>::Deserialize(stream);
+  EZ_SUCCEED_OR_RETURN(ezGameGrid<CellData>::Deserialize(stream));
 
   const ezTypeVersion version = stream.ReadVersion(1);
   EZ_IGNORE_UNUSED(version);
