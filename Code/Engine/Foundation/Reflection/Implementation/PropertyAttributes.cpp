@@ -208,13 +208,6 @@ ezGroupAttribute::ezGroupAttribute(const char* szGroup, float fOrder)
 {
 }
 
-ezGroupAttribute::ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder)
-  : m_sGroup(szGroup)
-  , m_sIconName(szIconName)
-  , m_fOrder(fOrder)
-{
-}
-
 ezGroupAttribute::ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder, bool bCollapsedByDefault)
   : m_sGroup(szGroup)
   , m_sIconName(szIconName)

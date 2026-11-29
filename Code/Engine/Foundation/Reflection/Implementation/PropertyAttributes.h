@@ -238,12 +238,7 @@ class EZ_FOUNDATION_DLL ezGroupAttribute : public ezPropertyAttribute
 public:
   ezGroupAttribute();
   ezGroupAttribute(const char* szGroup, float fOrder = -1.0f);
-  ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder = -1.0f);
-
-  /// If bCollapsedByDefault is true, the property grid shows the group collapsed, unless the user expanded it before.
-  ///
-  /// Meant for groups of rarely used or advanced properties.
-  ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder, bool bCollapsedByDefault);
+  ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder = -1.0f, bool bCollapsedByDefault = false);
 
   const char* GetGroup() const { return m_sGroup; }
   const char* GetIconName() const { return m_sIconName; }
