@@ -39,18 +39,26 @@ void ezWindowOutputTargetGAL::CreateSwapchain(const ezGALWindowSwapChainCreation
   m_CurrentDesc = desc;
   // ezWindowOutputTargetGAL takes over the present mode and keeps it up to date with cvar_AppVSync.
   m_CurrentDesc.m_InitialPresentMode = ezGameApplication::cvar_AppVSync ? ezGALPresentMode::VSync : ezGALPresentMode::Immediate;
+  m_RequestedSize = desc.m_pWindow->GetClientAreaSize();
+
   const bool bSwapChainExisted = !m_hSwapChain.IsInvalidated();
   if (bSwapChainExisted)
   {
     ezGALDevice* pDevice = ezGALDevice::GetDefaultDevice();
-    pDevice->UpdateSwapChain(m_hSwapChain, ezGameApplication::cvar_AppVSync ? ezGALPresentMode::VSync : ezGALPresentMode::Immediate).AssertSuccess("");
+    pDevice->UpdateSwapChain(m_hSwapChain, m_CurrentDesc.m_InitialPresentMode).AssertSuccess("");
   }
   else
   {
-    m_Size = desc.m_pWindow->GetClientAreaSize();
+    m_Size = m_RequestedSize;
     ezWindowHandle nativeWindowHandle = desc.m_pWindow->GetNativeWindowHandle();
     ezWindowHandle invalidWindowHandle = INVALID_WINDOW_HANDLE_VALUE;
     m_hSwapChain = nativeWindowHandle == invalidWindowHandle ? ezGALOffscreenSwapChain::Create(m_CurrentDesc) : ezGALWindowSwapChain::Create(m_CurrentDesc);
+
+    // The swapchain updated event is sent before m_hSwapChain is set, so get the actual size here.
+    if (const ezGALSwapChain* pSwapChain = ezGALDevice::GetDefaultDevice()->GetSwapChain(m_hSwapChain))
+    {
+      m_Size = pSwapChain->GetCurrentSize();
+    }
   }
 }
 
@@ -64,9 +72,34 @@ void ezWindowOutputTargetGAL::AcquireImage()
   // For now, the actual acquire call is done during ezGALDevice::BeginFrame by calling ezGALDevice::EnqueueFrameSwapChain before the render loop.
   // This call is only used to recreate the swapchain at a safe location.
 
-  ezEnum<ezGALPresentMode> presentMode = ezGameApplication::cvar_AppVSync ? ezGALPresentMode::VSync : ezGALPresentMode::Immediate;
-  if (m_Size != m_CurrentDesc.m_pWindow->GetClientAreaSize() || presentMode != m_CurrentDesc.m_InitialPresentMode)
+  const ezSizeU32 currentSize = m_CurrentDesc.m_pWindow->GetClientAreaSize();
+  if (!currentSize.HasNonZeroArea())
   {
+    // A swapchain can't have a zero extent (e.g. minimized window). Keep the old one until the window has a valid size again.
+    return;
+  }
+
+  // Compare against the size that was requested, not the size of the swapchain (m_Size). The renderer may clamp the swapchain size to what the surface supports,
+  // in which case the swapchain size never matches the window size and comparing against it would recreate the swapchain every frame.
+  ezEnum<ezGALPresentMode> presentMode = ezGameApplication::cvar_AppVSync ? ezGALPresentMode::VSync : ezGALPresentMode::Immediate;
+  if (m_RequestedSize != currentSize || presentMode != m_CurrentDesc.m_InitialPresentMode)
+  {
+    const ezTime tNow = ezTime::Now();
+    if (tNow - m_RecreationCountStart > ezTime::MakeFromSeconds(5))
+    {
+      m_RecreationCountStart = tNow;
+      m_uiRecreationCount = 0;
+    }
+
+    ++m_uiRecreationCount;
+
+    // Resizing a window recreates the swapchain many times, but not every frame for several seconds.
+    if (m_uiRecreationCount > 100 && !m_bWarnedAboutRecreation)
+    {
+      m_bWarnedAboutRecreation = true;
+      ezLog::Warning("Swapchain was recreated {} times within 5 seconds. Requested size: {}x{} -> {}x{}, swapchain size: {}x{}, present mode: {} -> {}.", m_uiRecreationCount, m_RequestedSize.width, m_RequestedSize.height, currentSize.width, currentSize.height, m_Size.width, m_Size.height, m_CurrentDesc.m_InitialPresentMode.GetValue(), presentMode.GetValue());
+    }
+
     CreateSwapchain(m_CurrentDesc);
   }
 }

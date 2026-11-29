@@ -151,8 +151,11 @@ void ezQtEngineViewWidget::SyncToEngine()
   m_pViewConfig->m_Camera.GetProjectionMatrix((float)m_pViewportWidget->width() / (float)m_pViewportWidget->height(), cam.m_ProjMatrix);
 
   cam.m_uiHWND = (ezUInt64)(m_pViewportWidget->winId());
-  cam.m_uiWindowWidth = m_pViewportWidget->width() * this->devicePixelRatio();
-  cam.m_uiWindowHeight = m_pViewportWidget->height() * this->devicePixelRatio();
+  // This has to match the size of the native window exactly. Qt rounds when it converts the widget size to native pixels, so do the same here.
+  // Truncating instead gives a size that is one pixel too small at fractional DPI scaling, and some Vulkan drivers only allow swapchains of the exact native window size.
+  const QSize nativeSize = m_pViewportWidget->size() * m_pViewportWidget->devicePixelRatio();
+  cam.m_uiWindowWidth = nativeSize.width();
+  cam.m_uiWindowHeight = nativeSize.height();
   cam.m_bUpdatePickingData = m_bUpdatePickingData;
   cam.m_bEnablePickingSelected = IsPickingAgainstSelectionAllowed() && (!ezEditorInputContext::IsAnyInputContextActive() || ezEditorInputContext::GetActiveInputContext()->IsPickingSelectedAllowed());
   cam.m_bEnablePickTransparent = m_bPickTransparent;
