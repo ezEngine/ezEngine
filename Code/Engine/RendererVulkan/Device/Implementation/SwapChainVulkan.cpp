@@ -388,8 +388,12 @@ ezResult ezGALSwapChainVulkan::CreateSwapChainInternal()
     vk::SurfaceCapabilities2KHR surfaceCapabilities2;
     surfaceCapabilities2.pNext = &scalingCapabilities;
 
+    // (0xFFFFFFFF, 0xFFFFFFFF) is a special value for the scaled extents, meaning that the surface size is determined by the swapchain. It is not a usable range.
     if (m_pVulkanDevice->GetVulkanPhysicalDevice().getSurfaceCapabilities2KHR(&surfaceInfo, &surfaceCapabilities2) == vk::Result::eSuccess &&
-        (scalingCapabilities.supportedPresentScaling & vk::PresentScalingFlagBitsKHR::eStretch))
+        (scalingCapabilities.supportedPresentScaling & vk::PresentScalingFlagBitsKHR::eStretch) &&
+        scalingCapabilities.minScaledImageExtent.width != 0xFFFFFFFF && scalingCapabilities.maxScaledImageExtent.width != 0xFFFFFFFF &&
+        scalingCapabilities.maxScaledImageExtent.width >= scalingCapabilities.minScaledImageExtent.width &&
+        scalingCapabilities.maxScaledImageExtent.height >= scalingCapabilities.minScaledImageExtent.height)
     {
       bUseStretchScaling = true;
       minImageExtent = scalingCapabilities.minScaledImageExtent;
@@ -399,10 +403,32 @@ ezResult ezGALSwapChainVulkan::CreateSwapChainInternal()
 
   swapChainCreateInfo.imageArrayLayers = 1;
   swapChainCreateInfo.imageColorSpace = desiredColorSpace;
-  swapChainCreateInfo.imageExtent.width = m_WindowDesc.m_pWindow->GetClientAreaSize().width;
-  swapChainCreateInfo.imageExtent.height = m_WindowDesc.m_pWindow->GetClientAreaSize().height;
-  swapChainCreateInfo.imageExtent.width = ezMath::Clamp(swapChainCreateInfo.imageExtent.width, minImageExtent.width, maxImageExtent.width);
-  swapChainCreateInfo.imageExtent.height = ezMath::Clamp(swapChainCreateInfo.imageExtent.height, minImageExtent.height, maxImageExtent.height);
+  const ezSizeU32 requestedSize = m_WindowDesc.m_pWindow->GetClientAreaSize();
+  swapChainCreateInfo.imageExtent.width = ezMath::Clamp(requestedSize.width, minImageExtent.width, maxImageExtent.width);
+  swapChainCreateInfo.imageExtent.height = ezMath::Clamp(requestedSize.height, minImageExtent.height, maxImageExtent.height);
+
+  if (swapChainCreateInfo.imageExtent.width == 0 || swapChainCreateInfo.imageExtent.height == 0)
+  {
+    ezLog::Error("Can't create a Vulkan swapchain with a zero extent. Requested size: {}x{}, allowed extent: {}x{} - {}x{}.", requestedSize.width, requestedSize.height, minImageExtent.width, minImageExtent.height, maxImageExtent.width, maxImageExtent.height);
+    return EZ_FAILURE;
+  }
+
+  if (swapChainCreateInfo.imageExtent.width != requestedSize.width || swapChainCreateInfo.imageExtent.height != requestedSize.height)
+  {
+    // Typically happens when the size passed in for the window doesn't match the size of the native window, on drivers that only allow swapchains of exactly the native window size.
+    ezStringBuilder sMsg;
+    sMsg.SetFormat("Requested swapchain size {}x{} is not supported by the surface and is clamped to {}x{}. Allowed extent: {}x{} - {}x{}", requestedSize.width, requestedSize.height, swapChainCreateInfo.imageExtent.width, swapChainCreateInfo.imageExtent.height, minImageExtent.width, minImageExtent.height, maxImageExtent.width, maxImageExtent.height);
+    sMsg.AppendFormat(", surface size: {}x{}, stretch scaling: {}.", surfaceCapabilities.currentExtent.width, surfaceCapabilities.currentExtent.height, bUseStretchScaling);
+    if (m_bWarnedAboutClampedSize)
+    {
+      ezLog::Dev(sMsg);
+    }
+    else
+    {
+      m_bWarnedAboutClampedSize = true;
+      ezLog::Warning(sMsg);
+    }
+  }
   swapChainCreateInfo.imageFormat = desiredFormat;
 
   // We need eTransferDst to be able to resolve msaa textures into the backbuffer.
@@ -450,7 +476,13 @@ ezResult ezGALSwapChainVulkan::CreateSwapChainInternal()
   DestroySwapChainInternal(m_pVulkanDevice);
 
   vk::SwapchainKHR newSwapChain;
-  VK_SUCCEED_OR_RETURN_EZ_FAILURE(m_pVulkanDevice->GetVulkanDevice().createSwapchainKHR(&swapChainCreateInfo, nullptr, &newSwapChain));
+  const vk::Result createResult = m_pVulkanDevice->GetVulkanDevice().createSwapchainKHR(&swapChainCreateInfo, nullptr, &newSwapChain);
+  if (createResult != vk::Result::eSuccess)
+  {
+    ezLog::Error("createSwapchainKHR failed with {}. Extent: {}x{}, min image count: {}, format: {}, present mode: {}, stretch scaling: {}.", vk::to_string(createResult).c_str(), swapChainCreateInfo.imageExtent.width, swapChainCreateInfo.imageExtent.height, swapChainCreateInfo.minImageCount, vk::to_string(desiredFormat).c_str(), vk::to_string(presentMode).c_str(), bUseStretchScaling);
+    m_VulkanSwapChain = nullptr;
+    return EZ_FAILURE;
+  }
   if (!newSwapChain)
   {
     ezLog::Error("Failed to create Vulkan swap chain!");
@@ -487,6 +519,8 @@ ezResult ezGALSwapChainVulkan::CreateSwapChainInternal()
   }
   m_DefaultLayoutApplied.SetCount(uiSwapChainImages, false);
   m_CurrentSize = ezSizeU32(swapChainCreateInfo.imageExtent.width, swapChainCreateInfo.imageExtent.height);
+
+  ezLog::Dev("Created Vulkan swapchain: {}x{}, {} images (min {}), format {}, present mode {}, stretch scaling: {}, surface size: {}x{}.", m_CurrentSize.width, m_CurrentSize.height, uiSwapChainImages, swapChainCreateInfo.minImageCount, vk::to_string(desiredFormat).c_str(), vk::to_string(presentMode).c_str(), bUseStretchScaling, surfaceCapabilities.currentExtent.width, surfaceCapabilities.currentExtent.height);
   m_RenderTargets.m_hRTs[0] = m_SwapChainTextures[0];
 
   m_pVulkanDevice->s_SwapChainUpdatedEvent.Broadcast(this);

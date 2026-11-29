@@ -33,6 +33,7 @@ protected:
 protected:
   ezGALDeviceVulkan* m_pVulkanDevice = nullptr;
   ezEnum<ezGALPresentMode> m_CurrentPresentMode;
+  bool m_bWarnedAboutClampedSize = false; ///< The clamping warning is only logged once, as it would otherwise be repeated on every resize.
 
   vk::SurfaceKHR m_VulkanSurface;
   vk::SwapchainKHR m_VulkanSwapChain;

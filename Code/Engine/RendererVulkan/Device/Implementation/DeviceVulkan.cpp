@@ -391,6 +391,55 @@ vk::Result ezGALDeviceVulkan::SelectDeviceExtensions(vk::DeviceCreateInfo& devic
   return vk::Result::eSuccess;
 }
 
+namespace
+{
+  /// Logs the information that is needed to make sense of driver specific bug reports.
+  void LogPhysicalDeviceInfo(vk::PhysicalDevice physicalDevice)
+  {
+    EZ_LOG_BLOCK("Vulkan Device Info");
+
+    const vk::PhysicalDeviceProperties props = physicalDevice.getProperties();
+    ezLog::Info("Device: '{}', type: {}, vendor ID: 0x{}, device ID: 0x{}", props.deviceName.data(), vk::to_string(props.deviceType).c_str(), ezArgU(props.vendorID, 4, true, 16), ezArgU(props.deviceID, 4, true, 16));
+    ezLog::Info("API version: {}.{}.{}, driver version: 0x{}", VK_API_VERSION_MAJOR(props.apiVersion), VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_PATCH(props.apiVersion), ezArgU(props.driverVersion, 8, true, 16));
+
+    // The raw driver version is encoded differently by each vendor, the driver properties contain a readable version.
+    ezUInt32 uiExtensionCount = 0;
+    bool bDriverPropertiesSupported = false;
+    if (physicalDevice.enumerateDeviceExtensionProperties(nullptr, &uiExtensionCount, nullptr) == vk::Result::eSuccess)
+    {
+      ezDynamicArray<vk::ExtensionProperties> extensions;
+      extensions.SetCount(uiExtensionCount);
+      if (physicalDevice.enumerateDeviceExtensionProperties(nullptr, &uiExtensionCount, extensions.GetData()) == vk::Result::eSuccess)
+      {
+        for (const vk::ExtensionProperties& ext : extensions)
+        {
+          if (ezStringUtils::IsEqual(ext.extensionName.data(), VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME))
+          {
+            bDriverPropertiesSupported = true;
+            break;
+          }
+        }
+      }
+    }
+
+    if (bDriverPropertiesSupported)
+    {
+      vk::PhysicalDeviceDriverProperties driverProps;
+      vk::PhysicalDeviceProperties2 props2;
+      props2.pNext = &driverProps;
+      physicalDevice.getProperties2(&props2);
+      ezLog::Info("Driver: {} ({}), {}", driverProps.driverName.data(), vk::to_string(driverProps.driverID).c_str(), driverProps.driverInfo.data());
+    }
+
+    const vk::PhysicalDeviceMemoryProperties memProps = physicalDevice.getMemoryProperties();
+    for (ezUInt32 i = 0; i < memProps.memoryHeapCount; ++i)
+    {
+      const vk::MemoryHeap& heap = memProps.memoryHeaps[i];
+      ezLog::Info("Memory heap {}: {} MB{}", i, heap.size / (1024 * 1024), (heap.flags & vk::MemoryHeapFlagBits::eDeviceLocal) ? " (device local)" : "");
+    }
+  }
+} // namespace
+
 ezStringView ezGALDeviceVulkan::GetRendererPlatform()
 {
   return "Vulkan";
@@ -548,6 +597,7 @@ ezResult ezGALDeviceVulkan::InitPlatform()
   {
     m_Properties = m_PhysicalDevice.getProperties2();
     ezLog::Dev("Selected physical device \"{}\" for device creation.", m_Properties.properties.deviceName);
+    LogPhysicalDeviceInfo(m_PhysicalDevice);
 
     // This is a workaround for broken lavapipe drivers which cannot handle label scopes that span across multiple command buffers.
     ezStringBuilder sDeviceName = ezStringUtf8(m_Properties.properties.deviceName).GetView();
