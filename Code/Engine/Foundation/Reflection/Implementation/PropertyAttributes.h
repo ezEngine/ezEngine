@@ -238,16 +238,18 @@ class EZ_FOUNDATION_DLL ezGroupAttribute : public ezPropertyAttribute
 public:
   ezGroupAttribute();
   ezGroupAttribute(const char* szGroup, float fOrder = -1.0f);
-  ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder = -1.0f);
+  ezGroupAttribute(const char* szGroup, const char* szIconName, float fOrder = -1.0f, bool bCollapsedByDefault = false);
 
   const char* GetGroup() const { return m_sGroup; }
   const char* GetIconName() const { return m_sIconName; }
   float GetOrder() const { return m_fOrder; }
+  bool GetCollapsedByDefault() const { return m_bCollapsedByDefault; }
 
 private:
   ezUntrackedString m_sGroup;
   ezUntrackedString m_sIconName;
   float m_fOrder = -1.0f;
+  bool m_bCollapsedByDefault = false;
 };
 
 /// Derive from this class if you want to define an attribute that replaces the property type widget.

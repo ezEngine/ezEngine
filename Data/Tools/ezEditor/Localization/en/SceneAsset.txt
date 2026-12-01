@@ -58,6 +58,7 @@ ezSimpleWindComponent;Simple Wind;;https://ezengine.net/pages/docs/effects/wind/
 ezSkeletonPoseComponent;Skeleton Pose;;https://ezengine.net/pages/docs/animation/skeletal-animation/skeleton-pose-component.html
 ezSkyBoxComponent;Sky Box;;https://ezengine.net/pages/docs/effects/sky.html
 ezSkyLightComponent;Sky Light;;https://ezengine.net/pages/docs/graphics/lighting/sky-light-component.html
+ezAtmosphericScatteringComponent;Atmospheric Scattering;;https://ezengine.net/pages/docs/effects/sky/atmospheric-scattering-component.html
 ezSliderComponent;Slider;;https://ezengine.net/pages/docs/animation/property-animation/slider-component.html
 ezSpawnComponent;Spawn;;https://ezengine.net/pages/docs/gameplay/spawn-component.html
 ezSpawnBoxComponent;Spawnbox;;https://ezengine.net/pages/docs/gameplay/spawnbox-component.html
