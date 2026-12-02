@@ -11,8 +11,8 @@ public:
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezMaterialResourceHandle m_hMaterial;
-  ezDynamicMeshBufferResourceHandle m_hDynamicMeshBuffer;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
+  ezBorrowedResourceHandle<ezDynamicMeshBufferResource> m_hDynamicMeshBuffer;
 
   ezUInt32 m_uiFirstPrimitive = 0;
   ezUInt32 m_uiNumPrimitives = 0xFFFFFFFF;
@@ -20,6 +20,13 @@ public:
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   ezBoundingBox m_FallbackGlobalBBox = ezBoundingBox::MakeInvalid();
 #endif
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezCustomMeshRenderData>
+{
+  static constexpr bool value = false;
 };
 
 using ezDynamicMeshBufferResourceHandle = ezTypedResourceHandle<class ezDynamicMeshBufferResource>;

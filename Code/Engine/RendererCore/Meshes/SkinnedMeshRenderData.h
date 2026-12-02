@@ -17,6 +17,13 @@ public:
   ezGALDynamicBufferHandle m_hSkinningBuffer;
 };
 
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezSkinnedMeshRenderData>
+{
+  static constexpr bool value = false;
+};
+
 /// Manages the skinning state for an animated mesh.
 ///
 /// Wraps around the ezRenderDataManager functions to manage skinning data for skinned meshes.

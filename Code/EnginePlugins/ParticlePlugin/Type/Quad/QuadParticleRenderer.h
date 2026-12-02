@@ -17,7 +17,7 @@ class EZ_PARTICLEPLUGIN_DLL ezParticleQuadRenderData final : public ezRenderData
 public:
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezArrayPtr<ezBaseParticleShaderData> m_BaseParticleData;
   ezArrayPtr<ezBillboardQuadParticleShaderData> m_BillboardParticleData;
   ezArrayPtr<ezTangentQuadParticleShaderData> m_TangentParticleData;
@@ -38,7 +38,14 @@ public:
   float m_fLightDirectionality = 0.5f;
   float m_fGeometryProximityFadeOut = 0.1f;
   float m_fCameraProximityFadeOut = 0.5f;
-  ezMaterialResourceHandle m_hCustomMaterial;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hCustomMaterial;
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezParticleQuadRenderData>
+{
+  static constexpr bool value = false;
 };
 
 /// Renderer for quad particle systems.

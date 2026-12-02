@@ -17,8 +17,8 @@ class EZ_PARTICLEPLUGIN_DLL ezParticleTrailRenderData final : public ezRenderDat
 public:
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
-  ezMaterialResourceHandle m_hCustomMaterial;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hCustomMaterial;
   ezUInt16 m_uiMaxTrailPoints;
   float m_fSnapshotFraction;
   ezArrayPtr<ezBaseParticleShaderData> m_BaseParticleData;
@@ -37,6 +37,13 @@ public:
   ezEnum<ezParticleLightingMode> m_LightingMode;
   float m_fNormalCurvature = 0.5f;
   float m_fLightDirectionality = 0.5f;
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezParticleTrailRenderData>
+{
+  static constexpr bool value = false;
 };
 
 /// Implements rendering of a trail particle systems

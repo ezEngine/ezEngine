@@ -47,7 +47,7 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
     uiPrimitiveCount = pCustomMeshRenderData->m_uiNumPrimitives;
     uiFirstPrimitive = pCustomMeshRenderData->m_uiFirstPrimitive;
 
-    pContext->BindMeshBuffer(pCustomMeshRenderData->m_hDynamicMeshBuffer, batch.GetDataOffsetsBuffer(), batch.GetFirstDataOffsetIndex());
+    pContext->BindMeshBuffer(pCustomMeshRenderData->m_hDynamicMeshBuffer.GetHandle(), batch.GetDataOffsetsBuffer(), batch.GetFirstDataOffsetIndex());
     pContext->BindMaterial(pCustomMeshRenderData->m_hMaterial);
   }
   else

@@ -14,6 +14,13 @@ public:
   bool m_bIsPickable;
 };
 
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezGizmoRenderData>
+{
+  static constexpr bool value = false;
+};
+
 class ezGizmoComponent;
 class ezGizmoComponentManager : public ezComponentManager<ezGizmoComponent, ezBlockStorageType::FreeList>
 {

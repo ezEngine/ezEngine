@@ -17,7 +17,7 @@ class EZ_TERRAINPLUGIN_DLL ezTerrainHeightfieldRenderData : public ezInstanceabl
 
 public:
   /// Material asset that provides the terrain shader and texture/parameter bindings.
-  ezMaterialResourceHandle m_hMaterial;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
 
   /// Persistent GPU buffer containing baked height values (float per vertex).
   /// Bound as SRV (StructuredBuffer<float>) in the vertex shader.
@@ -64,6 +64,13 @@ public:
   float m_fSkirtDepth = 0.0f;
 };
 
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezTerrainHeightfieldRenderData>
+{
+  static constexpr bool value = false;
+};
+
 /// Render data for GPU-direct voxel mesh rendering.
 ///
 /// Carries the GPU-side vertex and index buffer handles (StructuredBuffer SRVs written by surface nets shaders)
@@ -73,7 +80,7 @@ class EZ_TERRAINPLUGIN_DLL ezTerrainVoxelRenderData : public ezInstanceableRende
   EZ_ADD_DYNAMIC_REFLECTION(ezTerrainVoxelRenderData, ezInstanceableRenderData);
 
 public:
-  ezMaterialResourceHandle m_hMaterial;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
 
   /// GPU vertex buffer (StructuredBuffer<VoxelGpuVertex>) written by surface nets shaders.
   ezGALBufferHandle m_hGpuMeshVertices;
@@ -88,4 +95,11 @@ public:
   ezGALBufferHandle m_hGpuMeshDrawArgs;
 
   ezUInt32 m_uiBaseMaterialIndex = 0;
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezTerrainVoxelRenderData>
+{
+  static constexpr bool value = false;
 };

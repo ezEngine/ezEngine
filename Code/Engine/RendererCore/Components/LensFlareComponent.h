@@ -17,7 +17,7 @@ public:
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezFloat16Vec4 m_Color;
 
   float m_fSize;
@@ -31,6 +31,13 @@ public:
   bool m_bInverseTonemap;
   bool m_bGreyscaleTexture;
   bool m_bApplyFog;
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezLensFlareRenderData>
+{
+  static constexpr bool value = false;
 };
 
 /// Represents an individual element of a lens flare.

@@ -37,7 +37,7 @@ public:
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezEnum<ezSpriteBlendMode> m_BlendMode;
 
   float m_fSize;
@@ -50,6 +50,13 @@ public:
   ezFloat16Vec2 m_texCoordOffset;
 
   ezUInt32 m_uiUniqueID;
+};
+
+/// All members are POD (resource handles are borrowed), so the frame allocator doesn't need to call the destructor.
+template <>
+struct ezRenderDataNeedsDestructor<ezSpriteRenderData>
+{
+  static constexpr bool value = false;
 };
 
 using ezSpriteComponentManager = ezComponentManagerSimple<class ezSpriteComponent, ezComponentUpdateType::Always, ezBlockStorageType::Compact>;
