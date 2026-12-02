@@ -1,5 +1,7 @@
 #include <RendererCore/RendererCorePCH.h>
 
+#include <Foundation/Configuration/CVar.h>
+#include <Foundation/Memory/FrameAllocator.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/ExtractedRenderData.h>
@@ -174,6 +176,74 @@ const ezRenderData* ezExtractedRenderData::GetFrameData(const ezRTTI* pRtti) con
   return nullptr;
 }
 
+ezCVarBool cvar_RenderingRadixSort("Rendering.RadixSort", true, ezCVarFlags::Default, "Sort large render data lists with a radix sort instead of a comparison sort. For comparing performance.");
+
+namespace
+{
+  /// LSD radix sort by (m_uiSortingKey, m_uiOwner), the same order as RenderDataComparer in SortAndBatchCategory.
+  ///
+  /// Sorts one byte per pass, least significant first, 16 passes for the 128 bits. Byte positions where all elements have the same value
+  /// are skipped, which is common: within a category many render data share their type, material and mesh, and owner IDs share their
+  /// upper bits. The scratch buffer comes from the thread's frame allocator.
+  template <typename T>
+  void RadixSortRenderData(T* pData, ezUInt32 uiCount)
+  {
+    constexpr ezUInt32 uiNumDigits = 16; // 8 bytes of the owner ID first, then 8 bytes of the sorting key
+
+    auto GetDigit = [](const T& element, ezUInt32 uiDigit) -> ezUInt32
+    {
+      return uiDigit < 8 ? static_cast<ezUInt32>((element.m_uiOwner >> (uiDigit * 8)) & 0xFF) : static_cast<ezUInt32>((element.m_uiSortingKey >> ((uiDigit - 8) * 8)) & 0xFF);
+    };
+
+    // all histograms in one pass over the data
+    ezUInt32 histograms[uiNumDigits][256] = {};
+    for (ezUInt32 i = 0; i < uiCount; ++i)
+    {
+      ezUInt64 uiOwner = pData[i].m_uiOwner;
+      ezUInt64 uiKey = pData[i].m_uiSortingKey;
+      for (ezUInt32 d = 0; d < 8; ++d)
+      {
+        ++histograms[d][uiOwner & 0xFF];
+        ++histograms[d + 8][uiKey & 0xFF];
+        uiOwner >>= 8;
+        uiKey >>= 8;
+      }
+    }
+
+    T* pScratch = static_cast<T*>(ezFrameAllocator::GetCurrentThreadAllocator()->Allocate(sizeof(T) * uiCount, alignof(T)));
+    T* pSrc = pData;
+    T* pDst = pScratch;
+
+    for (ezUInt32 d = 0; d < uiNumDigits; ++d)
+    {
+      const ezUInt32* pHistogram = histograms[d];
+      if (pHistogram[GetDigit(pSrc[0], d)] == uiCount)
+        continue; // all elements have the same value here, nothing to do
+
+      ezUInt32 offsets[256];
+      ezUInt32 uiSum = 0;
+      for (ezUInt32 b = 0; b < 256; ++b)
+      {
+        offsets[b] = uiSum;
+        uiSum += pHistogram[b];
+      }
+
+      for (ezUInt32 i = 0; i < uiCount; ++i)
+      {
+        const T& element = pSrc[i];
+        pDst[offsets[GetDigit(element, d)]++] = element;
+      }
+
+      ezMath::Swap(pSrc, pDst);
+    }
+
+    if (pSrc != pData)
+    {
+      ezMemoryUtils::Copy(pData, pSrc, uiCount);
+    }
+  }
+} // namespace
+
 void ezExtractedRenderData::SortAndBatchCategory(DataPerCategory& dataPerCategory, ezRenderData::Category category)
 {
   struct RenderDataComparer
@@ -199,8 +269,23 @@ void ezExtractedRenderData::SortAndBatchCategory(DataPerCategory& dataPerCategor
 
   // Sort
   EZ_XSTAT_BEGIN(sort);
-  data.Sort(RenderDataComparer());
+  if (data.GetCount() >= 512 && cvar_RenderingRadixSort)
+  {
+    // a radix sort makes a few linear passes instead of O(n log n) comparisons, which pays off for large lists
+    RadixSortRenderData(data.GetData(), data.GetCount());
+  }
+  else
+  {
+    data.Sort(RenderDataComparer());
+  }
   EZ_XSTAT_END(Sort, sort);
+
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEBUG)
+  for (ezUInt32 i = 1; i < data.GetCount(); ++i)
+  {
+    EZ_ASSERT_DEBUG(!RenderDataComparer().Less(data[i], data[i - 1]), "Render data is not sorted");
+  }
+#endif
   EZ_XSTAT_BEGIN(batch);
 
   const bool bIsStereo = m_Camera.GetCameraMode() == ezCameraMode::Stereo;
