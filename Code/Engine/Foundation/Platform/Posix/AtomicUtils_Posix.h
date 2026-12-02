@@ -1,13 +1,27 @@
 #include <Foundation/Math/Math.h>
 
+// On x86 a real atomic load instead of a read-modify-write (__sync_fetch_and_or(x, 0)), which would take exclusive ownership of the cache
+// line, so threads that only read the same value would slow each other down. All atomic writes are locked instructions on x86, so the
+// load is still sequentially consistent with them.
+// Not done on other architectures: Set() uses __sync_lock_test_and_set, which is only an acquire barrier there, and code may rely on the
+// full barrier of the read-modify-write.
+
 EZ_ALWAYS_INLINE ezInt32 ezAtomicUtils::Read(const ezInt32& src)
 {
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+  return __atomic_load_n(&src, __ATOMIC_SEQ_CST);
+#else
   return __sync_fetch_and_or(const_cast<ezInt32*>(&src), 0);
+#endif
 }
 
 EZ_ALWAYS_INLINE ezInt64 ezAtomicUtils::Read(const ezInt64& src)
 {
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_ENABLED(EZ_PLATFORM_64BIT)
+  return __atomic_load_n(&src, __ATOMIC_SEQ_CST);
+#else
   return __sync_fetch_and_or_8(const_cast<ezInt64*>(&src), 0);
+#endif
 }
 
 EZ_ALWAYS_INLINE ezInt32 ezAtomicUtils::Increment(ezInt32& dest)
