@@ -4,6 +4,7 @@
 #include <Core/WorldSerializer/WorldReader.h>
 #include <Core/WorldSerializer/WorldWriter.h>
 #include <RendererCore/Meshes/MeshComponentBase.h>
+#include <RendererCore/Pipeline/Extractor.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/RenderDataManager.h>
 #include <RendererFoundation/Device/Device.h>
 
@@ -182,11 +183,20 @@ void ezMeshComponentBase::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) co
   if (!m_hMesh.IsValid())
     return;
 
+#if EZ_XSTAT_ENABLED
+  EZ_XSTAT_BEGIN(handler);
+  EZ_SCOPE_EXIT(EZ_XSTAT_END(Handler, handler));
+#endif
+
   const bool bDynamic = GetOwner()->IsDynamic();
   const ezTransform finalTransform = GetFinalGlobalTransform();
+  EZ_XSTAT_BEGIN(inst);
   auto hInstanceDataBuffer = msg.m_pRenderDataManager->GetOrCreateInstanceDataAndFill(*this, bDynamic, finalTransform, m_InstanceDataOffset, GetUniqueIdForRendering(), m_Color, m_vCustomData);
+  EZ_XSTAT_END(InstData, inst);
 
+  EZ_XSTAT_BEGIN(meshlock);
   ezResourceLock<ezMeshResource> pMesh(m_hMesh, ezResourceAcquireMode::AllowLoadingFallback);
+  EZ_XSTAT_END(MeshLock, meshlock);
   ezArrayPtr<const ezMeshResourceDescriptor::SubMesh> parts = pMesh->GetSubMeshes();
 
   for (ezUInt32 uiPartIndex = 0; uiPartIndex < parts.GetCount(); ++uiPartIndex)
@@ -198,6 +208,7 @@ void ezMeshComponentBase::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) co
     const bool bOverride = uiMaterialIndex < m_Materials.GetCount() && m_Materials[uiMaterialIndex].IsValid();
     const ezMaterialResourceHandle& hMaterial = bOverride ? m_Materials[uiMaterialIndex] : pMesh->GetMaterials()[uiMaterialIndex];
 
+    EZ_XSTAT_BEGIN(create);
     ezMeshRenderData* pRenderData = CreateRenderData(msg.m_pRenderDataManager);
     {
       // Already done in CreateRenderDataForThisFrame but only with the owner's transform. We need to use the final transform here.
@@ -211,11 +222,16 @@ void ezMeshComponentBase::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) co
       pRenderData->SetFallbackGlobalBounds(GetOwner()->GetGlobalBounds());
       pRenderData->Fill(m_InstanceDataOffset, hInstanceDataBuffer, hMaterial, m_hMesh, uiMaterialIndex, uiPartIndex);
     }
+    EZ_XSTAT_END(CreateFill, create);
 
+    EZ_XSTAT_BEGIN(mat);
     bool bDontCacheYet = false;
     ezRenderData::Category category = ezMaterialResource::GetRenderDataCategory(hMaterial, &bDontCacheYet);
+    EZ_XSTAT_END(MatCategory, mat);
 
+    EZ_XSTAT_BEGIN(madd);
     msg.AddRenderData(pRenderData, category, bDontCacheYet ? ezRenderData::Caching::Never : ezRenderData::Caching::IfStatic);
+    EZ_XSTAT_END(MsgAdd, madd);
   }
 }
 

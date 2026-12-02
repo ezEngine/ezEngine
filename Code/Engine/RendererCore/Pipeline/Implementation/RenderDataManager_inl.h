@@ -76,8 +76,12 @@ EZ_FORCE_INLINE void ezRenderDataManager::FillPerInstanceData(ezPerInstanceData&
 EZ_FORCE_INLINE ezGALDynamicBufferHandle ezRenderDataManager::GetOrCreateInstanceDataAndFill(const ezComponent& ownerComponent, bool bDynamic, const ezTransform& globalTransform, ezInstanceDataOffset& inout_instanceDataOffset, ezUInt32 uiUniqueID /*= 0*/, const ezColor& color /*= ezColor::White*/, const ezVec4& vCustomData /*= ezVec4(0, 1, 0, 1)*/) const
 {
   ezGALDynamicBufferHandle hInstanceDataBuffer;
+  EZ_XSTAT_BEGIN(alloc);
   auto instanceData = GetOrCreateInstanceData(&ownerComponent, bDynamic, hInstanceDataBuffer, inout_instanceDataOffset);
+  EZ_XSTAT_END(InstAlloc, alloc);
+  EZ_XSTAT_BEGIN(fill);
   FillPerInstanceData(instanceData[0], ownerComponent.GetOwner(), globalTransform, uiUniqueID, color, vCustomData);
+  EZ_XSTAT_END(InstFill, fill);
 
   return hInstanceDataBuffer;
 }

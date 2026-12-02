@@ -26,6 +26,11 @@
 // screenshot folder. Measure in the Dev or Shipping configuration, with the GPU picked by
 // `-gpu <name>` on a machine that has two.
 //
+// `-warmup N` changes the warm-up from 120 frames. `-noshadows` turns off the sun's shadows, so only the main
+// view extracts. In Dev builds, `-xstat` adds the timings of the extraction and render steps to the report
+// (RendererCore/Pipeline/ExtractStats.h); the timers themselves cost time, so measure gains without it.
+// `-microbench` times single extraction steps in isolation and quits.
+//
 // The project is Data/Samples/RenderStressTest (-project <folder> for another copy). Before the
 // first run, transform its assets once (the base data's render pipelines and materials), e.g.:
 //   ezEditorProcessor -project <sdk>/Data/Samples/RenderStressTest -transform Default
@@ -46,6 +51,7 @@
 #include <RendererCore/Material/MaterialResource.h>
 #include <RendererCore/Meshes/MeshComponent.h>
 #include <RendererCore/Meshes/MeshResource.h>
+#include <RendererCore/Pipeline/Extractor.h> // EXPERIMENT instrumentation
 #include <RendererCore/RenderWorld/RenderWorld.h>
 
 #ifdef BUILDSYSTEM_ENABLE_IMGUI_SUPPORT
@@ -53,9 +59,11 @@
 #endif
 
 #include <algorithm>
+#include <atomic>
 #include <cstdarg>
 #include <cstdio>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -187,6 +195,8 @@ public:
     }
     if (m_bBob)
       MakeMovingDynamic();
+    if (pCmd->GetBoolOption("-noshadows"))
+      SetShadows(false);
   }
 
   void ConfigureInputActions() override
@@ -562,6 +572,8 @@ protected:
     m_uiMeasureFrames = (ezUInt32)ezMath::Max(0, pCmd->GetIntOption("-measure", 0));
     m_sMeasureOut = pCmd->GetStringOption("-measure-out");
     m_bShot = pCmd->GetBoolOption("-shot");
+    m_uiWarmupFrames = (ezUInt32)ezMath::Max(1, pCmd->GetIntOption("-warmup", 120));
+    ezExtractStats::g_bEnabled = pCmd->GetBoolOption("-xstat"); // EXPERIMENT: extraction and render timers (Dev builds only)
 
     ExecuteInitFunctions();
     ezStartup::StartupHighLevelSystems();
@@ -584,7 +596,7 @@ protected:
   void Run() override
   {
     const ezTime now = ezTime::Now();
-    if (m_uiMeasureFrames > 0 && m_uiFrame > kWarmupFrames && m_uiFrame <= kWarmupFrames + m_uiMeasureFrames)
+    if (m_uiMeasureFrames > 0 && m_uiFrame > m_uiWarmupFrames && m_uiFrame <= m_uiWarmupFrames + m_uiMeasureFrames)
     {
       m_CpuFrameSum += now - m_LastFrameStart;
       ++m_uiCpuFrames;
@@ -594,17 +606,27 @@ protected:
     SUPER::Run();
     ++m_uiFrame;
 
-    if (m_bShot && m_uiFrame == kWarmupFrames)
+    if (m_bShot && m_uiFrame == m_uiWarmupFrames)
       TakeScreenshot(); // into the app's screenshot folder (:appdata/Screenshots)
+
+    if (m_uiFrame == 10 && ezCommandLineUtils::GetGlobalInstance()->GetBoolOption("-microbench"))
+    {
+      MicroBench();
+      QuitApplication();
+      return;
+    }
 
     if (m_uiMeasureFrames == 0)
       return;
-    if (m_uiFrame == kWarmupFrames)
+    if (m_uiFrame == m_uiWarmupFrames)
     {
       ezProfilingSystem::ProfilingData discard;
       ezProfilingSystem::Capture(discard, true); // the measured window starts empty
+      ezExtractStats::Reset();
+      m_uiTscStart = ezExtractStats::ReadTicks();
+      m_TscStartTime = ezTime::Now();
     }
-    else if (m_uiFrame == kWarmupFrames + m_uiMeasureFrames)
+    else if (m_uiFrame == m_uiWarmupFrames + m_uiMeasureFrames)
     {
       Report();
       QuitApplication();
@@ -612,6 +634,177 @@ protected:
   }
 
 private:
+  // EXPERIMENT: times single steps of render data extraction in isolation, on one thread and on two threads at once.
+  // Each line is the time per call in nanoseconds. Run with -microbench, writes to -measure-out if given.
+  void MicroBench()
+  {
+    constexpr ezUInt32 N = 100000;
+    std::string out;
+    Appendf(out, "=== microbench, %u iterations, ns per call (1 thread / each of 2 threads at once) ===\n", N);
+
+    ezMeshResourceHandle hMesh = ezResourceManager::LoadResource<ezMeshResource>("RenderStressTest.Sphere");
+    ezMaterialResourceHandle hMaterial = ezResourceManager::LoadResource<ezMaterialResource>("RenderStressTest.Shared");
+
+    struct PodRenderData
+    {
+      EZ_DECLARE_POD_TYPE();
+      ezUInt8 m_Data[sizeof(ezMeshRenderData)];
+    };
+
+    auto Time = [&](const char* szName, auto func)
+    {
+      // one thread
+      ezTime t0 = ezTime::Now();
+      func();
+      const double f1 = (ezTime::Now() - t0).GetNanoseconds() / N;
+
+      // two threads doing the same at the same time
+      double f2[2] = {};
+      std::thread threads[2];
+      std::atomic<int> iReady = 0;
+      for (int t = 0; t < 2; ++t)
+      {
+        threads[t] = std::thread([&, t]()
+          {
+          ++iReady;
+          while (iReady < 2) {}
+          ezTime s = ezTime::Now();
+          func();
+          f2[t] = (ezTime::Now() - s).GetNanoseconds() / N; });
+      }
+      threads[0].join();
+      threads[1].join();
+
+      Appendf(out, "  %7.1f / %7.1f  %s\n", f1, (f2[0] + f2[1]) * 0.5, szName);
+    };
+
+    Time("CONTROL: local arithmetic only, no shared memory", [&]()
+      {
+      ezUInt64 x = 1;
+      for (ezUInt32 i = 0; i < N * 10; ++i)
+        x = x * 6364136223846793005ull + i;
+      volatile ezUInt64 uiSink = x;
+      EZ_IGNORE_UNUSED(uiSink); });
+
+    Time("frame alloc POD of the same size, shared allocator", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+        EZ_NEW(ezFrameAllocator::GetCurrentAllocator(), PodRenderData); });
+
+    Time("frame alloc ezMeshRenderData, shared allocator", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+        EZ_NEW(ezFrameAllocator::GetCurrentAllocator(), ezMeshRenderData); });
+
+    Time("copy + destroy mesh handle (refcount inc/dec)", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        ezMeshResourceHandle hCopy = hMesh;
+        EZ_IGNORE_UNUSED(hCopy);
+      } });
+
+    Time("ezResourceLock<ezMeshResource> AllowLoadingFallback", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        ezResourceLock<ezMeshResource> p(hMesh, ezResourceAcquireMode::AllowLoadingFallback);
+        EZ_IGNORE_UNUSED(p);
+      } });
+
+    Time("ezResourceLock<ezMeshResource> PointerOnly", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        ezResourceLock<ezMeshResource> p(hMesh, ezResourceAcquireMode::PointerOnly);
+        EZ_IGNORE_UNUSED(p);
+      } });
+
+    Time("read mesh loading state + quality levels (plain reads)", [&]()
+      {
+      ezResourceLock<ezMeshResource> p(hMesh, ezResourceAcquireMode::PointerOnly);
+      volatile ezUInt32 uiSum = 0;
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        uiSum = uiSum + (ezUInt32)p->GetLoadingState() + p->GetNumQualityLevelsLoadable();
+      } });
+
+    Time("ezResourceManager::GetForceNoFallbackAcquisition", [&]()
+      {
+      volatile ezUInt32 uiSum = 0;
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        uiSum = uiSum + ezResourceManager::GetForceNoFallbackAcquisition();
+      } });
+
+    Time("CONTROL: volatile local only", [&]()
+      {
+      volatile ezUInt32 uiSum = 0;
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        uiSum = uiSum + i;
+      } });
+
+    Time("ezMaterialResource::GetRenderDataCategory", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        bool b = false;
+        ezRenderData::Category c = ezMaterialResource::GetRenderDataCategory(hMaterial, &b);
+        EZ_IGNORE_UNUSED(c);
+      } });
+
+    // sorting 100k elements with many equal keys, like the render data sort keys
+    {
+      struct Item
+      {
+        EZ_DECLARE_POD_TYPE();
+        ezUInt64 m_uiKey;
+        ezUInt64 m_uiOwner;
+        void* m_pData;
+      };
+      struct Comparer
+      {
+        bool Less(const Item& a, const Item& b) const { return a.m_uiKey != b.m_uiKey ? a.m_uiKey < b.m_uiKey : a.m_uiOwner < b.m_uiOwner; }
+      };
+
+      ezDynamicArray<Item> source;
+      source.SetCount(N);
+      ezUInt64 uiRandom = 12345;
+      for (ezUInt32 i = 0; i < N; ++i)
+      {
+        uiRandom = uiRandom * 6364136223846793005ull + 1442695040888963407ull;
+        source[i].m_uiKey = (uiRandom >> 33) & 0x3FF; // only 1024 different keys, many ties
+        source[i].m_uiOwner = i * 2654435761ull % N;
+        source[i].m_pData = nullptr;
+      }
+
+      ezDynamicArray<Item> data;
+      data = source;
+      ezTime t0 = ezTime::Now();
+      data.Sort(Comparer());
+      const double fEz = (ezTime::Now() - t0).GetMilliseconds();
+
+      data = source;
+      t0 = ezTime::Now();
+      std::sort(data.GetData(), data.GetData() + data.GetCount(), [](const Item& a, const Item& b)
+        { return Comparer().Less(a, b); });
+      const double fStd = (ezTime::Now() - t0).GetMilliseconds();
+
+      Appendf(out, "  sort 100k items, 1024 distinct keys: ezDynamicArray::Sort %.2f ms, std::sort %.2f ms\n", fEz, fStd);
+    }
+
+    std::fwrite(out.data(), 1, out.size(), stdout);
+    if (!m_sMeasureOut.IsEmpty())
+    {
+      if (FILE* pFile = std::fopen(m_sMeasureOut.GetData(), "wb"))
+      {
+        std::fwrite(out.data(), 1, out.size(), pFile);
+        std::fclose(pFile);
+      }
+    }
+  }
+
   struct Total
   {
     ezString m_sName;
@@ -671,9 +864,19 @@ private:
     const auto* pState = static_cast<const RenderStressTestGameState*>(GetActiveGameState());
     std::string out;
     Appendf(out, "=== measure: %u spheres, bob %s (%u), unique materials %s, %u frames after %u warm-up ===\n",
-      pState->GetSphereCount(), pState->GetBob() ? "on" : "off", pState->GetBobCount(), pState->GetUnique() ? "on" : "off", m_uiCpuFrames, kWarmupFrames);
+      pState->GetSphereCount(), pState->GetBob() ? "on" : "off", pState->GetBobCount(), pState->GetUnique() ? "on" : "off", m_uiCpuFrames, m_uiWarmupFrames);
     Appendf(out, "frame %.3f ms\n", m_uiCpuFrames > 0 ? m_CpuFrameSum.GetMilliseconds() / m_uiCpuFrames : 0.0);
     const ezUInt32 uiMax = ezCommandLineUtils::GetGlobalInstance()->GetBoolOption("-all-scopes") ? 100000 : 40;
+    if (ezExtractStats::g_bEnabled)
+    {
+      // EXPERIMENT: extraction timing, summed over threads, per frame
+      const double fTicksPerMs = (double)(ezExtractStats::ReadTicks() - m_uiTscStart) / (ezTime::Now() - m_TscStartTime).GetMilliseconds();
+      Appendf(out, "extract stats, per frame (summed over threads):\n");
+      for (ezUInt32 i = 0; i < ezExtractStats::Objects; ++i)
+        Appendf(out, "  %8.3f ms  %s\n", (double)ezExtractStats::g_Totals[i] / fTicksPerMs / m_uiMeasureFrames, ezExtractStats::g_szSlotNames[i]);
+      Appendf(out, "  %8.0f     objects extracted\n", (double)ezExtractStats::g_Totals[ezExtractStats::Objects] / m_uiMeasureFrames);
+      Appendf(out, "  %8.0f     mesh batches rendered\n", (double)ezExtractStats::g_Totals[ezExtractStats::Batches] / m_uiMeasureFrames);
+    }
     Print(out, "gpu scopes", gpu, m_uiMeasureFrames, uiMax);
     Print(out, "cpu scopes", cpu, m_uiMeasureFrames, uiMax);
 
@@ -689,7 +892,7 @@ private:
     }
   }
 
-  static constexpr ezUInt32 kWarmupFrames = 120;
+  ezUInt32 m_uiWarmupFrames = 120;
 
   ezUniquePtr<ezWorld> m_pWorld;
   ezUInt32 m_uiMeasureFrames = 0;
@@ -699,6 +902,8 @@ private:
   ezTime m_LastFrameStart;
   ezTime m_CpuFrameSum;
   ezUInt32 m_uiCpuFrames = 0;
+  ezUInt64 m_uiTscStart = 0;
+  ezTime m_TscStartTime;
 };
 
 EZ_APPLICATION_ENTRY_POINT(RenderStressTest);

@@ -5,6 +5,8 @@
 
 class ezStreamWriter;
 
+#include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
+
 class EZ_RENDERERCORE_DLL ezExtractor : public ezReflectedClass
 {
   EZ_ADD_DYNAMIC_REFLECTION(ezExtractor, ezReflectedClass);

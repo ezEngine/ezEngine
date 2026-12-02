@@ -1,6 +1,7 @@
 #include <RendererCore/RendererCorePCH.h>
 
 #include <Core/World/World.h>
+#include <RendererCore/Pipeline/Extractor.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/RenderDataManager.h>
 #include <RendererCore/RenderWorld/RenderWorld.h>
 #include <RendererFoundation/Device/Device.h>
@@ -62,7 +63,9 @@ void ezRenderDataManager::Initialize()
 
 ezArrayPtr<ezPerInstanceData> ezRenderDataManager::GetOrCreateInstanceData(const ezComponent* pOwnerComponent, bool bDynamic, ezGALDynamicBufferHandle& out_hBuffer, ezInstanceDataOffset& inout_instanceDataOffset, ezUInt32 uiCount /*= 1*/) const
 {
+  EZ_XSTAT_BEGIN(lockwait);
   EZ_LOCK(m_Mutex);
+  EZ_XSTAT_END(InstLockWait, lockwait);
 
   const ezUInt32 uiBufferIndex = bDynamic ? 1 : 0;
 
@@ -235,6 +238,10 @@ void ezRenderDataManager::OnExtractionEvent(const ezRenderWorldExtractionEvent& 
   }
   else if (e.m_Type == ezRenderWorldExtractionEvent::Type::EndExtraction)
   {
+#if EZ_XSTAT_ENABLED
+    EZ_XSTAT_BEGIN(upload);
+    EZ_SCOPE_EXIT(EZ_XSTAT_END(BufferUpload, upload); ezExtractStats::FlushThreadLocal());
+#endif
     for (ezUInt32 i = 0; i < m_Buffers.GetCount(); ++i)
     {
       if (m_BeforeUploadCallbacks.GetCount() > i && m_BeforeUploadCallbacks[i].IsValid())

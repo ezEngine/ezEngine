@@ -1,6 +1,7 @@
 #include <RendererCore/RendererCorePCH.h>
 
 #include <Foundation/Profiling/Profiling.h>
+#include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/ExtractedRenderData.h>
 #include <RendererCore/Textures/Texture2DResource.h>
 #include <RendererCore/Textures/Texture3DResource.h>
@@ -192,8 +193,15 @@ void ezExtractedRenderData::SortAndBatchCategory(DataPerCategory& dataPerCategor
 
   auto& data = dataPerCategory.m_SortableRenderData;
 
+#if EZ_XSTAT_ENABLED
+  EZ_SCOPE_EXIT(ezExtractStats::FlushThreadLocal());
+#endif
+
   // Sort
+  EZ_XSTAT_BEGIN(sort);
   data.Sort(RenderDataComparer());
+  EZ_XSTAT_END(Sort, sort);
+  EZ_XSTAT_BEGIN(batch);
 
   const bool bIsStereo = m_Camera.GetCameraMode() == ezCameraMode::Stereo;
   const ezUInt32 uiStereoCorrectionShift = bIsStereo ? 1 : 0;
@@ -256,10 +264,15 @@ void ezExtractedRenderData::SortAndBatchCategory(DataPerCategory& dataPerCategor
   batch.m_Data = ezMakeArrayPtr(&data[uiCurrentBatchStartIndex], data.GetCount() - uiCurrentBatchStartIndex);
   batch.m_uiFirstDataOffsetIndex = uiCurrentDataOffsetIndex;
   batch.m_uiInstanceCount = (dataPerCategory.m_DataOffsets.GetCount() - uiCurrentDataOffsetIndex) >> uiStereoCorrectionShift;
+  EZ_XSTAT_END(Batch, batch);
 
   // Create or update data offsets buffer
   if (dataPerCategory.m_DataOffsets.IsEmpty() == false)
   {
+#if EZ_XSTAT_ENABLED
+    EZ_XSTAT_BEGIN(upload);
+    EZ_SCOPE_EXIT(EZ_XSTAT_END(OffsetsUpload, upload));
+#endif
     ezGALDevice* pDevice = ezGALDevice::GetDefaultDevice();
 
     if (!dataPerCategory.m_hDataOffsetsBuffer.IsInvalidated())

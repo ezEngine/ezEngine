@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Core/World/WorldModule.h>
+#include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/RenderData.h>
 #include <RendererFoundation/Shader/Types.h>
 

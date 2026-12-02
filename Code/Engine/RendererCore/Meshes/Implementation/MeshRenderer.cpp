@@ -4,6 +4,7 @@
 #include <RendererCore/Meshes/CustomMeshComponent.h>
 #include <RendererCore/Meshes/MeshRenderer.h>
 #include <RendererCore/Meshes/SkinnedMeshRenderData.h>
+#include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
 #include <RendererCore/Pipeline/RenderPipelinePass.h>
 #include <RendererCore/RenderContext/RenderContext.h>
 #include <RendererFoundation/Resources/DynamicBuffer.h>
@@ -25,6 +26,12 @@ void ezMeshRenderer::GetSupportedRenderDataTypes(ezDynamicArray<const ezRTTI*>& 
 
 void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, const ezRenderPipelinePass* pPass, const ezRenderDataBatch& batch) const
 {
+#if EZ_XSTAT_ENABLED
+  EZ_XSTAT_BEGIN(renderbatch);
+  EZ_SCOPE_EXIT(EZ_XSTAT_END(RenderBatch, renderbatch); EZ_XSTAT_COUNT(Batches); ezExtractStats::FlushThreadLocal());
+#endif
+  EZ_XSTAT_BEGIN(setup);
+
   ezGALDevice* pDevice = ezGALDevice::GetDefaultDevice();
   ezRenderContext* pContext = renderViewContext.m_pRenderContext;
   auto& bg = pContext->GetBindGroup(EZ_GAL_BIND_GROUP_DRAW_CALL);
@@ -92,7 +99,12 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
     bg.BindBuffer("perInstanceData", pInstanceDataBuffer->GetBufferForRendering());
   }
 
-  if (pContext->DrawMeshBuffer(uiPrimitiveCount, uiFirstPrimitive, batch.GetInstanceCount()).Failed())
+  EZ_XSTAT_END(RB_Setup, setup);
+  EZ_XSTAT_BEGIN(draw);
+  const ezResult drawResult = pContext->DrawMeshBuffer(uiPrimitiveCount, uiFirstPrimitive, batch.GetInstanceCount());
+  EZ_XSTAT_END(RB_Draw, draw);
+
+  if (drawResult.Failed())
   {
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
     // draw bounding box instead
