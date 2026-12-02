@@ -10,12 +10,12 @@ T* ezRenderDataManager::CreateRenderDataForThisFrame(const ezGameObject* pOwner)
   T* pRenderData = nullptr;
   if constexpr (ezRenderDataNeedsDestructor<T>::value)
   {
-    pRenderData = EZ_NEW(ezFrameAllocator::GetCurrentAllocator(), T);
+    pRenderData = EZ_NEW(ezFrameAllocator::GetCurrentThreadAllocator(), T);
   }
   else
   {
     // no destructor function, so the frame allocator doesn't have to keep track of this allocation
-    pRenderData = new (ezFrameAllocator::GetCurrentAllocator()->Allocate(sizeof(T), alignof(T), nullptr)) T();
+    pRenderData = new (ezFrameAllocator::GetCurrentThreadAllocator()->Allocate(sizeof(T), alignof(T), nullptr)) T();
   }
 
   if (pOwner != nullptr)

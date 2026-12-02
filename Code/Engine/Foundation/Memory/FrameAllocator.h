@@ -54,6 +54,13 @@ public:
   /// All allocations from this allocator will be automatically freed when the frame ends.
   EZ_ALWAYS_INLINE static ezAllocator* GetCurrentAllocator() { return s_pAllocator->GetCurrentAllocator(); }
 
+  /// Returns a frame allocator that belongs to the calling thread.
+  ///
+  /// The memory has the same lifetime as memory from GetCurrentAllocator(): Swap() and Reset() apply to all per-thread
+  /// allocators as well. Use this where many threads allocate at the same time (for example during render data extraction),
+  /// since the shared allocator serializes all allocations with a mutex. Memory may still be used and freed on other threads.
+  static ezAllocator* GetCurrentThreadAllocator();
+
   /// Swaps the active buffer, should be called once per frame.
   ///
   /// This makes the previous frame's allocations invalid and resets the allocator for new allocations.

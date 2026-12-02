@@ -1,9 +1,11 @@
 #include <Foundation/FoundationPCH.h>
 
 #include <Foundation/Configuration/Startup.h>
+#include <Foundation/Containers/StaticArray.h>
 #include <Foundation/Memory/FrameAllocator.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <Foundation/Strings/StringBuilder.h>
+#include <Foundation/Threading/Mutex.h>
 
 ezDoubleBufferedLinearAllocator::ezDoubleBufferedLinearAllocator(ezStringView sName0, ezAllocator* pParent)
 {
@@ -59,12 +61,55 @@ EZ_END_SUBSYSTEM_DECLARATION;
 ezDoubleBufferedLinearAllocator* ezFrameAllocator::s_pAllocator;
 ezUInt64 ezFrameAllocator::s_uiSwapCount = 0;
 
+namespace
+{
+  ezMutex s_ThreadAllocatorsMutex;
+  ezStaticArray<ezDoubleBufferedLinearAllocator*, 256> s_ThreadAllocators;
+  ezUInt32 s_uiThreadAllocatorsGeneration = 1; // increased on shutdown, so that threads don't use deleted allocators
+
+  thread_local ezDoubleBufferedLinearAllocator* t_pThreadAllocator = nullptr;
+  thread_local ezUInt32 t_uiThreadAllocatorGeneration = 0;
+} // namespace
+
+// static
+ezAllocator* ezFrameAllocator::GetCurrentThreadAllocator()
+{
+  if (t_uiThreadAllocatorGeneration != s_uiThreadAllocatorsGeneration)
+  {
+    EZ_LOCK(s_ThreadAllocatorsMutex);
+    EZ_ASSERT_DEV(s_pAllocator != nullptr, "The frame allocator is not initialized.");
+
+    if (s_ThreadAllocators.GetCount() == s_ThreadAllocators.GetCapacity())
+    {
+      // too many threads, fall back to the shared allocator
+      return s_pAllocator->GetCurrentAllocator();
+    }
+
+    ezStringBuilder sName;
+    sName.SetFormat("FrameAllocator.Thread{}", s_ThreadAllocators.GetCount());
+    t_pThreadAllocator = EZ_DEFAULT_NEW(ezDoubleBufferedLinearAllocator, sName, ezFoundation::GetAlignedAllocator());
+    t_uiThreadAllocatorGeneration = s_uiThreadAllocatorsGeneration;
+    s_ThreadAllocators.PushBack(t_pThreadAllocator);
+  }
+
+  return t_pThreadAllocator->GetCurrentAllocator();
+}
+
 // static
 void ezFrameAllocator::Swap()
 {
   EZ_PROFILE_SCOPE("FrameAllocator.Swap");
 
   s_pAllocator->Swap();
+
+  {
+    EZ_LOCK(s_ThreadAllocatorsMutex);
+    for (auto pAllocator : s_ThreadAllocators)
+    {
+      pAllocator->Swap();
+    }
+  }
+
   ++s_uiSwapCount;
 }
 
@@ -74,6 +119,14 @@ void ezFrameAllocator::Reset()
   if (s_pAllocator)
   {
     s_pAllocator->Reset();
+  }
+
+  {
+    EZ_LOCK(s_ThreadAllocatorsMutex);
+    for (auto pAllocator : s_ThreadAllocators)
+    {
+      pAllocator->Reset();
+    }
   }
 
   // Both buffers are invalid now, as if two swaps happened
@@ -89,6 +142,16 @@ void ezFrameAllocator::Startup()
 // static
 void ezFrameAllocator::Shutdown()
 {
+  {
+    EZ_LOCK(s_ThreadAllocatorsMutex);
+    for (auto pAllocator : s_ThreadAllocators)
+    {
+      EZ_DEFAULT_DELETE(pAllocator);
+    }
+    s_ThreadAllocators.Clear();
+    ++s_uiThreadAllocatorsGeneration;
+  }
+
   EZ_DEFAULT_DELETE(s_pAllocator);
 }
 
