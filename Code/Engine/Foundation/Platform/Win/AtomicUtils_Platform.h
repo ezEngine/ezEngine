@@ -1,13 +1,29 @@
 #include <intrin.h>
 
+// On x86 / x64 an aligned load is atomic, and since all atomic writes below use locked instructions, a plain load is also sequentially
+// consistent. A locked read-modify-write such as _InterlockedOr(x, 0) would take exclusive ownership of the cache line, so threads that
+// only read the same value (for example the loading state of a shared resource) would slow each other down.
+// _ReadWriteBarrier() keeps the compiler from moving memory accesses across the load.
+// Other architectures keep the read-modify-write, code may rely on its full barrier.
+
 EZ_ALWAYS_INLINE ezInt32 ezAtomicUtils::Read(const ezInt32& iSrc)
 {
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+  const ezInt32 iValue = __iso_volatile_load32(reinterpret_cast<const int*>(&iSrc));
+  _ReadWriteBarrier();
+  return iValue;
+#else
   return _InterlockedOr((long*)(&iSrc), 0);
+#endif
 }
 
 EZ_ALWAYS_INLINE ezInt64 ezAtomicUtils::Read(const ezInt64& iSrc)
 {
-#if EZ_ENABLED(EZ_PLATFORM_32BIT)
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_ENABLED(EZ_PLATFORM_64BIT)
+  const ezInt64 iValue = __iso_volatile_load64(reinterpret_cast<const __int64*>(&iSrc));
+  _ReadWriteBarrier();
+  return iValue;
+#elif EZ_ENABLED(EZ_PLATFORM_32BIT)
   ezInt64 old;
   do
   {
