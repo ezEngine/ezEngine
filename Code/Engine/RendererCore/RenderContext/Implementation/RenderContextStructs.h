@@ -56,6 +56,7 @@ struct EZ_RENDERERCORE_DLL ezRenderContextFlags
     MaterialBindingChanged = EZ_BIT(4),
     PipelineChanged = EZ_BIT(5),
     NonPipelineStateChanged = EZ_BIT(6),
+    VertexBufferOffsetChanged = EZ_BIT(7), ///< Only the offsets of the bound vertex buffers changed, the vertex declaration and pipeline stay the same.
 
     AllStatesInvalid = ShaderStateChanged | BindGroupChanged | BindGroupLayoutChanged | MeshBufferBindingChanged | PipelineChanged | NonPipelineStateChanged,
     Default = None
@@ -70,6 +71,7 @@ struct EZ_RENDERERCORE_DLL ezRenderContextFlags
     StorageType MaterialBindingChanged : 1;
     StorageType PipelineChanged : 1;
     StorageType NonPipelineStateChanged : 1;
+    StorageType VertexBufferOffsetChanged : 1;
   };
 };
 
