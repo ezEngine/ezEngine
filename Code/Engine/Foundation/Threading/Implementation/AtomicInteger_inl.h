@@ -13,7 +13,7 @@ EZ_ALWAYS_INLINE ezAtomicInteger<T>::ezAtomicInteger(T value)
 
 template <typename T>
 EZ_ALWAYS_INLINE ezAtomicInteger<T>::ezAtomicInteger(const ezAtomicInteger<T>& value)
-  : m_Value(ezAtomicUtils::Read(value.m_Value))
+  : m_Value(value.m_Value.load())
 {
 }
 
@@ -27,98 +27,115 @@ EZ_ALWAYS_INLINE ezAtomicInteger<T>& ezAtomicInteger<T>::operator=(const T value
 template <typename T>
 EZ_ALWAYS_INLINE ezAtomicInteger<T>& ezAtomicInteger<T>::operator=(const ezAtomicInteger<T>& value)
 {
-  Set(ezAtomicUtils::Read(value.m_Value));
+  m_Value.store(value.m_Value.load());
   return *this;
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::Increment()
 {
-  return static_cast<T>(ezAtomicUtils::Increment(m_Value));
+  // fetch_add wraps around, so the result is computed unsigned as well (signed overflow would be undefined behavior)
+  using Unsigned = std::make_unsigned_t<UnderlyingType>;
+  return static_cast<T>(static_cast<UnderlyingType>(static_cast<Unsigned>(m_Value.fetch_add(1)) + 1u));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::Decrement()
 {
-  return static_cast<T>(ezAtomicUtils::Decrement(m_Value));
+  using Unsigned = std::make_unsigned_t<UnderlyingType>;
+  return static_cast<T>(static_cast<UnderlyingType>(static_cast<Unsigned>(m_Value.fetch_sub(1)) - 1u));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::PostIncrement()
 {
-  return static_cast<T>(ezAtomicUtils::PostIncrement(m_Value));
+  return static_cast<T>(m_Value.fetch_add(1));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::PostDecrement()
 {
-  return static_cast<T>(ezAtomicUtils::PostDecrement(m_Value));
+  return static_cast<T>(m_Value.fetch_sub(1));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Add(T x)
 {
-  ezAtomicUtils::Add(m_Value, static_cast<UnderlyingType>(x));
+  m_Value.fetch_add(static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Subtract(T x)
 {
-  ezAtomicUtils::Add(m_Value, -static_cast<UnderlyingType>(x));
+  m_Value.fetch_sub(static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::And(T x)
 {
-  ezAtomicUtils::And(m_Value, static_cast<UnderlyingType>(x));
+  m_Value.fetch_and(static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Or(T x)
 {
-  ezAtomicUtils::Or(m_Value, static_cast<UnderlyingType>(x));
+  m_Value.fetch_or(static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Xor(T x)
 {
-  ezAtomicUtils::Xor(m_Value, static_cast<UnderlyingType>(x));
+  m_Value.fetch_xor(static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Min(T x)
 {
-  ezAtomicUtils::Min(m_Value, static_cast<UnderlyingType>(x));
+  const UnderlyingType value = static_cast<UnderlyingType>(x);
+  UnderlyingType current = m_Value.load();
+  while (value < current && !m_Value.compare_exchange_weak(current, value))
+  {
+    // compare_exchange_weak updated 'current', try again
+  }
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE void ezAtomicInteger<T>::Max(T x)
 {
-  ezAtomicUtils::Max(m_Value, static_cast<UnderlyingType>(x));
+  const UnderlyingType value = static_cast<UnderlyingType>(x);
+  UnderlyingType current = m_Value.load();
+  while (value > current && !m_Value.compare_exchange_weak(current, value))
+  {
+    // compare_exchange_weak updated 'current', try again
+  }
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::Set(T x)
 {
-  return static_cast<T>(ezAtomicUtils::Set(m_Value, static_cast<UnderlyingType>(x)));
+  return static_cast<T>(m_Value.exchange(static_cast<UnderlyingType>(x)));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE bool ezAtomicInteger<T>::TestAndSet(T expected, T x)
 {
-  return ezAtomicUtils::TestAndSet(m_Value, static_cast<UnderlyingType>(expected), static_cast<UnderlyingType>(x));
+  UnderlyingType expectedValue = static_cast<UnderlyingType>(expected);
+  return m_Value.compare_exchange_strong(expectedValue, static_cast<UnderlyingType>(x));
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE T ezAtomicInteger<T>::CompareAndSwap(T expected, T x)
 {
-  return static_cast<T>(ezAtomicUtils::CompareAndSwap(m_Value, static_cast<UnderlyingType>(expected), static_cast<UnderlyingType>(x)));
+  // On failure compare_exchange_strong writes the current value into expectedValue, on success it already is the previous value.
+  UnderlyingType expectedValue = static_cast<UnderlyingType>(expected);
+  m_Value.compare_exchange_strong(expectedValue, static_cast<UnderlyingType>(x));
+  return static_cast<T>(expectedValue);
 }
 
 template <typename T>
 EZ_ALWAYS_INLINE ezAtomicInteger<T>::operator T() const
 {
-  return static_cast<T>(ezAtomicUtils::Read(m_Value));
+  return static_cast<T>(m_Value.load());
 }
 
 //////////////////////////////////////////////////////////////////////////
