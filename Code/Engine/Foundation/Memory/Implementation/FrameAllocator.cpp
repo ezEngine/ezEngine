@@ -35,6 +35,12 @@ void ezDoubleBufferedLinearAllocator::Swap()
   m_pCurrentAllocator->Reset();
 }
 
+void ezDoubleBufferedLinearAllocator::SetThreadSafe(bool bThreadSafe)
+{
+  m_pCurrentAllocator->SetThreadSafe(bThreadSafe);
+  m_pOtherAllocator->SetThreadSafe(bThreadSafe);
+}
+
 void ezDoubleBufferedLinearAllocator::Reset()
 {
   m_pCurrentAllocator->Reset();
@@ -88,6 +94,7 @@ ezAllocator* ezFrameAllocator::GetCurrentThreadAllocator()
     ezStringBuilder sName;
     sName.SetFormat("FrameAllocator.Thread{}", s_ThreadAllocators.GetCount());
     t_pThreadAllocator = EZ_DEFAULT_NEW(ezDoubleBufferedLinearAllocator, sName, ezFoundation::GetAlignedAllocator());
+    t_pThreadAllocator->SetThreadSafe(false); // only this thread allocates from it, Swap() and Reset() happen while no thread allocates
     t_uiThreadAllocatorGeneration = s_uiThreadAllocatorsGeneration;
     s_ThreadAllocators.PushBack(t_pThreadAllocator);
   }
