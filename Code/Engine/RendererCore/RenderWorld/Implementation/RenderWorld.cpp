@@ -69,7 +69,7 @@ namespace
 
   enum
   {
-    MaxNumNewCacheEntries = 32
+    MaxNumNewCacheEntries = 32 * 1024 // EXPERIMENT: was 32
   };
 
   static bool s_bWriteRenderPipelineDgml = false;
