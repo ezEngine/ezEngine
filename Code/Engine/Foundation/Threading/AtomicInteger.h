@@ -4,6 +4,8 @@
 
 #include <Foundation/Threading/AtomicUtils.h>
 
+#include <atomic>
+
 template <int T>
 struct ezAtomicStorageType
 {
@@ -104,7 +106,7 @@ public:
   operator T() const;                // [tested]
 
 private:
-  UnderlyingType m_Value;
+  std::atomic<UnderlyingType> m_Value;
 };
 
 /// An atomic boolean variable. This is just a wrapper around an atomic int32 for convenience.
