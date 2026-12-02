@@ -4,6 +4,8 @@
 
 #include <Foundation/Threading/AtomicUtils.h>
 
+#include <atomic>
+
 template <int T>
 struct ezAtomicStorageType
 {
@@ -40,6 +42,9 @@ struct ezAtomicStorageType<8>
 /// Supports common atomic operations like increment, decrement, compare-and-swap, and bitwise operations.
 /// The class is templated to work with various integer types while ensuring proper atomic alignment.
 /// Use ezAtomicInteger32 or ezAtomicInteger64 typedefs for common cases.
+///
+/// Implemented with std::atomic, all operations are sequentially consistent. For atomic operations on plain integers
+/// that are stored elsewhere, see ezAtomicUtils.
 template <typename T>
 class ezAtomicInteger
 {
@@ -104,7 +109,7 @@ public:
   operator T() const;                // [tested]
 
 private:
-  UnderlyingType m_Value;
+  std::atomic<UnderlyingType> m_Value;
 };
 
 /// An atomic boolean variable. This is just a wrapper around an atomic int32 for convenience.
