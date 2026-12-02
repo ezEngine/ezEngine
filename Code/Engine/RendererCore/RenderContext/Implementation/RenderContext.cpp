@@ -379,10 +379,27 @@ void ezRenderContext::BindMeshBuffer(ezArrayPtr<const ezGALBufferHandle> vertexB
   ezMemoryUtils::Copy(newVertexBuffers, vertexBuffers.GetPtr(), vertexBuffers.GetCount());
   newVertexBuffers[uiDataOffsetsBufferSlot] = hDataOffsetsBuffer;
 
-  if (ezMemoryUtils::IsEqual(m_hVertexBuffers, newVertexBuffers, uiMaxNumVertexBuffers) && m_hIndexBuffer == hIndexBuffer && m_VertexAttributes == vertexAttributes &&
+  if (ezMemoryUtils::IsEqual(m_hVertexBuffers, newVertexBuffers, uiMaxNumVertexBuffers) && m_hIndexBuffer == hIndexBuffer &&
       m_GraphicsPipeline.m_Topology == topology && m_uiMeshBufferPrimitiveCount == uiPrimitiveCount)
   {
-    return;
+    // With a data offsets buffer, m_VertexAttributes has its attribute appended, so only compare the mesh's own attributes.
+    const ezUInt32 uiNumOwnAttributes = hDataOffsetsBuffer.IsInvalidated() ? m_VertexAttributes.GetCount() : m_VertexAttributes.GetCount() - 1;
+    if (uiNumOwnAttributes == vertexAttributes.GetCount() && m_VertexAttributes.GetArrayPtr().GetSubArray(0, uiNumOwnAttributes) == vertexAttributes)
+    {
+      // Instanced batches of the same mesh only differ in where their data offsets start. That doesn't need a new vertex declaration
+      // or pipeline, only the vertex buffer has to be bound again with the new offset.
+      if (!hDataOffsetsBuffer.IsInvalidated())
+      {
+        const ezUInt32 uiNewOffset = uiFirstDataOffset * sizeof(ezInstanceableRenderData::DataOffsets);
+        if (m_VertexBufferOffsets[uiDataOffsetsBufferSlot] != uiNewOffset)
+        {
+          m_VertexBufferOffsets[uiDataOffsetsBufferSlot] = uiNewOffset;
+          m_StateFlags.Add(ezRenderContextFlags::VertexBufferOffsetChanged);
+        }
+      }
+
+      return;
+    }
   }
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEBUG)
@@ -625,7 +642,7 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 
     auto pCommandEncoder = GetCommandEncoder();
 
-    if (bForce || m_StateFlags.IsSet(ezRenderContextFlags::MeshBufferBindingChanged))
+    if (bForce || m_StateFlags.IsAnySet(ezRenderContextFlags::MeshBufferBindingChanged | ezRenderContextFlags::VertexBufferOffsetChanged))
     {
       for (ezUInt32 i = 0; i < EZ_ARRAY_SIZE(m_hVertexBuffers); ++i)
       {
@@ -657,6 +674,13 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
     m_StateFlags.Add(ezRenderContextFlags::PipelineChanged);
 
     m_StateFlags.Remove(ezRenderContextFlags::MeshBufferBindingChanged);
+    m_StateFlags.Remove(ezRenderContextFlags::VertexBufferOffsetChanged); // the vertex buffers were bound with their current offsets above
+  }
+  else if (m_StateFlags.IsSet(ezRenderContextFlags::VertexBufferOffsetChanged) && !m_bCompute)
+  {
+    constexpr ezUInt32 uiDataOffsetsBufferSlot = ezMeshVertexStreamType::DataOffsets;
+    GetCommandEncoder()->SetVertexBuffer(uiDataOffsetsBufferSlot, m_hVertexBuffers[uiDataOffsetsBufferSlot], m_VertexBufferOffsets[uiDataOffsetsBufferSlot]);
+    m_StateFlags.Remove(ezRenderContextFlags::VertexBufferOffsetChanged);
   }
 
   if (bForce || m_StateFlags.IsSet(ezRenderContextFlags::NonPipelineStateChanged))
