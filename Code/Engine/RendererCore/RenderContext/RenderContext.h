@@ -84,6 +84,7 @@ public:
   void SetShaderPermutationVariable(const ezHashedString& sName, const ezHashedString& sValue);
 
   void BindMaterial(const ezMaterialResourceHandle& hMaterial);
+  void BindMaterial(const ezBorrowedResourceHandle<ezMaterialResource>& hMaterial);
 
   ezBindGroupBuilder& GetBindGroup(ezUInt32 uiBindGroup = 0);
   void ResetBindGroup(ezUInt32 uiBindGroup);

@@ -55,8 +55,7 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
     const auto* pMeshRenderData = static_cast<const ezMeshRenderData*>(pRenderData);
     const ezUInt32 uiPartIndex = pMeshRenderData->m_uiSubMeshIndex;
 
-    const ezMeshResourceHandle& hMesh = pMeshRenderData->m_hMesh;
-    ezResourceLock<ezMeshResource> pMesh(hMesh, ezResourceAcquireMode::AllowLoadingFallback);
+    ezResourceLock<ezMeshResource> pMesh(pMeshRenderData->m_hMesh, ezResourceAcquireMode::AllowLoadingFallback);
 
     // This can happen when the resource has been reloaded and now has fewer submeshes.
     const auto& subMeshes = pMesh->GetSubMeshes();

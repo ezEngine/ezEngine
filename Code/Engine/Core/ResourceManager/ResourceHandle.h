@@ -15,9 +15,14 @@ class ezResource;
 template <typename T>
 class ezResourceLock;
 
+template <typename T>
+class ezBorrowedResourceHandle;
+
 // These out-of-line helper functions allow to forward declare resource handles without knowledge about the resource class.
 EZ_CORE_DLL void IncreaseResourceRefCount(ezResource* pResource, const void* pOwner);
 EZ_CORE_DLL void DecreaseResourceRefCount(ezResource* pResource, const void* pOwner);
+EZ_CORE_DLL ezUInt64 GetResourceIDHashFromPointer(const ezResource* pResource);
+EZ_CORE_DLL ezStringView GetResourceIDFromPointer(const ezResource* pResource);
 
 #if EZ_ENABLED(EZ_RESOURCEHANDLE_STACK_TRACES)
 EZ_CORE_DLL void MigrateResourceRefCount(ezResource* pResource, const void* pOldOwner, const void* pNewOwner);
@@ -117,6 +122,9 @@ private:
   friend class ezResourceHandleWriteContext;
   friend class ezResourceHandleReadContext;
   friend class ezResourceHandleStreamOperations;
+
+  template <typename T>
+  friend class ezBorrowedResourceHandle;
 };
 
 template <>
@@ -249,6 +257,9 @@ private:
   template <typename T>
   friend class ezTypedResourceHandle;
 
+  template <typename T>
+  friend class ezBorrowedResourceHandle;
+
   // you must go through the resource manager to get access to the resource pointer
   friend class ezResourceManager;
   friend class ezResourceHandleWriteContext;
@@ -256,6 +267,64 @@ private:
   friend class ezResourceHandleStreamOperations;
 
   ezTypelessResourceHandle m_hTypeless;
+};
+
+/// A resource handle that does not keep the resource alive.
+///
+/// It references the same resource as the ezTypedResourceHandle it was created from, but it does not change the resource's reference
+/// count, and it is a POD type without a destructor. Copying it is as cheap as copying a pointer, and many threads can copy handles to
+/// the same resource without fighting over its reference count.
+///
+/// Only use it where someone else is guaranteed to hold an ezTypedResourceHandle to the same resource for as long as the borrowed handle
+/// is used. For example, render data extracted from a component can borrow the component's handles, since the component outlives the
+/// render data. Resources are not unloaded immediately when their reference count reaches zero, but relying on that is not safe.
+///
+/// Like a regular handle, a borrowed handle is turned into a resource pointer through ezResourceLock (or
+/// ezResourceManager::BeginAcquireResource), which takes care of loading fallbacks. Use GetHandle() to pass it to code that needs an
+/// owning handle.
+template <typename RESOURCE_TYPE>
+class ezBorrowedResourceHandle
+{
+public:
+  EZ_DECLARE_POD_TYPE();
+
+  using ResourceType = RESOURCE_TYPE;
+
+  /// A default constructed handle is invalid and does not reference any resource.
+  ezBorrowedResourceHandle() = default;
+
+  /// References the same resource as hResource, without changing its reference count.
+  EZ_ALWAYS_INLINE ezBorrowedResourceHandle(const ezTypedResourceHandle<ResourceType>& hResource) // NOLINT: implicit on purpose
+    : m_pResource(hResource.m_hTypeless.m_pResource)
+  {
+  }
+
+  /// Creates an owning handle to the resource, which increases its reference count.
+  EZ_ALWAYS_INLINE ezTypedResourceHandle<ResourceType> GetHandle() const { return ezTypedResourceHandle<ResourceType>(static_cast<ResourceType*>(m_pResource)); }
+
+  EZ_ALWAYS_INLINE bool IsValid() const { return m_pResource != nullptr; }
+  EZ_ALWAYS_INLINE explicit operator bool() const { return m_pResource != nullptr; }
+
+  /// Clears the reference. The resource's reference count is not affected.
+  EZ_ALWAYS_INLINE void Invalidate() { m_pResource = nullptr; }
+
+  EZ_ALWAYS_INLINE bool operator==(const ezBorrowedResourceHandle& rhs) const { return m_pResource == rhs.m_pResource; }
+  EZ_ALWAYS_INLINE bool operator!=(const ezBorrowedResourceHandle& rhs) const { return m_pResource != rhs.m_pResource; }
+  EZ_ALWAYS_INLINE bool operator<(const ezBorrowedResourceHandle& rhs) const { return m_pResource < rhs.m_pResource; }
+  EZ_ALWAYS_INLINE bool operator==(const ezTypedResourceHandle<ResourceType>& rhs) const { return m_pResource == rhs.m_hTypeless.m_pResource; }
+  EZ_ALWAYS_INLINE bool operator!=(const ezTypedResourceHandle<ResourceType>& rhs) const { return m_pResource != rhs.m_hTypeless.m_pResource; }
+
+  /// Returns the Resource ID hash of the resource, without acquiring it. The handle must be valid.
+  EZ_ALWAYS_INLINE ezUInt64 GetResourceIDHash() const { return GetResourceIDHashFromPointer(m_pResource); }
+
+  /// Returns the Resource ID of the resource, without acquiring it. If the handle is not valid, an empty string is returned.
+  EZ_ALWAYS_INLINE ezStringView GetResourceID() const { return GetResourceIDFromPointer(m_pResource); }
+
+private:
+  // you must go through the resource manager to get access to the resource pointer
+  friend class ezResourceManager;
+
+  ezResource* m_pResource = nullptr;
 };
 
 template <typename T>

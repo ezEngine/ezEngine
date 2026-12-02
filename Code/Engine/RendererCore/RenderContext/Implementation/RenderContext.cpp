@@ -252,6 +252,18 @@ void ezRenderContext::BindMaterial(const ezMaterialResourceHandle& hMaterial)
   m_bDirtyBindGroups[EZ_GAL_BIND_GROUP_MATERIAL] = true;
 }
 
+void ezRenderContext::BindMaterial(const ezBorrowedResourceHandle<ezMaterialResource>& hMaterial)
+{
+  if (hMaterial != m_hNewMaterial)
+  {
+    // m_hNewMaterial keeps the material alive until the next one is bound, so it needs an owning handle
+    m_hNewMaterial = hMaterial.GetHandle();
+  }
+
+  m_StateFlags.Add(ezRenderContextFlags::MaterialBindingChanged | ezRenderContextFlags::BindGroupChanged);
+  m_bDirtyBindGroups[EZ_GAL_BIND_GROUP_MATERIAL] = true;
+}
+
 ezBindGroupBuilder& ezRenderContext::GetBindGroup(ezUInt32 uiBindGroup)
 {
   EZ_ASSERT_DEBUG(uiBindGroup <= EZ_GAL_MAX_BIND_GROUPS, "Bind group out of range");

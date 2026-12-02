@@ -106,6 +106,18 @@ private:
   static ezHybridArray<CategoryData, 32> s_CategoryData;
 };
 
+/// Whether the frame allocator has to call the destructor of a render data type at the end of the frame.
+///
+/// Render data has a virtual destructor (through ezReflectedClass), so it never counts as POD, and every allocation would register its
+/// destructor with the frame allocator. A render data type whose members are all POD (for example borrowed resource handles instead of
+/// owning ones) can specialize this to false, which makes allocating it considerably cheaper. Only the exact type is affected, derived
+/// types have to specialize it themselves.
+template <typename T>
+struct ezRenderDataNeedsDestructor
+{
+  static constexpr bool value = true;
+};
+
 /// Base class for render data that make uses of the instance data offset buffer which will be generated during the extraction phase.
 class EZ_RENDERERCORE_DLL ezInstanceableRenderData : public ezRenderData
 {

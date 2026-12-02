@@ -22,6 +22,16 @@ void ezTypelessResourceHandle::Invalidate()
   m_pResource = nullptr;
 }
 
+ezUInt64 GetResourceIDHashFromPointer(const ezResource* pResource)
+{
+  return pResource != nullptr ? pResource->GetResourceIDHash() : 0;
+}
+
+ezStringView GetResourceIDFromPointer(const ezResource* pResource)
+{
+  return pResource != nullptr ? pResource->GetResourceID() : ezStringView();
+}
+
 ezUInt64 ezTypelessResourceHandle::GetResourceIDHash() const
 {
   return IsValid() ? m_pResource->GetResourceIDHash() : 0;
