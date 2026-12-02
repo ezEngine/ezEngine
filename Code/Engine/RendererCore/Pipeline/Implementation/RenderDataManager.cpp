@@ -63,11 +63,19 @@ void ezRenderDataManager::Initialize()
 
 ezArrayPtr<ezPerInstanceData> ezRenderDataManager::GetOrCreateInstanceData(const ezComponent* pOwnerComponent, bool bDynamic, ezGALDynamicBufferHandle& out_hBuffer, ezInstanceDataOffset& inout_instanceDataOffset, ezUInt32 uiCount /*= 1*/) const
 {
+  const ezUInt32 uiBufferIndex = bDynamic ? 1 : 0;
+
+  // Fast path for the common case: a single element that is already allocated in the right buffer. During extraction the buffer
+  // pointers don't change, so this needs neither the mutex nor the allocation lookup (only the buffer's own lock for the dirty range).
+  if (uiCount == 1 && !inout_instanceDataOffset.IsInvalidated() && inout_instanceDataOffset.m_uiIsDynamic == uiBufferIndex && m_ExtractionData.m_pBuffers.GetCount() > uiBufferIndex)
+  {
+    out_hBuffer = m_Buffers[uiBufferIndex];
+    return m_ExtractionData.m_pBuffers[uiBufferIndex]->MapFirstElementsForWriting<ezPerInstanceData>(inout_instanceDataOffset.m_uiOffset, 1);
+  }
+
   EZ_XSTAT_BEGIN(lockwait);
   EZ_LOCK(m_Mutex);
   EZ_XSTAT_END(InstLockWait, lockwait);
-
-  const ezUInt32 uiBufferIndex = bDynamic ? 1 : 0;
 
   if (inout_instanceDataOffset.IsInvalidated() == false && inout_instanceDataOffset.m_uiIsDynamic != uiBufferIndex)
   {
