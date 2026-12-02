@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Foundation/Threading/AtomicInteger.h>
 #include <RendererFoundation/Descriptors/Descriptors.h>
 
 /// A dynamic buffer can be used when a lot of data needs to be stored in a single large buffer with dynamic size.
@@ -191,7 +192,8 @@ private:
   ///
   /// The temp data is allocated from the frame allocator. UploadChangesForNextFrame copies it into m_Data.
   /// Compaction is skipped while this is set, because it only moves data within m_Data.
-  bool m_bHasTempData = false;
+  /// Atomic, because MapFirstElementsForWriting reads it without the mutex.
+  ezAtomicBool m_bHasTempData = false;
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   /// ezFrameAllocator::GetSwapCount() when the oldest temp data was allocated.
@@ -262,6 +264,11 @@ private:
 
   /// Range of elements that UploadChangesForNextFrame has to send to the GPU.
   ezGAL::ModifiedRange m_DirtyRange;
+
+  /// Range of elements written through the lock-free path of MapFirstElementsForWriting. Merged into m_DirtyRange by UploadChangesForNextFrame.
+  /// Empty when min > max.
+  ezAtomicInteger32 m_iLockFreeDirtyMin = ezMath::MaxValue<ezInt32>();
+  ezAtomicInteger32 m_iLockFreeDirtyMax = -1;
 
   /// m_uiTotalSize changes when the buffer grows. The next upload then uses it for the new size of m_Data and the GPU buffer.
   ezGALBufferCreationDescription m_Desc;

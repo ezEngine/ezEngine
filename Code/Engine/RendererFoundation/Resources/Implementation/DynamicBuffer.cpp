@@ -86,6 +86,8 @@ void ezGALDynamicBuffer::Clear()
   m_uiFirstNodeIndex = ezInvalidIndex;
   m_uiLastNodeIndex = ezInvalidIndex;
   m_DirtyRange.Reset();
+  m_iLockFreeDirtyMin = ezMath::MaxValue<ezInt32>();
+  m_iLockFreeDirtyMax = -1;
 
   if (m_uiCapacity > 0)
   {
@@ -183,6 +185,18 @@ ezByteArrayPtr ezGALDynamicBuffer::MapForWriting(ezUInt32 uiOffset, ezUInt32& ou
 
 ezByteArrayPtr ezGALDynamicBuffer::MapFirstElementsForWriting(ezUInt32 uiOffset, ezUInt32 uiCount)
 {
+  if (!m_bHasTempData)
+  {
+    // Fast path without the mutex: without temp data every allocation lives in m_Data, and m_Data only changes size in
+    // UploadChangesForNextFrame and Clear, which don't run while others map data. Allocations made concurrently only add temp data for
+    // themselves. The dirty range is extended atomically and merged into m_DirtyRange during the upload. Min/Max only write when they
+    // extend the range, so for many calls this is mostly reading.
+    EZ_ASSERT_DEBUG((uiOffset + uiCount) * m_Desc.m_uiStructSize <= m_Data.GetCount(), "Invalid offset");
+    m_iLockFreeDirtyMin.Min(static_cast<ezInt32>(uiOffset));
+    m_iLockFreeDirtyMax.Max(static_cast<ezInt32>(uiOffset + uiCount - 1));
+    return m_Data.GetByteArrayPtr().GetSubArray(uiOffset * m_Desc.m_uiStructSize, uiCount * m_Desc.m_uiStructSize);
+  }
+
   EZ_LOCK(m_Mutex);
 
   if (m_bHasTempData)
@@ -459,6 +473,14 @@ ezUInt32 ezGALDynamicBuffer::FindFreeNode(ezUInt32 uiCount) const
 void ezGALDynamicBuffer::UploadChangesForNextFrame()
 {
   EZ_LOCK(m_Mutex);
+
+  // merge the range of the lock-free MapFirstElementsForWriting calls
+  const ezInt32 iLockFreeMin = m_iLockFreeDirtyMin.Set(ezMath::MaxValue<ezInt32>());
+  const ezInt32 iLockFreeMax = m_iLockFreeDirtyMax.Set(-1);
+  if (iLockFreeMin <= iLockFreeMax)
+  {
+    m_DirtyRange.SetToIncludeRange(static_cast<ezUInt32>(iLockFreeMin), static_cast<ezUInt32>(iLockFreeMax));
+  }
 
   if (m_DirtyRange.IsValid() == false)
     return;
