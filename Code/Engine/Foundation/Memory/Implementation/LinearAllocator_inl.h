@@ -16,7 +16,7 @@ ezLinearAllocator<TrackingMode, OverwriteMemoryOnReset>::~ezLinearAllocator()
 template <ezAllocatorTrackingMode TrackingMode, bool OverwriteMemoryOnReset>
 void* ezLinearAllocator<TrackingMode, OverwriteMemoryOnReset>::Allocate(size_t uiSize, size_t uiAlign, ezMemoryUtils::DestructorFunction destructorFunc)
 {
-  EZ_LOCK(m_Mutex);
+  ezConditionalLock<ezMutex> lock(m_Mutex, m_bThreadSafe);
 
   void* ptr = SUPER::Allocate(uiSize, uiAlign, destructorFunc);
 
@@ -36,7 +36,7 @@ void* ezLinearAllocator<TrackingMode, OverwriteMemoryOnReset>::Allocate(size_t u
 template <ezAllocatorTrackingMode TrackingMode, bool OverwriteMemoryOnReset>
 void ezLinearAllocator<TrackingMode, OverwriteMemoryOnReset>::Deallocate(void* pPtr)
 {
-  EZ_LOCK(m_Mutex);
+  ezConditionalLock<ezMutex> lock(m_Mutex, m_bThreadSafe);
 
   ezUInt32 uiIndex;
   if (m_PtrToDestructDataIndexTable.Remove(pPtr, &uiIndex))
@@ -58,7 +58,7 @@ EZ_MSVC_ANALYSIS_WARNING_DISABLE(6313)
 template <ezAllocatorTrackingMode TrackingMode, bool OverwriteMemoryOnReset>
 void ezLinearAllocator<TrackingMode, OverwriteMemoryOnReset>::Reset()
 {
-  EZ_LOCK(m_Mutex);
+  ezConditionalLock<ezMutex> lock(m_Mutex, m_bThreadSafe);
 
   for (ezUInt32 i = m_DestructData.GetCount(); i-- > 0;)
   {

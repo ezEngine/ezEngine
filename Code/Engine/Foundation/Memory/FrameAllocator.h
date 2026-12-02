@@ -26,6 +26,9 @@ public:
   void Swap();
   void Reset();
 
+  /// See ezLinearAllocator::SetThreadSafe(). Applies to both buffers.
+  void SetThreadSafe(bool bThreadSafe);
+
 private:
   LinearAllocatorType* m_pCurrentAllocator;
   LinearAllocatorType* m_pOtherAllocator;
@@ -58,7 +61,10 @@ public:
   ///
   /// The memory has the same lifetime as memory from GetCurrentAllocator(): Swap() and Reset() apply to all per-thread
   /// allocators as well. Use this where many threads allocate at the same time (for example during render data extraction),
-  /// since the shared allocator serializes all allocations with a mutex. Memory may still be used and freed on other threads.
+  /// since the shared allocator serializes all allocations with a mutex.
+  ///
+  /// The per-thread allocators don't lock at all, so the returned allocator must only be used by the calling thread. The memory itself may be
+  /// read and written on other threads, but only the calling thread may free it (or nobody, the memory is reclaimed with the next Swap()).
   static ezAllocator* GetCurrentThreadAllocator();
 
   /// Swaps the active buffer, should be called once per frame.

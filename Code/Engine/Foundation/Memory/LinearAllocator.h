@@ -4,6 +4,7 @@
 #include <Foundation/Containers/HashTable.h>
 #include <Foundation/Memory/AllocatorWithPolicy.h>
 #include <Foundation/Memory/Policies/AllocPolicyLinear.h>
+#include <Foundation/Threading/ConditionalLock.h>
 #include <Foundation/Threading/Lock.h>
 #include <Foundation/Threading/Mutex.h>
 
@@ -38,6 +39,12 @@ public:
   ezLinearAllocator(ezStringView sName, ezAllocator* pParent, ezUInt32 uiInitialSize);
   ~ezLinearAllocator();
 
+  /// By default all functions lock a mutex, so that several threads can use the allocator at once.
+  ///
+  /// An allocator that is only ever used by one thread at a time can disable that, which makes allocations cheaper.
+  /// For example the per-thread frame allocators, see ezFrameAllocator::GetCurrentThreadAllocator().
+  void SetThreadSafe(bool bThreadSafe) { m_bThreadSafe = bThreadSafe; }
+
   virtual void* Allocate(size_t uiSize, size_t uiAlign, ezMemoryUtils::DestructorFunction destructorFunc) override;
   virtual void Deallocate(void* pPtr) override;
 
@@ -58,6 +65,7 @@ private:
   };
 
   ezMutex m_Mutex;
+  bool m_bThreadSafe = true;
   ezDynamicArray<DestructData> m_DestructData;
   ezHashTable<void*, ezUInt32> m_PtrToDestructDataIndexTable;
 };
