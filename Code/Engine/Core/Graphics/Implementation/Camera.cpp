@@ -44,11 +44,19 @@ ezCamera::ezCamera()
   m_mStereoProjectionMatrix[0].SetIdentity();
   m_mStereoProjectionMatrix[1].SetIdentity();
 
-  SetCoordinateSystem(ezBasisAxis::PositiveX, ezBasisAxis::PositiveY, ezBasisAxis::PositiveZ);
+  // No coordinate system provider means forward = +X, right = +Y, up = +Z, which is the identity mapping.
 }
 
 void ezCamera::SetCoordinateSystem(ezBasisAxis::Enum forwardAxis, ezBasisAxis::Enum rightAxis, ezBasisAxis::Enum axis)
 {
+  if (forwardAxis == ezBasisAxis::PositiveX && rightAxis == ezBasisAxis::PositiveY && axis == ezBasisAxis::PositiveZ)
+  {
+    // The identity mapping. Without a provider, GetPosition() and the direction getters skip a virtual call and a matrix multiplication,
+    // which matters because render data sorting calls GetPosition() for every object in every view.
+    m_pCoordinateSystem = nullptr;
+    return;
+  }
+
   auto provider = EZ_DEFAULT_NEW(RemapCoordinateSystemProvider);
   provider->m_ForwardAxis = forwardAxis;
   provider->m_RightAxis = rightAxis;
