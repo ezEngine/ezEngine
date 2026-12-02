@@ -75,6 +75,19 @@ EZ_FORCE_INLINE void ezRenderDataManager::FillPerInstanceData(ezPerInstanceData&
 
 EZ_FORCE_INLINE ezGALDynamicBufferHandle ezRenderDataManager::GetOrCreateInstanceDataAndFill(const ezComponent& ownerComponent, bool bDynamic, const ezTransform& globalTransform, ezInstanceDataOffset& inout_instanceDataOffset, ezUInt32 uiUniqueID /*= 0*/, const ezColor& color /*= ezColor::White*/, const ezVec4& vCustomData /*= ezVec4(0, 1, 0, 1)*/) const
 {
+  // The same object is usually extracted by several views in the same frame (main view, shadow views), often in parallel.
+  // The data is the same for all of them, so only the first one writes it. That's only safe when the allocation already exists,
+  // because then no thread changes the offset.
+  const ezInt32 iFrame = static_cast<ezInt32>(ezRenderWorld::GetFrameCounter() & 0x7FFFFFFF);
+  const ezUInt32 uiBufferIndex = bDynamic ? 1 : 0;
+  if (!inout_instanceDataOffset.IsInvalidated() && inout_instanceDataOffset.m_uiIsDynamic == uiBufferIndex)
+  {
+    if (ezAtomicUtils::Set(inout_instanceDataOffset.m_iFilledInFrame, iFrame) == iFrame)
+    {
+      return m_Buffers[uiBufferIndex];
+    }
+  }
+
   ezGALDynamicBufferHandle hInstanceDataBuffer;
   EZ_XSTAT_BEGIN(alloc);
   auto instanceData = GetOrCreateInstanceData(&ownerComponent, bDynamic, hInstanceDataBuffer, inout_instanceDataOffset);
@@ -82,6 +95,7 @@ EZ_FORCE_INLINE ezGALDynamicBufferHandle ezRenderDataManager::GetOrCreateInstanc
   EZ_XSTAT_BEGIN(fill);
   FillPerInstanceData(instanceData[0], ownerComponent.GetOwner(), globalTransform, uiUniqueID, color, vCustomData);
   EZ_XSTAT_END(InstFill, fill);
+  ezAtomicUtils::Set(inout_instanceDataOffset.m_iFilledInFrame, iFrame);
 
   return hInstanceDataBuffer;
 }

@@ -242,6 +242,9 @@ struct ezInstanceDataOffset
 
   ezUInt32 m_uiOffset : 31;
   ezUInt32 m_uiIsDynamic : 1;
+
+  /// The render frame in which the instance data was last filled. Several views extract the same object in parallel, this way only one of them writes the data.
+  ezInt32 m_iFilledInFrame = -1;
 };
 
 struct ezCustomInstanceDataOffset
