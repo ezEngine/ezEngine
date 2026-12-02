@@ -181,6 +181,30 @@ ezByteArrayPtr ezGALDynamicBuffer::MapForWriting(ezUInt32 uiOffset, ezUInt32& ou
   return m_Data.GetByteArrayPtr().GetSubArray(uiByteOffset, uiByteSize);
 }
 
+ezByteArrayPtr ezGALDynamicBuffer::MapFirstElementsForWriting(ezUInt32 uiOffset, ezUInt32 uiCount)
+{
+  EZ_LOCK(m_Mutex);
+
+  if (m_bHasTempData)
+  {
+    // The allocation might store its data in temp memory, only the node knows.
+    ezUInt32 uiNodeIndex = 0;
+    EZ_VERIFY(m_OffsetToNodeIndex.TryGetValue(uiOffset, uiNodeIndex), "Invalid offset");
+    const auto& node = m_Nodes[uiNodeIndex];
+    EZ_ASSERT_DEBUG(uiCount <= node.m_uiCount, "The allocation has fewer elements than requested");
+
+    if (node.m_pTempData != nullptr)
+    {
+      m_DirtyRange.SetToIncludeRange(uiOffset, uiOffset + uiCount - 1);
+      return ezByteArrayPtr(node.m_pTempData, uiCount * m_Desc.m_uiStructSize);
+    }
+  }
+
+  EZ_ASSERT_DEBUG((uiOffset + uiCount) * m_Desc.m_uiStructSize <= m_Data.GetCount(), "Invalid offset");
+  m_DirtyRange.SetToIncludeRange(uiOffset, uiOffset + uiCount - 1);
+  return m_Data.GetByteArrayPtr().GetSubArray(uiOffset * m_Desc.m_uiStructSize, uiCount * m_Desc.m_uiStructSize);
+}
+
 ezConstByteArrayPtr ezGALDynamicBuffer::MapForReading(ezUInt32 uiOffset, ezUInt32& out_uiCount) const
 {
   EZ_LOCK(m_Mutex);

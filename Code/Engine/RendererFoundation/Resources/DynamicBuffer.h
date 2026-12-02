@@ -64,6 +64,18 @@ public:
     return ezArrayPtr<T>(reinterpret_cast<T*>(byteData.GetPtr()), uiCount);
   }
 
+  /// Maps the first uiCount elements of an allocation for writing.
+  ///
+  /// Unlike MapForWriting, this doesn't look up the allocation in a hash table (unless the buffer has grown this frame), so it is
+  /// cheaper when called for many allocations per frame. The caller must know that the allocation has at least uiCount elements.
+  template <typename T>
+  ezArrayPtr<T> MapFirstElementsForWriting(ezUInt32 uiOffset, ezUInt32 uiCount)
+  {
+    EZ_ASSERT_DEBUG(sizeof(T) == m_Desc.m_uiStructSize, "Invalid Type");
+    ezByteArrayPtr byteData = MapFirstElementsForWriting(uiOffset, uiCount);
+    return ezArrayPtr<T>(reinterpret_cast<T*>(byteData.GetPtr()), uiCount);
+  }
+
   /// Maps a range of bytes for writing.
   ezByteArrayPtr MapBytesForWriting(ezUInt32 uiOffset)
   {
@@ -122,6 +134,7 @@ private:
 
   ezUInt32 Allocate(ezUInt64 uiUserData, ezUInt32 uiCount, ezBitflags<AllocateFlags> allocateFlags);
   ezByteArrayPtr MapForWriting(ezUInt32 uiOffset, ezUInt32& out_uiCount);
+  ezByteArrayPtr MapFirstElementsForWriting(ezUInt32 uiOffset, ezUInt32 uiCount);
   ezConstByteArrayPtr MapForReading(ezUInt32 uiOffset, ezUInt32& out_uiCount) const;
 
   /// Allocates temp memory for uiCount elements from the frame allocator. It is never freed explicitly.
