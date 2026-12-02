@@ -35,99 +35,74 @@ void ezSorting::InsertionSort(ezArrayPtr<T>& inout_arrayPtr, const Comparer& com
   InsertionSort(inout_arrayPtr, 0, inout_arrayPtr.GetCount() - 1, comparer);
 }
 
+// The quicksort below partitions with a median-of-three pivot and scans from both ends (Hoare / Sedgewick style). Both scans stop at
+// elements equal to the pivot, so many equal elements still split evenly. It recurses into the smaller part and loops on the larger
+// one, which limits the recursion depth to O(log n).
+
 template <typename Container, typename Comparer>
 void ezSorting::QuickSort(Container& inout_container, ezUInt32 uiStartIndex, ezUInt32 uiEndIndex, const Comparer& in_comparer)
 {
-  if (uiStartIndex < uiEndIndex)
+  while (uiEndIndex > uiStartIndex && uiEndIndex - uiStartIndex > INSERTION_THRESHOLD)
   {
-    if (uiEndIndex - uiStartIndex <= INSERTION_THRESHOLD)
+    const ezUInt32 uiPivotIndex = Partition(inout_container, uiStartIndex, uiEndIndex, in_comparer);
+
+    // the pivot is in its final place, [start, pivot - 1] and [pivot + 1, end] remain
+    if (uiPivotIndex - uiStartIndex < uiEndIndex - uiPivotIndex)
     {
-      InsertionSort(inout_container, uiStartIndex, uiEndIndex, in_comparer);
+      if (uiPivotIndex > uiStartIndex)
+        QuickSort(inout_container, uiStartIndex, uiPivotIndex - 1, in_comparer);
+
+      uiStartIndex = uiPivotIndex + 1;
     }
     else
     {
-      const ezUInt32 uiPivotIndex = Partition(inout_container, uiStartIndex, uiEndIndex, in_comparer);
+      if (uiPivotIndex < uiEndIndex)
+        QuickSort(inout_container, uiPivotIndex + 1, uiEndIndex, in_comparer);
 
-      ezUInt32 uiFirstHalfEndIndex = uiPivotIndex > 0 ? uiPivotIndex - 1 : 0;
-      ezUInt32 uiSecondHalfStartIndex = uiPivotIndex + 1;
-
-      while (uiFirstHalfEndIndex > uiStartIndex && !DoCompare(in_comparer, inout_container[uiFirstHalfEndIndex], inout_container[uiPivotIndex]))
-      {
-        uiFirstHalfEndIndex--;
-      }
-
-      while (uiSecondHalfStartIndex <= uiEndIndex && !DoCompare(in_comparer, inout_container[uiPivotIndex], inout_container[uiSecondHalfStartIndex]))
-      {
-        uiSecondHalfStartIndex++;
-      }
-
-      if (uiStartIndex < uiFirstHalfEndIndex)
-        QuickSort(inout_container, uiStartIndex, uiFirstHalfEndIndex, in_comparer);
-
-      if (uiSecondHalfStartIndex < uiEndIndex)
-        QuickSort(inout_container, uiSecondHalfStartIndex, uiEndIndex, in_comparer);
+      uiEndIndex = uiPivotIndex - 1; // uiPivotIndex > uiStartIndex here, so this can't underflow
     }
+  }
+
+  if (uiEndIndex > uiStartIndex)
+  {
+    InsertionSort(inout_container, uiStartIndex, uiEndIndex, in_comparer);
   }
 }
 
 template <typename Container, typename Comparer>
 ezUInt32 ezSorting::Partition(Container& inout_container, ezUInt32 uiLeft, ezUInt32 uiRight, const Comparer& comparer)
 {
-  ezUInt32 uiPivotIndex = (uiLeft + uiRight) / 2;
+  // Median of three, then move it to uiLeft as the pivot.
+  const ezUInt32 uiMid = uiLeft + (uiRight - uiLeft) / 2;
+  if (DoCompare(comparer, inout_container[uiMid], inout_container[uiLeft]))
+    ezMath::Swap(inout_container[uiMid], inout_container[uiLeft]);
+  if (DoCompare(comparer, inout_container[uiRight], inout_container[uiLeft]))
+    ezMath::Swap(inout_container[uiRight], inout_container[uiLeft]);
+  if (DoCompare(comparer, inout_container[uiRight], inout_container[uiMid]))
+    ezMath::Swap(inout_container[uiRight], inout_container[uiMid]);
+  ezMath::Swap(inout_container[uiLeft], inout_container[uiMid]);
 
-  if (DoCompare(comparer, inout_container[uiLeft], inout_container[uiRight]))
+  ezUInt32 i = uiLeft + 1;
+  ezUInt32 j = uiRight;
+  while (true)
   {
-    // left < right
+    while (i <= j && DoCompare(comparer, inout_container[i], inout_container[uiLeft]))
+      ++i;
 
-    if (DoCompare(comparer, inout_container[uiRight], inout_container[uiPivotIndex]))
-    {
-      // left < right < pivot
-      uiPivotIndex = uiRight;
-    }
-    else if (DoCompare(comparer, inout_container[uiLeft], inout_container[uiPivotIndex]))
-    {
-      // left < pivot < right
-    }
-    else
-    {
-      // pivot < left < right
-      uiPivotIndex = uiLeft;
-    }
-  }
-  else
-  {
-    // right < left
+    // stops at uiLeft at the latest, the pivot is not less than itself
+    while (DoCompare(comparer, inout_container[uiLeft], inout_container[j]))
+      --j;
 
-    if (DoCompare(comparer, inout_container[uiLeft], inout_container[uiPivotIndex]))
-    {
-      uiPivotIndex = uiLeft; // right < left < pivot
-    }
-    else if (DoCompare(comparer, inout_container[uiRight], inout_container[uiPivotIndex]))
-    {
-      // right < pivot < left
-    }
-    else
-    {
-      // pivot < right < left
-      uiPivotIndex = uiRight;
-    }
+    if (i >= j)
+      break;
+
+    ezMath::Swap(inout_container[i], inout_container[j]);
+    ++i;
+    --j;
   }
 
-  ezMath::Swap(inout_container[uiPivotIndex], inout_container[uiRight]); // move pivot to right
-
-  ezUInt32 uiIndex = uiLeft;
-  for (ezUInt32 i = uiLeft; i < uiRight; ++i)
-  {
-    if (DoCompare(comparer, inout_container[i], inout_container[uiRight]))
-    {
-      ezMath::Swap(inout_container[i], inout_container[uiIndex]);
-      ++uiIndex;
-    }
-  }
-
-  ezMath::Swap(inout_container[uiIndex], inout_container[uiRight]); // move pivot back in place
-
-  return uiIndex;
+  ezMath::Swap(inout_container[uiLeft], inout_container[j]);
+  return j;
 }
 
 
@@ -136,96 +111,68 @@ void ezSorting::QuickSort(ezArrayPtr<T>& inout_arrayPtr, ezUInt32 uiStartIndex, 
 {
   T* ptr = inout_arrayPtr.GetPtr();
 
-  if (uiStartIndex < uiEndIndex)
+  while (uiEndIndex > uiStartIndex && uiEndIndex - uiStartIndex > INSERTION_THRESHOLD)
   {
-    if (uiEndIndex - uiStartIndex <= INSERTION_THRESHOLD)
+    const ezUInt32 uiPivotIndex = Partition(ptr, uiStartIndex, uiEndIndex, comparer);
+
+    // the pivot is in its final place, [start, pivot - 1] and [pivot + 1, end] remain
+    if (uiPivotIndex - uiStartIndex < uiEndIndex - uiPivotIndex)
     {
-      InsertionSort(inout_arrayPtr, uiStartIndex, uiEndIndex, comparer);
+      if (uiPivotIndex > uiStartIndex)
+        QuickSort(inout_arrayPtr, uiStartIndex, uiPivotIndex - 1, comparer);
+
+      uiStartIndex = uiPivotIndex + 1;
     }
     else
     {
-      const ezUInt32 uiPivotIndex = Partition(ptr, uiStartIndex, uiEndIndex, comparer);
+      if (uiPivotIndex < uiEndIndex)
+        QuickSort(inout_arrayPtr, uiPivotIndex + 1, uiEndIndex, comparer);
 
-      ezUInt32 uiFirstHalfEndIndex = uiPivotIndex > 0 ? uiPivotIndex - 1 : 0;
-      ezUInt32 uiSecondHalfStartIndex = uiPivotIndex + 1;
-
-      while (uiFirstHalfEndIndex > uiStartIndex && !DoCompare(comparer, ptr[uiFirstHalfEndIndex], ptr[uiPivotIndex]))
-      {
-        uiFirstHalfEndIndex--;
-      }
-
-      while (uiSecondHalfStartIndex <= uiEndIndex && !DoCompare(comparer, ptr[uiPivotIndex], ptr[uiSecondHalfStartIndex]))
-      {
-        uiSecondHalfStartIndex++;
-      }
-
-      if (uiStartIndex < uiFirstHalfEndIndex)
-        QuickSort(inout_arrayPtr, uiStartIndex, uiFirstHalfEndIndex, comparer);
-
-      if (uiSecondHalfStartIndex < uiEndIndex)
-        QuickSort(inout_arrayPtr, uiSecondHalfStartIndex, uiEndIndex, comparer);
+      uiEndIndex = uiPivotIndex - 1; // uiPivotIndex > uiStartIndex here, so this can't underflow
     }
+  }
+
+  if (uiEndIndex > uiStartIndex)
+  {
+    InsertionSort(inout_arrayPtr, uiStartIndex, uiEndIndex, comparer);
   }
 }
 
 template <typename T, typename Comparer>
 ezUInt32 ezSorting::Partition(T* pPtr, ezUInt32 uiLeft, ezUInt32 uiRight, const Comparer& comparer)
 {
-  ezUInt32 uiPivotIndex = (uiLeft + uiRight) / 2;
+  // Median of three, then move it to uiLeft as the pivot.
+  const ezUInt32 uiMid = uiLeft + (uiRight - uiLeft) / 2;
+  if (DoCompare(comparer, pPtr[uiMid], pPtr[uiLeft]))
+    ezMath::Swap(pPtr[uiMid], pPtr[uiLeft]);
+  if (DoCompare(comparer, pPtr[uiRight], pPtr[uiLeft]))
+    ezMath::Swap(pPtr[uiRight], pPtr[uiLeft]);
+  if (DoCompare(comparer, pPtr[uiRight], pPtr[uiMid]))
+    ezMath::Swap(pPtr[uiRight], pPtr[uiMid]);
+  ezMath::Swap(pPtr[uiLeft], pPtr[uiMid]);
 
-  if (DoCompare(comparer, pPtr[uiLeft], pPtr[uiRight]))
+  const T& pivot = pPtr[uiLeft];
+  ezUInt32 i = uiLeft + 1;
+  ezUInt32 j = uiRight;
+  while (true)
   {
-    // left < right
+    while (i <= j && DoCompare(comparer, pPtr[i], pivot))
+      ++i;
 
-    if (DoCompare(comparer, pPtr[uiRight], pPtr[uiPivotIndex]))
-    {
-      // left < right < pivot
-      uiPivotIndex = uiRight;
-    }
-    else if (DoCompare(comparer, pPtr[uiLeft], pPtr[uiPivotIndex]))
-    {
-      // left < pivot < right
-    }
-    else
-    {
-      // pivot < left < right
-      uiPivotIndex = uiLeft;
-    }
-  }
-  else
-  {
-    // right < left
+    // stops at uiLeft at the latest, the pivot is not less than itself
+    while (DoCompare(comparer, pivot, pPtr[j]))
+      --j;
 
-    if (DoCompare(comparer, pPtr[uiLeft], pPtr[uiPivotIndex]))
-    {
-      uiPivotIndex = uiLeft; // right < left < pivot
-    }
-    else if (DoCompare(comparer, pPtr[uiRight], pPtr[uiPivotIndex]))
-    {
-      // right < pivot < left
-    }
-    else
-    {
-      // pivot < right < left
-      uiPivotIndex = uiRight;
-    }
+    if (i >= j)
+      break;
+
+    ezMath::Swap(pPtr[i], pPtr[j]);
+    ++i;
+    --j;
   }
 
-  ezMath::Swap(pPtr[uiPivotIndex], pPtr[uiRight]); // move pivot to right
-
-  ezUInt32 uiIndex = uiLeft;
-  for (ezUInt32 i = uiLeft; i < uiRight; ++i)
-  {
-    if (DoCompare(comparer, pPtr[i], pPtr[uiRight]))
-    {
-      ezMath::Swap(pPtr[i], pPtr[uiIndex]);
-      ++uiIndex;
-    }
-  }
-
-  ezMath::Swap(pPtr[uiIndex], pPtr[uiRight]); // move pivot back in place
-
-  return uiIndex;
+  ezMath::Swap(pPtr[uiLeft], pPtr[j]);
+  return j;
 }
 
 
