@@ -21,6 +21,40 @@ ezCVarString cvar_SpatialVisDataOnlyObject("Spatial.VisData.OnlyObject", "", ezC
 ezCVarBool cvar_SpatialExtractionShowStats("Spatial.Extraction.ShowStats", false, ezCVarFlags::Default, "Display some stats of the render data extraction");
 #endif
 
+// EXPERIMENT instrumentation
+namespace ezExtractStats
+{
+  ezAtomicInteger64 g_Totals[Count];
+  bool g_bEnabled = false;
+  static thread_local ezUInt64 t_Local[Count] = {};
+
+  ezUInt64* GetThreadLocal()
+  {
+    return t_Local;
+  }
+
+  void FlushThreadLocal()
+  {
+    if (!g_bEnabled)
+      return;
+
+    for (ezUInt32 i = 0; i < Count; ++i)
+    {
+      if (t_Local[i] != 0)
+      {
+        g_Totals[i].Add((ezInt64)t_Local[i]);
+        t_Local[i] = 0;
+      }
+    }
+  }
+
+  void Reset()
+  {
+    for (ezUInt32 i = 0; i < Count; ++i)
+      g_Totals[i] = 0;
+  }
+} // namespace ezExtractStats
+
 namespace
 {
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
@@ -185,8 +219,14 @@ void ezExtractor::ExtractRenderData(const ezView& view, const ezGameObject* pObj
 
   };
 
+  EZ_XSTAT_COUNT(Objects);
+
   if (pObject->IsStatic())
   {
+#if EZ_XSTAT_ENABLED
+    EZ_XSTAT_BEGIN(stat);
+    EZ_SCOPE_EXIT(EZ_XSTAT_END(StaticTotal, stat));
+#endif
     ezUInt16 uiComponentVersion = pObject->GetComponentVersion();
 
     ezArrayPtr<const ezTextureDependency> cachedTextureDependencies;
@@ -305,13 +345,23 @@ void ezExtractor::ExtractRenderData(const ezView& view, const ezGameObject* pObj
   }
   else
   {
+    EZ_XSTAT_BEGIN(dyn);
     msg.m_ExtractedRenderData.Clear();
     msg.m_TextureDependencies.Clear();
     msg.m_BufferDependencies.Clear();
-    pObject->SendMessage(msg);
+    {
+      EZ_XSTAT_BEGIN(send);
+      pObject->SendMessage(msg);
+      EZ_XSTAT_END(SendMessage, send);
+    }
 
-    AddRenderDataFromMessage(msg);
-    AddDependenciesFromMessage(msg, true);
+    {
+      EZ_XSTAT_BEGIN(add);
+      AddRenderDataFromMessage(msg);
+      AddDependenciesFromMessage(msg, true);
+      EZ_XSTAT_END(ExtractAdd, add);
+    }
+    EZ_XSTAT_END(DynTotal, dyn);
   }
 }
 
@@ -376,6 +426,10 @@ void ezVisibleObjectsExtractor::Extract(const ezView& view, const ezDynamicArray
     }
 #endif
   }
+
+#if EZ_XSTAT_ENABLED
+  ezExtractStats::FlushThreadLocal();
+#endif
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   const bool bIsMainView = (view.GetCameraUsageHint() == ezCameraUsageHint::MainView || view.GetCameraUsageHint() == ezCameraUsageHint::EditorView);

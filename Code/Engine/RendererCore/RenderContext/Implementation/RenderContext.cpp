@@ -11,6 +11,7 @@
 #include <RendererCore/Material/MaterialManager.h>
 #include <RendererCore/Material/MaterialResource.h>
 #include <RendererCore/Meshes/DynamicMeshBufferResource.h>
+#include <RendererCore/Pipeline/ExtractStats.h> // EXPERIMENT instrumentation
 #include <RendererCore/RenderContext/BindGroupBuilder.h>
 #include <RendererCore/RenderContext/RenderContext.h>
 #include <RendererCore/RenderWorld/RenderWorld.h>
@@ -487,6 +488,11 @@ ezResult ezRenderContext::DrawMeshBuffer(ezUInt32 uiPrimitiveCount, ezUInt32 uiF
   }
 #endif
 
+#if EZ_XSTAT_ENABLED
+  EZ_XSTAT_BEGIN(encoderdraw);
+  EZ_SCOPE_EXIT(EZ_XSTAT_END(EncoderDraw, encoderdraw));
+#endif
+
   if (uiInstanceCount > 1)
   {
     if (!m_hIndexBuffer.IsInvalidated())
@@ -528,12 +534,19 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 {
   EZ_ASSERT_DEBUG(m_bRendering || m_bCompute, "Must be either in a rendering or compute scope");
 
+#if EZ_XSTAT_ENABLED
+  EZ_XSTAT_BEGIN(actotal);
+  EZ_SCOPE_EXIT(EZ_XSTAT_END(AC_Total, actotal));
+#endif
+
   // First apply material state since this can modify all other states.
   if (bForce || m_StateFlags.IsSet(ezRenderContextFlags::MaterialBindingChanged))
   {
+    EZ_XSTAT_BEGIN(material);
     ApplyMaterialState();
     m_StateFlags.Remove(ezRenderContextFlags::MaterialBindingChanged);
     m_StateFlags.Add(ezRenderContextFlags::BindGroupChanged);
+    EZ_XSTAT_END(AC_Material, material);
   }
 
   for (ezUInt32 i = 0; i < EZ_GAL_MAX_BIND_GROUPS; ++i)
@@ -549,8 +562,10 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 
   if (bForce || m_StateFlags.IsSet(ezRenderContextFlags::ShaderStateChanged))
   {
+    EZ_XSTAT_BEGIN(shader);
     EZ_SUCCEED_OR_RETURN(ApplyShaderState());
     m_StateFlags.Remove(ezRenderContextFlags::ShaderStateChanged);
+    EZ_XSTAT_END(AC_Shader, shader);
   }
 
   if (m_pActiveGALShader)
@@ -558,9 +573,15 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
     const bool bDirty = (bForce || m_StateFlags.IsAnySet(ezRenderContextFlags::BindGroupLayoutChanged | ezRenderContextFlags::BindGroupChanged));
 
     ezLogBlock applyBindingsBlock("Applying Shader Bindings", m_sActiveShader);
+    EZ_XSTAT_BEGIN(constants);
     UploadConstants();
+    EZ_XSTAT_END(AC_Constants, constants);
     if (bDirty)
     {
+#if EZ_XSTAT_ENABLED
+      EZ_XSTAT_BEGIN(bindgroups);
+      EZ_SCOPE_EXIT(EZ_XSTAT_END(AC_BindGroups, bindgroups));
+#endif
       const ezUInt32 uiBindGroups = m_pActiveGALShader->GetBindGroupCount();
       for (ezUInt32 uiBindGroup = 0; uiBindGroup < uiBindGroups; uiBindGroup++)
       {
@@ -583,6 +604,10 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 
   if ((bForce || bRebuildVertexDeclaration) && !m_bCompute)
   {
+#if EZ_XSTAT_ENABLED
+    EZ_XSTAT_BEGIN(vertexdecl);
+    EZ_SCOPE_EXIT(EZ_XSTAT_END(AC_VertexDecl, vertexdecl));
+#endif
     if (m_hActiveGALShader.IsInvalidated())
       return EZ_FAILURE;
 
@@ -640,6 +665,10 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 
   if (bForce || m_StateFlags.IsSet(ezRenderContextFlags::PipelineChanged))
   {
+#if EZ_XSTAT_ENABLED
+    EZ_XSTAT_BEGIN(pipeline);
+    EZ_SCOPE_EXIT(EZ_XSTAT_END(AC_Pipeline, pipeline));
+#endif
     m_StateFlags.Remove(ezRenderContextFlags::PipelineChanged);
 
     if (m_bRendering)
@@ -1210,18 +1239,26 @@ ezResult ezRenderContext::ApplyBindGroup(const ezGALShader* pShader, ezUInt32 ui
   const bool bHasMaterialBindGroupResource = uiBindGroup == EZ_GAL_BIND_GROUP_MATERIAL && m_hMaterial.IsValid();
   if (bHasMaterialBindGroupResource)
   {
+    EZ_XSTAT_BEGIN(create);
     ezGALBindGroupHandle hBindGroup = ezMaterialManager::GetMaterialBindGroup(m_pMaterial, hLayout);
     if (hBindGroup.IsInvalidated())
       return EZ_FAILURE;
 
     m_pMaterialBindGroup = m_pGALCommandEncoder->GetDevice().GetBindGroup(hBindGroup);
+    EZ_XSTAT_END(AC_BindGroupCreate, create);
 
+    EZ_XSTAT_BEGIN(set);
     m_pGALCommandEncoder->SetBindGroup(uiBindGroup, hBindGroup);
+    EZ_XSTAT_END(AC_SetBindGroup, set);
     return EZ_SUCCESS;
   }
+  EZ_XSTAT_BEGIN(create);
   ezBitflags<ezGALBindGroupItemFlags> metaFlags;
   m_BindGroupBuilders[uiBindGroup].CreateBindGroup(hLayout, m_BindGroups[uiBindGroup], metaFlags);
+  EZ_XSTAT_END(AC_BindGroupCreate, create);
+  EZ_XSTAT_BEGIN(set);
   m_pGALCommandEncoder->SetBindGroup(uiBindGroup, m_BindGroups[uiBindGroup]);
+  EZ_XSTAT_END(AC_SetBindGroup, set);
   return EZ_SUCCESS;
 }
 
