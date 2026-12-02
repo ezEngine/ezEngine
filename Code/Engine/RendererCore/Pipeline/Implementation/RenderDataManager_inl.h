@@ -7,7 +7,7 @@ T* ezRenderDataManager::CreateRenderDataForThisFrame(const ezGameObject* pOwner)
 {
   static_assert(EZ_IS_DERIVED_FROM_STATIC(ezRenderData, T));
 
-  T* pRenderData = EZ_NEW(ezFrameAllocator::GetCurrentAllocator(), T);
+  T* pRenderData = EZ_NEW(ezFrameAllocator::GetCurrentThreadAllocator(), T);
 
   if (pOwner != nullptr)
   {

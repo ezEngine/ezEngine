@@ -686,10 +686,15 @@ private:
       volatile ezUInt64 uiSink = x;
       EZ_IGNORE_UNUSED(uiSink); });
 
-    Time("frame alloc POD of the same size, shared allocator", [&]()
+    Time("frame alloc ezMeshRenderData (has destructor), thread allocator", [&]()
       {
       for (ezUInt32 i = 0; i < N; ++i)
-        EZ_NEW(ezFrameAllocator::GetCurrentAllocator(), PodRenderData); });
+        EZ_NEW(ezFrameAllocator::GetCurrentThreadAllocator(), ezMeshRenderData); });
+
+    Time("frame alloc POD of the same size, thread allocator", [&]()
+      {
+      for (ezUInt32 i = 0; i < N; ++i)
+        EZ_NEW(ezFrameAllocator::GetCurrentThreadAllocator(), PodRenderData); });
 
     Time("frame alloc ezMeshRenderData, shared allocator", [&]()
       {
