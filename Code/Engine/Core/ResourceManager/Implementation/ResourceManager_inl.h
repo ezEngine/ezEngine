@@ -170,7 +170,13 @@ ResourceType* ezResourceManager::BeginAcquireResource(const ezTypedResourceHandl
 
   // only set the last accessed time stamp, if it is actually needed, pointer-only access might not mean that the resource is used
   // productively
-  pResource->m_LastAcquire = GetLastFrameUpdate();
+  // Only write when the value changes: resources such as a shared mesh or material are acquired by many threads at the same time
+  // (render data extraction), and an unconditional store makes all of them fight over the same cache line.
+  const ezTime lastFrameUpdate = GetLastFrameUpdate();
+  if (pResource->m_LastAcquire != lastFrameUpdate)
+  {
+    pResource->m_LastAcquire = lastFrameUpdate;
+  }
 
   if (pResource->GetLoadingState() != ezResourceState::LoadedResourceMissing)
   {
