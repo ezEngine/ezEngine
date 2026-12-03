@@ -11,7 +11,6 @@
 #include <Foundation/Configuration/Startup.h>
 #include <Foundation/IO/FileSystem/FileReader.h>
 #include <Foundation/IO/FileSystem/FileSystem.h>
-#include <Foundation/IO/MemoryStream.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Memory/FrameAllocator.h>
 #include <Foundation/Profiling/Profiling.h>
@@ -30,7 +29,6 @@
 #include <RendererCore/RenderWorld/RenderWorld.h>
 #include <RendererFoundation/Device/Device.h>
 #include <RendererFoundation/Resources/Texture.h>
-#include <Texture/Image/Formats/ImageFileFormat.h>
 #include <Texture/Image/Formats/TgaFileFormat.h>
 #include <Texture/Image/Image.h>
 
@@ -129,15 +127,17 @@ void ezGameApplication::Run()
 #endif
 }
 
-void ezGameApplication::StoreScreenshot(ezImage&& image, ezStringView sContext /*= {}*/)
+void ezGameApplication::OnScreenshotFileFinished(ezStringView sFilePath, ezResult result)
 {
-#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
-  // '-screenshot' names one specific file, so it takes precedence over the path the base class generates
-  if (Unattended_StoreScreenshot(image))
-    return;
-#endif
+  SUPER::OnScreenshotFileFinished(sFilePath, result);
 
-  SUPER::StoreScreenshot(std::move(image), sContext);
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
+  // also when it failed, otherwise the application would never quit
+  if (m_bScreenshotRequested && sFilePath == m_sScreenshotPath)
+  {
+    m_bScreenshotDone = true;
+  }
+#endif
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -368,71 +368,7 @@ void ezGameApplication::Unattended_OnExecutionEvent(const ezGameApplicationExecu
   }
 
   m_bScreenshotRequested = true;
-  TakeScreenshot();
-}
-
-bool ezGameApplication::Unattended_StoreScreenshot(ezImage& ref_image)
-{
-  if (m_sScreenshotPath.IsEmpty())
-    return false;
-
-  m_bScreenshotDone = true;
-
-  if (ref_image.Convert(ezImageFormat::R8G8B8_UNORM_SRGB).Failed())
-  {
-    ezLog::Error("Could not convert the screenshot to RGB8.");
-    return true;
-  }
-
-  const ezStringView sExtension = ezPathUtils::GetFileExtension(m_sScreenshotPath);
-  const ezImageFileFormat* pFormat = ezImageFileFormat::GetWriterFormat(sExtension);
-
-  if (pFormat == nullptr)
-  {
-    ezLog::Error("No image file format is available to write '{}'.", m_sScreenshotPath);
-    return true;
-  }
-
-  ezDefaultMemoryStreamStorage storage;
-  ezMemoryStreamWriter memoryWriter(&storage);
-
-  if (pFormat->WriteImage(memoryWriter, ref_image, sExtension).Failed())
-  {
-    ezLog::Error("Could not encode the screenshot as '{}'.", sExtension);
-    return true;
-  }
-
-  ezStringBuilder sFolder = m_sScreenshotPath;
-  sFolder.PathParentDirectory();
-
-  if (!sFolder.IsEmpty() && ezOSFile::CreateDirectoryStructure(sFolder).Failed())
-  {
-    ezLog::Error("Could not create the folder for screenshot '{}'.", m_sScreenshotPath);
-    return true;
-  }
-
-  ezOSFile file;
-  if (file.Open(m_sScreenshotPath, ezFileOpenMode::Write).Failed())
-  {
-    ezLog::Error("Could not open screenshot file '{}' for writing.", m_sScreenshotPath);
-    return true;
-  }
-
-  ezMemoryStreamReader memoryReader(&storage);
-  ezHybridArray<ezUInt8, 4096> chunk;
-  chunk.SetCountUninitialized(4096);
-
-  while (const ezUInt64 uiRead = memoryReader.ReadBytes(chunk.GetData(), chunk.GetCount()))
-  {
-    if (file.Write(chunk.GetData(), uiRead).Failed())
-    {
-      ezLog::Error("Could not write screenshot file '{}'.", m_sScreenshotPath);
-      return true;
-    }
-  }
-
-  ezLog::Success("Screenshot: '{}'", m_sScreenshotPath);
-  return true;
+  TakeScreenshotToFile(m_sScreenshotPath);
 }
 
 #endif

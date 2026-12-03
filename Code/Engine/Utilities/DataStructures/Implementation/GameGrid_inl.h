@@ -350,7 +350,7 @@ ezVec3 ezGameGridWithEdges<CellData, EdgeData>::GetEdgeLocalSpaceCenter(ezUInt32
 
   if (uiEdgeIndex < uiOffsetY)
   {
-    // Horizontal edge (parallel to X axis)
+    // NegX / PosX edge, parallel to the Y axis (IsEdgeBetweenXNeighbors() returns true)
     const ezUInt32 y = uiEdgeIndex / (this->m_uiGridSizeX + 1);
     const ezUInt32 x = uiEdgeIndex - y * (this->m_uiGridSizeX + 1);
 
@@ -358,7 +358,7 @@ ezVec3 ezGameGridWithEdges<CellData, EdgeData>::GetEdgeLocalSpaceCenter(ezUInt32
   }
   else
   {
-    // Vertical edge (parallel to Y axis)
+    // NegY / PosY edge, parallel to the X axis
     const ezUInt32 uiAdjustedIndex = uiEdgeIndex - uiOffsetY;
     const ezUInt32 x = uiAdjustedIndex / (this->m_uiGridSizeY + 1);
     const ezUInt32 y = uiAdjustedIndex - x * (this->m_uiGridSizeY + 1);
@@ -374,7 +374,7 @@ bool ezGameGridWithEdges<CellData, EdgeData>::IsValidEdgeIndex(ezUInt32 uiEdgeIn
 }
 
 template <class CellData, class EdgeData>
-bool ezGameGridWithEdges<CellData, EdgeData>::IsEdgeHorizontal(ezUInt32 uiEdgeIndex) const
+bool ezGameGridWithEdges<CellData, EdgeData>::IsEdgeBetweenXNeighbors(ezUInt32 uiEdgeIndex) const
 {
   const ezUInt32 uiOffsetY = (this->m_uiGridSizeX + 1) * this->m_uiGridSizeY;
   return uiEdgeIndex < uiOffsetY;

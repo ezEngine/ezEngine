@@ -144,7 +144,7 @@ protected:
   virtual ezResult BeforeCoreSystemsStartup() override;
   virtual void AfterCoreSystemsStartup() override;
   virtual void BeforeCoreSystemsShutdown() override;
-  virtual void StoreScreenshot(ezImage&& image, ezStringView sContext = {}) override;
+  virtual void OnScreenshotFileFinished(ezStringView sFilePath, ezResult result) override;
 
   virtual void Init_ConfigureAssetManagement() override;
   virtual void Init_LoadRequiredPlugins() override;
@@ -200,12 +200,6 @@ protected:
   /// Checked outside the frame events, because those don't fire while the window is minimized or while
   /// the application hangs during startup.
   void Unattended_CheckTimeout();
-
-  /// Writes the image to the path given with '-screenshot'. Returns false if no path was given.
-  ///
-  /// The file is written synchronously and through ezOSFile, so that it is guaranteed to exist when the
-  /// process exits, and so that the path does not have to be inside a writable data directory.
-  bool Unattended_StoreScreenshot(ezImage& ref_image);
 
   void Unattended_OnExecutionEvent(const ezGameApplicationExecutionEvent& e);
   void Unattended_OnLogEvent(const ezLoggingEventData& e);

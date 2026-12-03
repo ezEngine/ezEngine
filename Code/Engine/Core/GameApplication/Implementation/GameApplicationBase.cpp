@@ -10,13 +10,17 @@
 #include <Foundation/Communication/Telemetry.h>
 #include <Foundation/Configuration/Singleton.h>
 #include <Foundation/Configuration/Startup.h>
+#include <Foundation/IO/FileSystem/FileSystem.h>
 #include <Foundation/IO/FileSystem/FileWriter.h>
+#include <Foundation/IO/MemoryStream.h>
+#include <Foundation/IO/OSFile.h>
 #include <Foundation/Memory/FrameAllocator.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <Foundation/Threading/TaskSystem.h>
 #include <Foundation/Time/Clock.h>
 #include <Foundation/Time/Stopwatch.h>
 #include <Foundation/Time/Timestamp.h>
+#include <Texture/Image/Formats/ImageFileFormat.h>
 #include <Texture/Image/Image.h>
 
 ezGameApplicationBase* ezGameApplicationBase::s_pGameApplicationBaseInstance = nullptr;
@@ -85,6 +89,69 @@ void ezGameApplicationBase::TakeScreenshot()
   m_bTakeScreenshot = true;
 }
 
+void ezGameApplicationBase::TakeScreenshotToFile(ezStringView sFilePath)
+{
+  if (!m_ScreenshotFiles.Contains(sFilePath))
+  {
+    m_ScreenshotFiles.PushBack(sFilePath);
+  }
+}
+
+ezResult ezGameApplicationBase::WriteScreenshotFile(ezImage& ref_image, ezStringView sFilePath)
+{
+  ezStringBuilder sAbsolutePath = sFilePath;
+
+  // a rooted path (':appdata/...') is turned into the absolute path of its data directory, the file itself does not have to exist
+  if (!sAbsolutePath.IsAbsolutePath() && ezFileSystem::ResolvePath(sFilePath, &sAbsolutePath, nullptr).Failed())
+  {
+    ezLog::Error("Screenshot: '{}' is neither an absolute path nor inside a data directory.", sFilePath);
+    return EZ_FAILURE;
+  }
+
+  if (ref_image.Convert(ezImageFormat::R8G8B8_UNORM_SRGB).Failed())
+  {
+    ezLog::Error("Screenshot: could not convert the image to RGB8.");
+    return EZ_FAILURE;
+  }
+
+  const ezStringView sExtension = ezPathUtils::GetFileExtension(sAbsolutePath);
+  const ezImageFileFormat* pFormat = ezImageFileFormat::GetWriterFormat(sExtension);
+
+  if (pFormat == nullptr)
+  {
+    ezLog::Error("Screenshot: no image file format is available to write '{}'.", sAbsolutePath);
+    return EZ_FAILURE;
+  }
+
+  // Encoded into memory first, because ezOSFile is not an ezStreamWriter and the format writers only take one of those.
+  // ezOSFile instead of ezFileWriter, so that an absolute path outside of all data directories works.
+  ezContiguousMemoryStreamStorage storage;
+  ezMemoryStreamWriter memoryWriter(&storage);
+
+  if (pFormat->WriteImage(memoryWriter, ref_image, sExtension).Failed())
+  {
+    ezLog::Error("Screenshot: could not encode the image as '{}'.", sExtension);
+    return EZ_FAILURE;
+  }
+
+  // also creates missing folders
+  ezOSFile file;
+  if (file.Open(sAbsolutePath, ezFileOpenMode::Write).Failed())
+  {
+    ezLog::Error("Screenshot: could not open '{}' for writing.", sAbsolutePath);
+    return EZ_FAILURE;
+  }
+
+  if (file.Write(storage.GetData(), storage.GetStorageSize64()).Failed())
+  {
+    ezLog::Error("Screenshot: could not write '{}'.", sAbsolutePath);
+    return EZ_FAILURE;
+  }
+
+  ezLog::Success("Screenshot: '{}'", sAbsolutePath);
+  return EZ_SUCCESS;
+}
+
 void ezGameApplicationBase::StoreScreenshot(ezImage&& image, ezStringView sContext /*= {} */)
 {
   class WriteFileTask final : public ezTask
@@ -124,26 +191,115 @@ void ezGameApplicationBase::StoreScreenshot(ezImage&& image, ezStringView sConte
   ezTaskSystem::StartSingleTask(pWriteTask, ezTaskPriority::LongRunning);
 }
 
-void ezGameApplicationBase::ExecuteTakeScreenshot(ezWindowOutputTargetBase* pOutputTarget, ezStringView sContext /* = {} */)
+void ezGameApplicationBase::OnScreenshotFileFinished(ezStringView sFilePath, ezResult result)
 {
-  // Poll a previously started capture first.
-  if (m_bScreenshotPending)
+  EZ_IGNORE_UNUSED(sFilePath);
+  EZ_IGNORE_UNUSED(result);
+}
+
+void ezGameApplicationBase::QueueScreenshot(const ezWindowOutputTargetBase* pOutputTarget, ezStringView sFile)
+{
+  // don't let the queue grow when screenshots are requested faster than they can be captured
+  for (const auto& capture : m_ScreenshotCaptures)
   {
-    ezImage img;
-    ezEnum<ezCaptureImageResult> res = pOutputTarget->WaitCaptureImage(img);
-    if (res == ezCaptureImageResult::Ready)
-    {
-      StoreScreenshot(std::move(img), sContext);
-      m_bScreenshotPending = false;
-    }
+    if (!capture.m_bStarted && capture.m_pOutputTarget == pOutputTarget && capture.m_sFile == sFile)
+      return;
   }
 
-  // Start a new capture if requested and no operation is already in flight.
+  auto& capture = m_ScreenshotCaptures.ExpandAndGetRef();
+  capture.m_pOutputTarget = pOutputTarget;
+  capture.m_sFile = sFile;
+}
+
+void ezGameApplicationBase::ExecuteTakeScreenshot(ezWindowOutputTargetBase* pOutputTarget, ezStringView sContext /* = {} */)
+{
   if (m_bTakeScreenshot)
   {
-    EZ_PROFILE_SCOPE("ExecuteTakeScreenshot");
-    m_bScreenshotPending = true;
-    pOutputTarget->StartCaptureImage().IgnoreResult();
+    QueueScreenshot(pOutputTarget, {});
+  }
+
+  // the first output target takes all of these, so that only one window is written to each file
+  for (const ezString& sFile : m_ScreenshotFiles)
+  {
+    QueueScreenshot(pOutputTarget, sFile);
+  }
+  m_ScreenshotFiles.Clear();
+
+  for (ezUInt32 i = 0; i < m_ScreenshotCaptures.GetCount();)
+  {
+    if (m_ScreenshotCaptures[i].m_pOutputTarget != pOutputTarget)
+    {
+      ++i;
+      continue;
+    }
+
+    if (!m_ScreenshotCaptures[i].m_bStarted)
+    {
+      EZ_PROFILE_SCOPE("ExecuteTakeScreenshot");
+
+      // this fails while other code (e.g. the MCP plugin) captures the same target, then it is tried again in the next frame
+      if (pOutputTarget->StartCaptureImage().Succeeded())
+      {
+        m_ScreenshotCaptures[i].m_bStarted = true;
+        m_ScreenshotCaptures[i].m_uiStalledFrames = 0;
+      }
+
+      // a target can only do one capture at a time, so all others have to wait
+      return;
+    }
+
+    ezImage img;
+    const ezEnum<ezCaptureImageResult> res = pOutputTarget->WaitCaptureImage(img);
+
+    if (res == ezCaptureImageResult::Pending)
+    {
+      m_ScreenshotCaptures[i].m_uiStalledFrames = 0;
+      return;
+    }
+
+    // remove it first, the functions below are virtual and may do anything
+    const ezString sFile = m_ScreenshotCaptures[i].m_sFile;
+    m_ScreenshotCaptures.RemoveAtAndCopy(i);
+
+    if (res != ezCaptureImageResult::Ready)
+    {
+      ezLog::Error("Screenshot: the capture was discarded before it produced an image.");
+    }
+    else if (sFile.IsEmpty())
+    {
+      StoreScreenshot(std::move(img), sContext);
+    }
+
+    if (!sFile.IsEmpty())
+    {
+      const ezResult result = (res == ezCaptureImageResult::Ready) ? WriteScreenshotFile(img, sFile) : EZ_FAILURE;
+      OnScreenshotFileFinished(sFile, result);
+    }
+  }
+}
+
+void ezGameApplicationBase::DiscardStalledScreenshots()
+{
+  // Either the output target does not exist anymore (or isn't presented), or it is not able to start a capture.
+  constexpr ezUInt32 uiMaxStalledFrames = 120;
+
+  for (ezUInt32 i = 0; i < m_ScreenshotCaptures.GetCount();)
+  {
+    if (++m_ScreenshotCaptures[i].m_uiStalledFrames <= uiMaxStalledFrames)
+    {
+      ++i;
+      continue;
+    }
+
+    const ezString sFile = m_ScreenshotCaptures[i].m_sFile;
+    m_ScreenshotCaptures.RemoveAtAndCopy(i);
+
+    ezLog::Error("Screenshot: the window could not be captured.");
+
+    if (!sFile.IsEmpty())
+    {
+      OnScreenshotFileFinished(sFile, EZ_FAILURE);
+    }
   }
 }
 
@@ -581,6 +737,8 @@ void ezGameApplicationBase::Run_FinishFrame()
 
   // reset this state
   m_bTakeScreenshot = false;
+
+  DiscardStalledScreenshots();
 }
 
 void ezGameApplicationBase::UpdateFrameTime()

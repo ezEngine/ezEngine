@@ -6,6 +6,7 @@
 #include <Core/GameState/GameStateBase.h>
 #include <Core/System/Window.h>
 #include <Foundation/Application/Application.h>
+#include <Foundation/Containers/HybridArray.h>
 #include <Foundation/Logging/HTMLWriter.h>
 #include <Foundation/Types/UniquePtr.h>
 
@@ -87,20 +88,60 @@ public:
   /// Does a profiling capture and writes it to disk at ':appdata'
   void TakeProfilingCapture();
 
-  /// Schedules a screenshot to be taken at the end of the frame.
+  /// Schedules a screenshot of every window to be taken at the end of the frame.
   ///
   /// After taking a screenshot, StoreScreenshot() is executed, which may decide where to write the result to.
   void TakeScreenshot();
+
+  /// Schedules a screenshot to be taken at the end of the frame, and writes it to the given file.
+  ///
+  /// Only the first window that gets presented is captured. The result does not go through StoreScreenshot(), it is written
+  /// with WriteScreenshotFile() as soon as the capture is available (usually one or two frames later), and then
+  /// OnScreenshotFileFinished() is called.
+  ///
+  /// A window can only do one capture at a time. If one is already in flight, this request starts after it,
+  /// so the image then shows a later frame.
+  void TakeScreenshotToFile(ezStringView sFilePath);
+
+  /// Writes an image to a file, synchronously. The file extension determines the format.
+  ///
+  /// Converts ref_image to RGB8 (sRGB) in place, which drops the alpha channel.
+  ///
+  /// sFilePath can be absolute, then it does not have to be inside a data directory, or rooted (':appdata/...').
+  /// Other relative paths are not supported. Missing folders are created. Logs the path on success, and the reason on failure.
+  static ezResult WriteScreenshotFile(ezImage& ref_image, ezStringView sFilePath);
 
 protected:
   /// Called with the result from taking a screenshot. The default implementation writes the image to disk at ':appdata/Screenshots'
   virtual void StoreScreenshot(ezImage&& image, ezStringView sContext = {});
 
+  /// Called exactly once for every file that was requested with TakeScreenshotToFile(), unless the application shuts down before that.
+  ///
+  /// Identical paths that are requested again before their capture was started only count as one request.
+  /// 'result' is EZ_FAILURE, if the image could not be captured or the file could not be written.
+  virtual void OnScreenshotFileFinished(ezStringView sFilePath, ezResult result);
+
+  /// Retrieves finished captures of the given output target and starts requested ones. Has to be called once per frame for each target.
   void ExecuteTakeScreenshot(ezWindowOutputTargetBase* pOutputTarget, ezStringView sContext = {});
 
   bool m_bTakeScreenshot = false;
-  bool m_bScreenshotPending = false;
 
+private:
+  struct ScreenshotCapture
+  {
+    const ezWindowOutputTargetBase* m_pOutputTarget = nullptr; ///< only used to identify the target, it may already be destroyed
+    ezString m_sFile;                                          ///< empty: StoreScreenshot() decides
+    bool m_bStarted = false;
+    ezUInt32 m_uiStalledFrames = 0;                            ///< frames without any progress, see DiscardStalledScreenshots()
+  };
+
+  void QueueScreenshot(const ezWindowOutputTargetBase* pOutputTarget, ezStringView sFile);
+  void DiscardStalledScreenshots();
+
+  ezHybridArray<ezString, 1> m_ScreenshotFiles;             ///< TakeScreenshotToFile() requests that no output target has picked up yet
+  ezHybridArray<ScreenshotCapture, 2> m_ScreenshotCaptures; ///< queued and in flight captures, in the order of their requests
+
+protected:
   /// expose TakeScreenshot() as a console function
   ezConsoleFunction<void()> m_ConFunc_TakeScreenshot;
 

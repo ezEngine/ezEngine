@@ -188,8 +188,11 @@ public:
   /// Checks whether the given edge coordinate is inside valid ranges.
   bool IsValidEdgeIndex(ezUInt32 uiEdgeIndex) const;
 
-  /// Returns whether the edge is horizontal (parallel to X axis) or vertical (parallel to Y axis).
-  bool IsEdgeHorizontal(ezUInt32 uiEdgeIndex) const;
+  /// Returns true for an edge between two cells that are next to each other along X (the NegX / PosX edge of a cell),
+  /// false for an edge between two cells that are next to each other along Y (NegY / PosY).
+  ///
+  /// The edge itself runs parallel to the Y axis when this returns true, and parallel to the X axis when it returns false.
+  bool IsEdgeBetweenXNeighbors(ezUInt32 uiEdgeIndex) const;
 
   /// Calculates the two coordinates of cells adjacent to the given edge.
   ///

@@ -3,18 +3,16 @@
 #include <McpPlugin/McpEngineHost.h>
 #include <McpPlugin/Tools/McpEngineAppTool.h>
 
+#include <Core/GameApplication/GameApplicationBase.h>
 #include <Core/System/Window.h>
 #include <Core/System/WindowManager.h>
 
 #include <Foundation/IO/FileSystem/FileSystem.h>
-#include <Foundation/IO/MemoryStream.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/System/Process.h>
 #include <Foundation/Time/Clock.h>
 
-#include <Texture/Image/Formats/ImageFileFormat.h>
 #include <Texture/Image/Image.h>
-#include <Texture/Image/ImageConversion.h>
 #include <Texture/Image/ImageUtils.h>
 
 // clang-format off
@@ -32,67 +30,6 @@ namespace
     {
       pMan->GetRegistered(out_windows);
     }
-  }
-
-  /// Writes an image to an absolute path, without going through the ezFileSystem.
-  ///
-  /// ezImageView::SaveTo() uses ezFileWriter, which only reaches paths inside a writable data
-  /// directory - and the whole point of the path this tool returns is that the caller picked it, so it
-  /// is usually somewhere else entirely. ezGameApplicationBase::StoreScreenshot() is no use either: it
-  /// writes into ':appdata/Screenshots' under a generated name, on a worker task, so there is no path
-  /// to report back and no moment at which the file is known to exist.
-  ezResult WriteImageToAbsolutePath(const ezImageView& image, ezStringView sAbsolutePath)
-  {
-    const ezStringView sExtension = ezPathUtils::GetFileExtension(sAbsolutePath);
-    const ezImageFileFormat* pFormat = ezImageFileFormat::GetWriterFormat(sExtension);
-
-    if (pFormat == nullptr)
-    {
-      ezLog::Error("No image file format is available to write '{}'.", sAbsolutePath);
-      return EZ_FAILURE;
-    }
-
-    // Encoded into memory first, because ezOSFile is not an ezStreamWriter and the format writers only
-    // take one of those. A failed encode then also leaves no half-written file behind.
-    ezDefaultMemoryStreamStorage storage;
-    ezMemoryStreamWriter memoryWriter(&storage);
-
-    if (pFormat->WriteImage(memoryWriter, image, sExtension).Failed())
-    {
-      ezLog::Error("Could not encode the image as '{}'.", sExtension);
-      return EZ_FAILURE;
-    }
-
-    ezStringBuilder sFolder = sAbsolutePath;
-    sFolder.PathParentDirectory();
-
-    if (!sFolder.IsEmpty() && ezOSFile::CreateDirectoryStructure(sFolder).Failed())
-    {
-      ezLog::Error("Could not create the folder for '{}'.", sAbsolutePath);
-      return EZ_FAILURE;
-    }
-
-    ezOSFile file;
-    if (file.Open(sAbsolutePath, ezFileOpenMode::Write).Failed())
-    {
-      ezLog::Error("Could not open '{}' for writing.", sAbsolutePath);
-      return EZ_FAILURE;
-    }
-
-    ezMemoryStreamReader memoryReader(&storage);
-    ezHybridArray<ezUInt8, 4096> chunk;
-    chunk.SetCountUninitialized(4096);
-
-    while (const ezUInt64 uiRead = memoryReader.ReadBytes(chunk.GetData(), chunk.GetCount()))
-    {
-      if (file.Write(chunk.GetData(), uiRead).Failed())
-      {
-        ezLog::Error("Could not write '{}'.", sAbsolutePath);
-        return EZ_FAILURE;
-      }
-    }
-
-    return EZ_SUCCESS;
   }
 } // namespace
 
@@ -434,14 +371,9 @@ void ezMcpEngineAppTool::FinishScreenshot(ezMcpToolResult& out_result)
     }
   }
 
-  // get rid of the alpha channel, which a back buffer carries and a viewer does not want
-  if (image.Convert(ezImageFormat::R8G8B8_UNORM_SRGB).Failed())
-  {
-    out_result.SetError("Could not convert the screenshot to RGB8.");
-    return;
-  }
-
-  if (WriteImageToAbsolutePath(image, m_sCapturePath).Failed())
+  // Not ezGameApplicationBase::StoreScreenshot(), because that writes into ':appdata/Screenshots' under a generated name, on a
+  // worker task, so there is no path to report back and no moment at which the file is known to exist.
+  if (ezGameApplicationBase::WriteScreenshotFile(image, m_sCapturePath).Failed())
   {
     ezStringBuilder sError;
     sError.SetFormat("Could not write the screenshot to '{}'. See log_read for the reason - a bad extension and a "
