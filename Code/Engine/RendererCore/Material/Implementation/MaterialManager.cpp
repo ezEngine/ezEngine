@@ -91,7 +91,7 @@ const ezMaterialManager::MaterialData* ezMaterialManager::GetMaterialData(const 
 
   auto it = pManager->m_Materials.Find(pMaterial);
   // EZ_ASSERT_DEV(it.IsValid(), "Loaded materials must always have a valid entry in m_Materials");
-  return it.IsValid() ? &it.Value() : nullptr;
+  return it.IsValid() ? it.Value().Borrow() : nullptr;
 }
 
 ezGALBindGroupHandle ezMaterialManager::GetMaterialBindGroup(const ezMaterialResource* pMaterial, ezGALBindGroupLayoutHandle hBindGroupLayout)
@@ -106,7 +106,7 @@ ezGALBindGroupHandle ezMaterialManager::GetMaterialBindGroup(const ezMaterialRes
     return {};
 
   // First, check the cache for the given layout.
-  ezMaterialManager::MaterialData& data = it.Value();
+  ezMaterialManager::MaterialData& data = *it.Value();
   for (ezUInt32 i = 0; i < data.m_BindGroups.GetCount(); ++i)
   {
     const MaterialData::BindGroupCache& bindGroupCache = data.m_BindGroups[i];
@@ -360,8 +360,12 @@ void ezMaterialManager::ApplyMaterialChanges()
   for (const auto& extractedMaterial : m_pPendingChanges->m_AddedOrModifiedMaterials)
   {
     ezResourceLock<ezMaterialResource> pMaterial(extractedMaterial.m_hMaterial, ezResourceAcquireMode::PointerOnly);
-    auto matIt = m_Materials.FindOrAdd(pMaterial.GetPointer());
-    MaterialData& md = matIt.Value();
+    ezUniquePtr<MaterialData>& pMaterialData = m_Materials.FindOrAdd(pMaterial.GetPointer());
+    if (pMaterialData == nullptr)
+    {
+      pMaterialData = EZ_DEFAULT_NEW(MaterialData);
+    }
+    MaterialData& md = *pMaterialData;
     bool bDeleteBindGroups = false;
     for (ezMaterialResource::DirtyFlags::Enum flag : extractedMaterial.m_DirtyFlags)
     {
@@ -403,17 +407,17 @@ void ezMaterialManager::ApplyMaterialChanges()
     EZ_LOCK(m_MaterialShaderMutex);
     const ezMaterialResource::ezMaterialId mid = md.m_MaterialId;
     auto matShaderIt = m_MaterialShaders.Find(md.m_hShader);
-    EZ_ASSERT_DEBUG(matIt.IsValid(), "Material shader must exist if dirty");
+    EZ_ASSERT_DEBUG(matShaderIt.IsValid(), "Material shader must exist if dirty");
     MaterialShaderConstants& ms = *matShaderIt.Value();
     ms.MarkDirty(mid);
   }
 
   for (const void* pMaterial : m_DirtyBindGroups)
   {
-    MaterialData* pMD = nullptr;
-    if (m_Materials.TryGetValue(pMaterial, pMD))
+    auto itMaterial = m_Materials.Find(pMaterial);
+    if (itMaterial.IsValid())
     {
-      pMD->DeleteBindGroups();
+      itMaterial.Value()->DeleteBindGroups();
     }
   }
   m_DirtyBindGroups.Clear();
@@ -688,8 +692,8 @@ bool ezMaterialManager::MaterialShaderConstants::UpdateMaterialLayout()
         auto itMaterial = m_pParent->m_Materials.Find(pMaterial.GetPointer());
         if (itMaterial.IsValid())
         {
-          itMaterial.Value().m_hConstantBuffer.Invalidate();
-          itMaterial.Value().m_hStructuredBuffer.Invalidate();
+          itMaterial.Value()->m_hConstantBuffer.Invalidate();
+          itMaterial.Value()->m_hStructuredBuffer.Invalidate();
         }
       }
     }
@@ -701,13 +705,13 @@ void ezMaterialManager::MaterialShaderConstants::UpdateMaterial(ezMaterialResour
 {
   ezResourceLock<ezMaterialResource> pMaterial(hMaterial, ezResourceAcquireMode::PointerOnly);
   auto itMaterial = m_pParent->m_Materials.Find(pMaterial.GetPointer());
-  if (!itMaterial.IsValid() || !itMaterial.Value().m_hShader.IsValid())
+  if (!itMaterial.IsValid() || !itMaterial.Value()->m_hShader.IsValid())
   {
     // As materials can be added at any time, we might have entries that were registered between extraction and rendering and will this be first extracted in the next frame. Ignore these.
     return;
   }
 
-  MaterialData& md = itMaterial.Value();
+  MaterialData& md = *itMaterial.Value();
   ezArrayPtr<ezUInt8> data = m_MaterialsData.GetArrayPtr().GetSubArray(id.m_InstanceIndex * m_pLayout->m_uiTotalSize, m_pLayout->m_uiTotalSize);
   for (const auto& param : md.m_Parameters)
   {

@@ -180,7 +180,9 @@ private:
   // Used by render thread only to map from ezMaterialResource to the MaterialData. No need for locks as only accessed by the render thread.
   // This container will hold dead pointers after material deletion until the next extraction phase + begin render loop.
   // This is better than locking this container on every material draw call.
-  ezMap<const void*, MaterialData> m_Materials;
+  // Looked up for every material change, so this is a hash table. The data is allocated separately, because it must not be moved or copied:
+  // the destructor deletes the bind groups.
+  ezHashTable<const void*, ezUniquePtr<MaterialData>> m_Materials;
 
   // Contains any materials that has bind groups with fallback or partially loaded resources. These will be deleted at the start of each frame.
   ezSet<const void*> m_DirtyBindGroups;

@@ -7,6 +7,7 @@ void ezExtractedRenderData::AddRenderData(const ezRenderData* pRenderData, ezRen
   auto& sortableRenderData = m_DataPerCategory[category.m_uiValue].m_SortableRenderData.ExpandAndGetRef();
   sortableRenderData.m_pRenderData = pRenderData;
   sortableRenderData.m_uiSortingKey = pRenderData->GetFinalSortingKey(category, m_Camera);
+  sortableRenderData.m_uiOwner = pRenderData->m_hOwner.GetInternalID().m_Data;
 }
 
 void ezExtractedRenderData::AddFrameData(const ezRenderData* pFrameData)

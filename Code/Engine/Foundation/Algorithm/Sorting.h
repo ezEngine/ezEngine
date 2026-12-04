@@ -21,8 +21,8 @@ public:
   /// Sorts the elements in container using an in-place quicksort implementation (not stable).
   ///
   /// Performance: O(n log n) average case, O(n²) worst case, O(log n) space complexity.
-  /// The worst case occurs with already sorted or reverse-sorted input, but this is rare in practice.
-  /// Automatically switches to InsertionSort for small subarrays (<16 elements) for better performance.
+  /// Uses a median-of-three pivot, so sorted, reverse-sorted input and many equal elements are handled well; the worst case needs
+  /// specially crafted input. Automatically switches to InsertionSort for small subarrays (<16 elements) for better performance.
   /// Not stable - equal elements may change their relative order.
   template <typename Container, typename Comparer>
   static void QuickSort(Container& inout_container, const Comparer& comparer = Comparer()); // [tested]
