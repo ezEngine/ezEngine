@@ -1,7 +1,10 @@
 #include <RendererVulkan/RendererVulkanPCH.h>
 
+#include <Foundation/Memory/MemoryTracker.h>
 #include <Foundation/Platform/Win/Utils/IncludeWindows.h>
+#include <Foundation/Threading/AtomicInteger.h>
 #include <Foundation/Types/UniquePtr.h>
+#include <Foundation/Utilities/Stats.h>
 
 #define VMA_VULKAN_VERSION 1001000
 #define VMA_STATIC_VULKAN_FUNCTIONS 0
@@ -66,19 +69,34 @@ namespace ezMemoryAllocatorVulkanInternal
 
 struct ezMemoryAllocatorVulkan::Impl
 {
+  Impl(ezAllocator* pAllocator)
+    : m_pAllocator(pAllocator)
+    , m_exportedSharedPools(pAllocator)
+  {
+  }
+
+  ezAllocator* m_pAllocator = nullptr;
   VmaAllocator m_allocator;
   ezMutex m_exportedSharedPoolsMutex;
   ezHashTable<uint32_t, ezMemoryAllocatorVulkanInternal::ExportedSharedPool> m_exportedSharedPools;
+
+  ezAllocatorId m_GpuMemoryAllocatorId;
+  ezAllocatorId m_ImageMemoryAllocatorId;
+  ezAllocatorId m_BufferMemoryAllocatorId;
+  ezAllocator::Stats m_GpuMemoryAllocatorStats;
+  ezUInt32 m_uiLastGpuAllocationCount = 0;
+  ezAtomicInteger64 m_iImageAllocationBytes = 0;
+  ezAtomicInteger64 m_iBufferAllocationBytes = 0;
 };
 
 using ExportedSharedPool = ezMemoryAllocatorVulkanInternal::ExportedSharedPool;
 
 ezMemoryAllocatorVulkan::Impl* ezMemoryAllocatorVulkan::s_pImpl = nullptr;
 
-vk::Result ezMemoryAllocatorVulkan::Initialize(vk::PhysicalDevice physicalDevice, vk::Device device, vk::Instance instance, PFN_vkGetInstanceProcAddr instanceProcAddr, PFN_vkGetDeviceProcAddr deviceProcAddr)
+vk::Result ezMemoryAllocatorVulkan::Initialize(ezAllocator* pAllocator, vk::PhysicalDevice physicalDevice, vk::Device device, vk::Instance instance, PFN_vkGetInstanceProcAddr instanceProcAddr, PFN_vkGetDeviceProcAddr deviceProcAddr)
 {
   EZ_ASSERT_DEV(s_pImpl == nullptr, "ezMemoryAllocatorVulkan::Initialize was already called");
-  s_pImpl = EZ_DEFAULT_NEW(Impl);
+  s_pImpl = EZ_NEW(pAllocator, Impl, pAllocator);
 
   VmaVulkanFunctions vulkanFunctions = {};
   vulkanFunctions.vkGetInstanceProcAddr = instanceProcAddr;
@@ -94,8 +112,14 @@ vk::Result ezMemoryAllocatorVulkan::Initialize(vk::PhysicalDevice physicalDevice
   vk::Result res = (vk::Result)vmaCreateAllocator(&allocatorCreateInfo, &s_pImpl->m_allocator);
   if (res != vk::Result::eSuccess)
   {
-    EZ_DEFAULT_DELETE(s_pImpl);
+    EZ_DELETE(pAllocator, s_pImpl);
+    return res;
   }
+
+  s_pImpl->m_GpuMemoryAllocatorId = ezMemoryTracker::RegisterAllocator("Vulkan GPU Memory", ezAllocatorTrackingMode::AllocationStats, ezAllocatorId());
+  s_pImpl->m_ImageMemoryAllocatorId = ezMemoryTracker::RegisterAllocator("Images", ezAllocatorTrackingMode::AllocationStats, s_pImpl->m_GpuMemoryAllocatorId);
+  s_pImpl->m_BufferMemoryAllocatorId = ezMemoryTracker::RegisterAllocator("Buffers", ezAllocatorTrackingMode::AllocationStats, s_pImpl->m_GpuMemoryAllocatorId);
+  UpdateStats();
 
   return res;
 }
@@ -111,12 +135,18 @@ void ezMemoryAllocatorVulkan::DeInitialize()
   s_pImpl->m_exportedSharedPools.Clear();
 
   // Uncomment below to debug leaks in VMA.
-
-  char* pStats = nullptr;
-  vmaBuildStatsString(s_pImpl->m_allocator, &pStats, true);
+  // char* pStats = nullptr;
+  // vmaBuildStatsString(s_pImpl->m_allocator, &pStats, true);
+  // vmaFreeStatsString(s_pImpl->m_allocator, pStats);
 
   vmaDestroyAllocator(s_pImpl->m_allocator);
-  EZ_DEFAULT_DELETE(s_pImpl);
+
+  ezMemoryTracker::DeregisterAllocator(s_pImpl->m_BufferMemoryAllocatorId);
+  ezMemoryTracker::DeregisterAllocator(s_pImpl->m_ImageMemoryAllocatorId);
+  ezMemoryTracker::DeregisterAllocator(s_pImpl->m_GpuMemoryAllocatorId);
+
+  ezAllocator* pAllocator = s_pImpl->m_pAllocator;
+  EZ_DELETE(pAllocator, s_pImpl);
 }
 
 vk::Result ezMemoryAllocatorVulkan::CreateImage(const vk::ImageCreateInfo& imageCreateInfo, const ezVulkanAllocationCreateInfo& allocationCreateInfo, vk::Image& out_image, ezVulkanAllocation& out_pAlloc, ezVulkanAllocationInfo* pAllocInfo)
@@ -143,12 +173,12 @@ vk::Result ezMemoryAllocatorVulkan::CreateImage(const vk::ImageCreateInfo& image
     {
       ExportedSharedPool newPool;
       {
-        newPool.m_exportInfo = EZ_DEFAULT_NEW(vk::ExportMemoryAllocateInfo);
+        newPool.m_exportInfo = EZ_NEW(s_pImpl->m_pAllocator, vk::ExportMemoryAllocateInfo);
         vk::ExportMemoryAllocateInfo& exportInfo = *newPool.m_exportInfo.Borrow();
 #if EZ_ENABLED(EZ_PLATFORM_LINUX)
         exportInfo.handleTypes = vk::ExternalMemoryHandleTypeFlagBits::eOpaqueFd;
 #elif EZ_ENABLED(EZ_PLATFORM_WINDOWS)
-        newPool.m_exportInfoWin32 = EZ_DEFAULT_NEW(vk::ExportMemoryWin32HandleInfoKHR);
+        newPool.m_exportInfoWin32 = EZ_NEW(s_pImpl->m_pAllocator, vk::ExportMemoryWin32HandleInfoKHR);
         vk::ExportMemoryWin32HandleInfoKHR& exportInfoWin = *newPool.m_exportInfoWin32.Borrow();
         exportInfoWin.dwAccess = GENERIC_ALL;
 
@@ -174,11 +204,19 @@ vk::Result ezMemoryAllocatorVulkan::CreateImage(const vk::ImageCreateInfo& image
     allocCreateInfo.pool = pool->m_pool;
   }
 
-  return (vk::Result)vmaCreateImage(s_pImpl->m_allocator, reinterpret_cast<const VkImageCreateInfo*>(&imageCreateInfo), &allocCreateInfo, reinterpret_cast<VkImage*>(&out_image), reinterpret_cast<VmaAllocation*>(&out_pAlloc), reinterpret_cast<VmaAllocationInfo*>(pAllocInfo));
+  const vk::Result result = (vk::Result)vmaCreateImage(s_pImpl->m_allocator, reinterpret_cast<const VkImageCreateInfo*>(&imageCreateInfo), &allocCreateInfo, reinterpret_cast<VkImage*>(&out_image), reinterpret_cast<VmaAllocation*>(&out_pAlloc), reinterpret_cast<VmaAllocationInfo*>(pAllocInfo));
+  if (result == vk::Result::eSuccess)
+  {
+    const ezVulkanAllocationInfo allocInfo = pAllocInfo != nullptr ? *pAllocInfo : GetAllocationInfo(out_pAlloc);
+    s_pImpl->m_iImageAllocationBytes.Add(static_cast<ezInt64>(allocInfo.m_size));
+  }
+  return result;
 }
 
 void ezMemoryAllocatorVulkan::DestroyImage(vk::Image& ref_image, ezVulkanAllocation& ref_pAlloc)
 {
+  const ezVulkanAllocationInfo allocInfo = GetAllocationInfo(ref_pAlloc);
+  s_pImpl->m_iImageAllocationBytes.Subtract(static_cast<ezInt64>(allocInfo.m_size));
   vmaSetAllocationUserData(s_pImpl->m_allocator, reinterpret_cast<VmaAllocation&>(ref_pAlloc), nullptr);
   vmaDestroyImage(s_pImpl->m_allocator, reinterpret_cast<VkImage&>(ref_image), reinterpret_cast<VmaAllocation&>(ref_pAlloc));
   ref_image = nullptr;
@@ -192,11 +230,19 @@ vk::Result ezMemoryAllocatorVulkan::CreateBuffer(const vk::BufferCreateInfo& buf
   allocCreateInfo.flags = allocationCreateInfo.m_flags.GetValue() | VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT;
   allocCreateInfo.pUserData = (void*)allocationCreateInfo.m_pUserData;
 
-  return (vk::Result)vmaCreateBuffer(s_pImpl->m_allocator, reinterpret_cast<const VkBufferCreateInfo*>(&bufferCreateInfo), &allocCreateInfo, reinterpret_cast<VkBuffer*>(&out_buffer), reinterpret_cast<VmaAllocation*>(&out_pAlloc), reinterpret_cast<VmaAllocationInfo*>(pAllocInfo));
+  const vk::Result result = (vk::Result)vmaCreateBuffer(s_pImpl->m_allocator, reinterpret_cast<const VkBufferCreateInfo*>(&bufferCreateInfo), &allocCreateInfo, reinterpret_cast<VkBuffer*>(&out_buffer), reinterpret_cast<VmaAllocation*>(&out_pAlloc), reinterpret_cast<VmaAllocationInfo*>(pAllocInfo));
+  if (result == vk::Result::eSuccess)
+  {
+    const ezVulkanAllocationInfo allocInfo = pAllocInfo != nullptr ? *pAllocInfo : GetAllocationInfo(out_pAlloc);
+    s_pImpl->m_iBufferAllocationBytes.Add(static_cast<ezInt64>(allocInfo.m_size));
+  }
+  return result;
 }
 
 void ezMemoryAllocatorVulkan::DestroyBuffer(vk::Buffer& ref_buffer, ezVulkanAllocation& ref_pAlloc)
 {
+  const ezVulkanAllocationInfo allocInfo = GetAllocationInfo(ref_pAlloc);
+  s_pImpl->m_iBufferAllocationBytes.Subtract(static_cast<ezInt64>(allocInfo.m_size));
   vmaSetAllocationUserData(s_pImpl->m_allocator, reinterpret_cast<VmaAllocation&>(ref_pAlloc), nullptr);
   vmaDestroyBuffer(s_pImpl->m_allocator, reinterpret_cast<VkBuffer&>(ref_buffer), reinterpret_cast<VmaAllocation&>(ref_pAlloc));
   ref_buffer = nullptr;
@@ -261,4 +307,30 @@ ezVulkanMemoryStatistics ezMemoryAllocatorVulkan::GetStats()
     stats.m_uiAllocationBytes += (ezUInt64)budget.statistics.allocationBytes;
   }
   return stats;
+}
+
+void ezMemoryAllocatorVulkan::UpdateStats()
+{
+  const ezVulkanMemoryStatistics stats = GetStats();
+  ezStats::SetStat("Vulkan/BlockCount", stats.m_uiBlockCount);
+  ezStats::SetStat("Vulkan/AllocationCount", stats.m_uiAllocationCount);
+  ezStats::SetStat("Vulkan/BlockBytes", stats.m_uiBlockBytes);
+  ezStats::SetStat("Vulkan/AllocationBytes", stats.m_uiAllocationBytes);
+
+  if (stats.m_uiAllocationCount > s_pImpl->m_uiLastGpuAllocationCount)
+    s_pImpl->m_GpuMemoryAllocatorStats.m_uiNumAllocations += stats.m_uiAllocationCount - s_pImpl->m_uiLastGpuAllocationCount;
+  else
+    s_pImpl->m_GpuMemoryAllocatorStats.m_uiNumDeallocations += s_pImpl->m_uiLastGpuAllocationCount - stats.m_uiAllocationCount;
+
+  s_pImpl->m_uiLastGpuAllocationCount = stats.m_uiAllocationCount;
+  s_pImpl->m_GpuMemoryAllocatorStats.m_uiAllocationSize = stats.m_uiBlockBytes;
+  ezMemoryTracker::SetAllocatorStats(s_pImpl->m_GpuMemoryAllocatorId, s_pImpl->m_GpuMemoryAllocatorStats);
+
+  ezAllocator::Stats imageStats;
+  imageStats.m_uiAllocationSize = static_cast<ezUInt64>(static_cast<ezInt64>(s_pImpl->m_iImageAllocationBytes));
+  ezMemoryTracker::SetAllocatorStats(s_pImpl->m_ImageMemoryAllocatorId, imageStats);
+
+  ezAllocator::Stats bufferStats;
+  bufferStats.m_uiAllocationSize = static_cast<ezUInt64>(static_cast<ezInt64>(s_pImpl->m_iBufferAllocationBytes));
+  ezMemoryTracker::SetAllocatorStats(s_pImpl->m_BufferMemoryAllocatorId, bufferStats);
 }

@@ -59,6 +59,11 @@ private:
   /// These can be reset queried and reset as a whole. A good compromise must be found between API overhead and resource waste.
   struct QueryPool
   {
+    explicit QueryPool(ezAllocator* pAllocator)
+      : m_queryResults(pAllocator)
+    {
+    }
+
     vk::QueryPool m_pool;
     bool m_bReady = false;
     ezDynamicArray<uint64_t> m_queryResults;
@@ -99,6 +104,7 @@ private:
     ezHybridArray<vk::QueryPool, 8> m_resetPools;
     ezHybridArray<QueryPool*, 8> m_freePools;
 
+    ezAllocator* m_pAllocator = nullptr;
     vk::Device m_device;
     ezUInt32 m_uiPoolSize = 0;
     vk::QueryType m_QueryType;

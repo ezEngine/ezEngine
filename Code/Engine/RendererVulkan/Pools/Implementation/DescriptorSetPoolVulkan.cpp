@@ -57,7 +57,7 @@ ezSharedPtr<ezDescriptorSetPoolVulkan> ezDescriptorSetPoolVulkan::GetPool(const 
     return it.Value();
   }
 
-  ezSharedPtr<ezDescriptorSetPoolVulkan> pPool = EZ_DEFAULT_NEW(ezDescriptorSetPoolVulkan, s_pDevice, resourceUsage);
+  ezSharedPtr<ezDescriptorSetPoolVulkan> pPool = EZ_NEW(s_pDevice->GetAllocator(), ezDescriptorSetPoolVulkan, s_pDevice, resourceUsage);
   s_Pools[resourceUsage] = pPool;
 
   return pPool;
@@ -90,6 +90,8 @@ void ezDescriptorSetPoolVulkan::BeginFrame()
 ezDescriptorSetPoolVulkan::ezDescriptorSetPoolVulkan(ezGALDeviceVulkan* pDevice, const ezBindGroupLayoutResourceUsageVulkan& resourceUsage)
   : m_pDevice(pDevice)
   , m_ResourceUsage(resourceUsage)
+  , m_SubPools(pDevice->GetAllocator())
+  , m_DirtySubPools(pDevice->GetAllocator())
 {
 }
 
@@ -164,7 +166,7 @@ ezUInt32 ezDescriptorSetPoolVulkan::GetFreePoolIndex()
     }
   }
 
-  ezUniquePtr<DescriptorSubPool> pSubPool = EZ_DEFAULT_NEW(DescriptorSubPool);
+  ezUniquePtr<DescriptorSubPool> pSubPool = EZ_NEW(m_pDevice->GetAllocator(), DescriptorSubPool, m_pDevice->GetAllocator());
   pSubPool->m_uiPoolSize = m_uiNextPoolSize;
   {
     // Create Vulkan descriptor pool

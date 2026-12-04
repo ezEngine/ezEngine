@@ -97,7 +97,7 @@ void ezGALSwapChainVulkan::AcquireNextRenderTarget(ezGALDevice* pDevice)
   vk::Fence imageAvailableFence = ezFencePoolVulkan::RequestFence();
 
   vk::Result result = vk::Result::eSuccess;
-  int retryCount = 0;
+  ezUInt32 retryCount = 0;
   while (true)
   {
     result = m_pVulkanDevice->GetVulkanDevice().acquireNextImageKHR(m_VulkanSwapChain, std::numeric_limits<uint64_t>::max(), m_CurrentPipelineImageAvailableSemaphore, imageAvailableFence, &m_uiCurrentSwapChainImage);
@@ -112,29 +112,20 @@ void ezGALSwapChainVulkan::AcquireNextRenderTarget(ezGALDevice* pDevice)
     }
     else if (result == vk::Result::eErrorOutOfDateKHR)
     {
-      if (retryCount > 0)
-      {
-        ezLog::Warning("Automatic swap-chain re-creation didn't have an effect, retrying");
-      }
-
       if (retryCount >= 4)
       {
-        EZ_REPORT_FAILURE("Automatic swap-chain re-creation didn't have an effect 4 times in a row, application can't be recovered.");
+        ezLog::Error("Automatic swap-chain re-creation was still out of date after {} attempts.", retryCount);
+        break;
       }
-      while (retryCount < 4)
+
+      ++retryCount;
+      if (CreateSwapChainInternal().Failed())
       {
-        // It is not a size issue, re-create automatically
-        if (CreateSwapChainInternal().Failed())
-        {
-          ezLog::Error("Failed automatic swapchain re-creation");
-        }
-        else
-        {
-          ezLog::Debug("Automatic swapchain re-creation succeeded");
-          break;
-        }
-        retryCount++;
+        ezLog::Error("Failed automatic swapchain re-creation");
+        break;
       }
+
+      ezLog::Debug("Automatic swapchain re-creation succeeded");
     }
     else
     {
@@ -147,8 +138,16 @@ void ezGALSwapChainVulkan::AcquireNextRenderTarget(ezGALDevice* pDevice)
     // the fence is only signaled when the image was acquired, otherwise it is still unsignaled and can't be waited on
     EZ_PROFILE_SCOPE("WaitForSwapChainImage");
     VK_ASSERT_DEV(m_pVulkanDevice->GetVulkanDevice().waitForFences(1, &imageAvailableFence, true, std::numeric_limits<uint64_t>::max()));
+    pVulkanDevice->ReclaimLater(imageAvailableFence);
   }
-  pVulkanDevice->ReclaimLater(imageAvailableFence);
+  else
+  {
+    ezFencePoolVulkan::ReclaimUnsignaledFence(imageAvailableFence);
+    ezSemaphorePoolVulkan::ReclaimSemaphore(m_CurrentPipelineImageAvailableSemaphore);
+    m_CurrentPipelineImageAvailableSemaphore = nullptr;
+    m_RenderTargets.m_hRTs[0].Invalidate();
+    return;
+  }
 
 #ifdef VK_LOG_LAYOUT_CHANGES
   ezLog::Warning("AcquireNextRenderTarget {}", ezArgP(static_cast<void*>(m_SwapChainImages[m_uiCurrentSwapChainImage])));

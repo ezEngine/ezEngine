@@ -51,6 +51,11 @@ private:
 private:
   struct DescriptorSubPool
   {
+    explicit DescriptorSubPool(ezAllocator* pAllocator)
+      : m_Reclaim(pAllocator)
+    {
+    }
+
     vk::DescriptorPool m_DescriptorPool;
     ezUInt32 m_uiPoolSize = 0;
     ezUInt32 m_uiAllocatedSets = 0;

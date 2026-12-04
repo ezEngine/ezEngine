@@ -58,6 +58,14 @@ void ezFencePoolVulkan::ReclaimFence(vk::Fence& ref_fence)
   s_Fences.PushBack(ref_fence);
 }
 
+void ezFencePoolVulkan::ReclaimUnsignaledFence(vk::Fence& ref_fence)
+{
+  EZ_ASSERT_DEBUG(s_Device, "ezFencePoolVulkan::Initialize not called");
+  EZ_ASSERT_DEV(s_Device.getFenceStatus(ref_fence) == vk::Result::eNotReady, "Only unsignaled fences can be reclaimed directly");
+  s_Fences.PushBack(ref_fence);
+  ref_fence = nullptr;
+}
+
 
 ezFenceQueueVulkan::ezFenceQueueVulkan(ezGALDeviceVulkan* pDevice)
   : m_Device(pDevice->GetVulkanDevice())
