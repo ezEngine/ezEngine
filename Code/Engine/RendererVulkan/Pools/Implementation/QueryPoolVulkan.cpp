@@ -33,6 +33,7 @@ ezQueryPoolVulkan::Pool::Pool(ezAllocator* pAllocator)
   : m_pendingFrames(pAllocator)
   , m_resetPools(pAllocator)
   , m_freePools(pAllocator)
+  , m_pAllocator(pAllocator)
 {
 }
 
@@ -56,7 +57,7 @@ void ezQueryPoolVulkan::Pool::DeInitialize()
   for (QueryPool* pPool : m_freePools)
   {
     m_device.destroyQueryPool(pPool->m_pool);
-    EZ_DEFAULT_DELETE(pPool);
+    EZ_DELETE(m_pAllocator, pPool);
   }
   m_freePools.Clear();
 }
@@ -358,7 +359,7 @@ ezQueryPoolVulkan::QueryPool* ezQueryPoolVulkan::Pool::CreatePool()
   info.queryType = m_QueryType;
   info.queryCount = m_uiPoolSize;
 
-  QueryPool* pPool = EZ_DEFAULT_NEW(QueryPool);
+  QueryPool* pPool = EZ_NEW(m_pAllocator, QueryPool, m_pAllocator);
   pPool->m_queryResults.SetCount(m_uiPoolSize, 0);
   VK_ASSERT_DEV(m_device.createQueryPool(&info, nullptr, &pPool->m_pool));
 

@@ -101,7 +101,7 @@ struct ezVulkanMemoryStatistics
 class EZ_RENDERERVULKAN_DLL ezMemoryAllocatorVulkan
 {
 public:
-  static vk::Result Initialize(vk::PhysicalDevice physicalDevice, vk::Device device, vk::Instance instance, PFN_vkGetInstanceProcAddr instanceProcAddr, PFN_vkGetDeviceProcAddr deviceProcAddr);
+  static vk::Result Initialize(ezAllocator* pAllocator, vk::PhysicalDevice physicalDevice, vk::Device device, vk::Instance instance, PFN_vkGetInstanceProcAddr instanceProcAddr, PFN_vkGetDeviceProcAddr deviceProcAddr);
   static void DeInitialize();
 
   static vk::Result CreateImage(const vk::ImageCreateInfo& imageCreateInfo, const ezVulkanAllocationCreateInfo& allocationCreateInfo, vk::Image& out_image, ezVulkanAllocation& out_pAlloc, ezVulkanAllocationInfo* pAllocInfo = nullptr);
@@ -120,6 +120,9 @@ public:
   static vk::Result InvalidateAllocation(ezVulkanAllocation pAlloc, vk::DeviceSize offset = 0, vk::DeviceSize size = VK_WHOLE_SIZE);
 
   static ezVulkanMemoryStatistics GetStats();
+
+  /// Publishes VMA and resource-category statistics to ezStats and ezMemoryTracker.
+  static void UpdateStats();
 
 private:
   struct Impl;

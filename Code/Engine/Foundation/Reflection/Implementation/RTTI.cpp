@@ -13,7 +13,7 @@ struct ezTypeData
   ezHashTable<ezUInt64, ezRTTI*, ezHashHelper<ezUInt64>, ezStaticsAllocatorWrapper> m_TypeNameHashToType;
   ezDynamicArray<ezRTTI*> m_AllTypes;
 
-  bool m_bIterating = false;
+  ezUInt32 m_uiIterationCount = 0;
 };
 
 ezTypeData* GetTypeData()
@@ -30,6 +30,34 @@ ezTypeData* GetTypeData()
   static ezTypeData* pData = CreateData();
   return pData;
 }
+
+namespace
+{
+  /// Copies the list of all types, so that visitor callbacks don't run while the type mutex is held.
+  ///
+  /// Types that get registered during the iteration are not visited.
+  class ezTypeIterationScope
+  {
+  public:
+    ezTypeIterationScope()
+      : m_pData(GetTypeData())
+      , m_Types(ezTempAllocator::Get() != nullptr ? ezTempAllocator::Get() : ezFoundation::GetDefaultAllocator())
+    {
+      EZ_LOCK(m_pData->m_Mutex);
+      ++m_pData->m_uiIterationCount;
+      m_Types = m_pData->m_AllTypes;
+    }
+
+    ~ezTypeIterationScope()
+    {
+      EZ_LOCK(m_pData->m_Mutex);
+      --m_pData->m_uiIterationCount;
+    }
+
+    ezTypeData* m_pData = nullptr;
+    ezDynamicArray<ezRTTI*> m_Types;
+  };
+} // namespace
 
 // clang-format off
 EZ_BEGIN_SUBSYSTEM_DECLARATION(Foundation, Reflection)
@@ -250,7 +278,7 @@ void ezRTTI::UnregisterType()
   EZ_LOCK(pData->m_Mutex);
   pData->m_TypeNameHashToType.Remove(m_uiTypeNameHash);
 
-  EZ_ASSERT_DEV(pData->m_bIterating == false, "Unregistering types while iterating over types might cause unexpected behavior");
+  EZ_ASSERT_DEV(pData->m_uiIterationCount == 0, "Unregistering types while iterating over types might cause unexpected behavior");
   pData->m_AllTypes.RemoveAtAndSwap(m_uiTypeIndex);
   if (m_uiTypeIndex != pData->m_AllTypes.GetCount())
   {
@@ -381,14 +409,10 @@ bool ezRTTI::DispatchMessage(const void* pInstance, ezMessage& ref_msg) const
 
 void ezRTTI::ForEachType(VisitorFunc func, ezBitflags<ForEachOptions> options /*= ForEachOptions::Default*/)
 {
-  auto pData = GetTypeData();
-  EZ_LOCK(pData->m_Mutex);
+  ezTypeIterationScope types;
 
-  pData->m_bIterating = true;
-  // Can't use ranged based for loop here since we might add new types while iterating and the m_AllTypes array might re-allocate.
-  for (ezUInt32 i = 0; i < pData->m_AllTypes.GetCount(); ++i)
+  for (const ezRTTI* pRtti : types.m_Types)
   {
-    auto pRtti = pData->m_AllTypes.GetData()[i];
     if (options.IsSet(ForEachOptions::ExcludeNonAllocatable) && (pRtti->GetAllocator() == nullptr || pRtti->GetAllocator()->CanAllocate() == false))
       continue;
 
@@ -397,19 +421,14 @@ void ezRTTI::ForEachType(VisitorFunc func, ezBitflags<ForEachOptions> options /*
 
     func(pRtti);
   }
-  pData->m_bIterating = false;
 }
 
 void ezRTTI::ForEachDerivedType(const ezRTTI* pBaseType, VisitorFunc func, ezBitflags<ForEachOptions> options /*= ForEachOptions::Default*/)
 {
-  auto pData = GetTypeData();
-  EZ_LOCK(pData->m_Mutex);
+  ezTypeIterationScope types;
 
-  pData->m_bIterating = true;
-  // Can't use ranged based for loop here since we might add new types while iterating and the m_AllTypes array might re-allocate.
-  for (ezUInt32 i = 0; i < pData->m_AllTypes.GetCount(); ++i)
+  for (const ezRTTI* pRtti : types.m_Types)
   {
-    auto pRtti = pData->m_AllTypes.GetData()[i];
     if (!pRtti->IsDerivedFrom(pBaseType))
       continue;
 
@@ -421,7 +440,6 @@ void ezRTTI::ForEachDerivedType(const ezRTTI* pBaseType, VisitorFunc func, ezBit
 
     func(pRtti);
   }
-  pData->m_bIterating = false;
 }
 
 void ezRTTI::AssignPlugin(ezStringView sPluginName)

@@ -405,6 +405,10 @@ void ezQtUiServices::Init()
   {
     s_LastTickEvent.m_fRefreshRate = pScreen->refreshRate();
   }
+  if (QApplication::instance() == nullptr)
+  {
+    return;
+  }
 
   QTimer::singleShot((ezInt32)ezMath::Floor(1000.0 / s_LastTickEvent.m_fRefreshRate), this, SLOT(TickEventHandler()));
 }

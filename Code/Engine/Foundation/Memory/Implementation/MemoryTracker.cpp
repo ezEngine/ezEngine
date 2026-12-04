@@ -233,6 +233,7 @@ void ezMemoryTracker::RemoveAllocation(ezAllocatorId allocatorId, const void* pP
 {
   ezArrayPtr<void*> stackTrace;
 
+  bool bInvalidAllocation = false;
   {
     EZ_LOCK(*s_pTrackerData);
 
@@ -257,8 +258,13 @@ void ezMemoryTracker::RemoveAllocation(ezAllocatorId allocatorId, const void* pP
     }
     else
     {
-      EZ_REPORT_FAILURE("Invalid Allocation '{0}'. Memory corruption?", ezArgP(pPtr));
+      bInvalidAllocation = true;
     }
+  }
+  if (bInvalidAllocation)
+  {
+    // Must not be called under the lock, as this triggers logging callbacks into arbitrary code.
+    EZ_REPORT_FAILURE("Invalid Allocation '{0}'. Memory corruption?", ezArgP(pPtr));
   }
 
   EZ_DELETE_ARRAY(s_pTrackerDataAllocator, stackTrace);
