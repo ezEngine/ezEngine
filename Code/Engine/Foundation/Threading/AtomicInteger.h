@@ -106,7 +106,7 @@ public:
   operator T() const;                // [tested]
 
 private:
-  std::atomic<UnderlyingType> m_Value;
+  std::atomic<UnderlyingType> m_iValue;
 };
 
 /// An atomic boolean variable. This is just a wrapper around an atomic int32 for convenience.
