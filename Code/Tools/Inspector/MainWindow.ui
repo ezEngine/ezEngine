@@ -61,7 +61,6 @@
     <addaction name="ActionShowWindowResource"/>
     <addaction name="ActionShowWindowRenderGraph"/>
     <addaction name="ActionShowWindowSubsystems"/>
-    <addaction name="ActionShowWindowTime"/>
    </widget>
    <widget class="QMenu" name="menuWindow">
     <property name="title">
@@ -177,18 +176,6 @@
    </property>
    <property name="text">
     <string>Global Events</string>
-   </property>
-  </action>
-  <action name="ActionShowWindowTime">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="icon">
-    <iconset resource="resources.qrc">
-     <normaloff>:/Icons/Icons/Time.svg</normaloff>:/Icons/Icons/Time.svg</iconset>
-   </property>
-   <property name="text">
-    <string>Time</string>
    </property>
   </action>
   <action name="ActionOnTopWhenConnected">

@@ -36,8 +36,12 @@ ezQtCVarsWidget::ezQtCVarsWidget(ads::CDockManager* pDockManager, QWidget* pPare
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(CVarWidget);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
+  CVarWidget->layout()->setContentsMargins(0, 0, 0, 0);
 
   setIcon(QIcon(":/GuiFoundation/Icons/CVar.svg"));
 

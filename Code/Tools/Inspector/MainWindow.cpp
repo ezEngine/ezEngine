@@ -14,7 +14,6 @@
 #include <Inspector/RenderGraphWidget.moc.h>
 #include <Inspector/ResourceWidget.moc.h>
 #include <Inspector/SubsystemsWidget.moc.h>
-#include <Inspector/TimeWidget.moc.h>
 
 const int g_iDockingStateVersion = 1;
 
@@ -50,7 +49,6 @@ ezQtMainWindow::ezQtMainWindow()
   ezQtMainWidget* pMainWidget = new ezQtMainWidget(m_DockManager);
   ezQtLogDockWidget* pLogWidget = new ezQtLogDockWidget(m_DockManager);
   ezQtMemoryWidget* pMemoryWidget = new ezQtMemoryWidget(m_DockManager);
-  ezQtTimeWidget* pTimeWidget = new ezQtTimeWidget(m_DockManager);
   ezQtInputWidget* pInputWidget = new ezQtInputWidget(m_DockManager);
   ezQtCVarsWidget* pCVarsWidget = new ezQtCVarsWidget(m_DockManager);
   ezQtSubsystemsWidget* pSubsystemsWidget = new ezQtSubsystemsWidget(m_DockManager);
@@ -64,7 +62,6 @@ ezQtMainWindow::ezQtMainWindow()
 
   EZ_VERIFY(nullptr != QWidget::connect(pMainWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
   EZ_VERIFY(nullptr != QWidget::connect(pLogWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
-  EZ_VERIFY(nullptr != QWidget::connect(pTimeWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
   EZ_VERIFY(nullptr != QWidget::connect(pMemoryWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
   EZ_VERIFY(nullptr != QWidget::connect(pInputWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
   EZ_VERIFY(nullptr != QWidget::connect(pCVarsWidget, &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
@@ -86,7 +83,6 @@ ezQtMainWindow::ezQtMainWindow()
   for (ezUInt32 i = 0; i < 10; ++i)
   {
     m_pStatHistoryWidgets[i] = new ezQtStatVisWidget(m_DockManager, this, i);
-    m_DockManager->addDockWidgetTab(ads::BottomDockWidgetArea, m_pStatHistoryWidgets[i]);
 
     EZ_VERIFY(
       nullptr != QWidget::connect(m_pStatHistoryWidgets[i], &ads::CDockWidget::viewToggled, this, &ezQtMainWindow::DockWidgetVisibilityChanged), "");
@@ -98,36 +94,37 @@ ezQtMainWindow::ezQtMainWindow()
     EZ_VERIFY(nullptr != QWidget::connect(m_pActionShowStatIn[i], &QAction::triggered, ezQtMainWidget::s_pWidget, &ezQtMainWidget::ShowStatIn), "");
   }
 
-  // delay this until after all widgets are created
-  for (ezUInt32 i = 0; i < 10; ++i)
-  {
-    m_pStatHistoryWidgets[i]->toggleView(false); // hide
-  }
-
   setContextMenuPolicy(Qt::NoContextMenu);
 
   menuWindows->addMenu(pHistoryMenu);
 
+  ads::CDockAreaWidget* pMainArea = m_DockManager->addDockWidget(ads::LeftDockWidgetArea, pMainWidget);
+  ads::CDockAreaWidget* pRightArea = m_DockManager->addDockWidget(ads::RightDockWidgetArea, pCVarsWidget);
+  // pMainArea is in the horizontal splitter here, after the log is docked below it, it is in a vertical one
+  m_DockManager->setSplitterSizes(pMainArea, {220, 900});
+  m_DockManager->addDockWidget(ads::BottomDockWidgetArea, pLogWidget, pMainArea);
+
+  m_DockManager->addDockWidgetTabToArea(pGlobalEventesWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pDataWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pInputWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pPluginsWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pReflectionWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pResourceWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pRenderGraphWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pSubsystemsWidget, pRightArea);
+
+  ads::CDockAreaWidget* pBottomArea = m_DockManager->addDockWidget(ads::BottomDockWidgetArea, pFileWidget, pRightArea);
+  m_DockManager->addDockWidgetTabToArea(pMemoryWidget, pBottomArea);
+
+  for (ezUInt32 i = 0; i < 10; ++i)
+  {
+    m_DockManager->addDockWidgetTabToArea(m_pStatHistoryWidgets[i], pBottomArea);
+    m_pStatHistoryWidgets[i]->toggleView(false);
+  }
+
+  m_DockManager->setSplitterSizes(pMainArea, {550, 120});
+
   pMemoryWidget->raise();
-
-  m_DockManager->addDockWidget(ads::LeftDockWidgetArea, pMainWidget);
-  m_DockManager->addDockWidget(ads::CenterDockWidgetArea, pLogWidget);
-
-  m_DockManager->addDockWidget(ads::RightDockWidgetArea, pCVarsWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pGlobalEventesWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pDataWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pInputWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pPluginsWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pReflectionWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pResourceWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pRenderGraphWidget);
-  m_DockManager->addDockWidgetTab(ads::RightDockWidgetArea, pSubsystemsWidget);
-
-  m_DockManager->addDockWidget(ads::BottomDockWidgetArea, pFileWidget);
-  m_DockManager->addDockWidgetTab(ads::BottomDockWidgetArea, pMemoryWidget);
-  m_DockManager->addDockWidgetTab(ads::BottomDockWidgetArea, pTimeWidget);
-
-
   pLogWidget->raise();
   pCVarsWidget->raise();
 
@@ -198,11 +195,15 @@ void ezQtMainWindow::closeEvent(QCloseEvent* pEvent)
 
 void ezQtMainWindow::SetupNetworkTimer()
 {
-  // reset the timer to fire again
   if (m_pNetworkTimer == nullptr)
+  {
     m_pNetworkTimer = new QTimer(this);
+    m_pNetworkTimer->setSingleShot(true);
+    m_pNetworkTimer->setTimerType(Qt::PreciseTimer);
+    connect(m_pNetworkTimer, &QTimer::timeout, this, &ezQtMainWindow::UpdateNetworkTimeOut);
+  }
 
-  m_pNetworkTimer->singleShot(40, this, SLOT(UpdateNetworkTimeOut()));
+  m_pNetworkTimer->start(40);
 }
 
 void ezQtMainWindow::UpdateNetworkTimeOut()
@@ -267,7 +268,6 @@ void ezQtMainWindow::UpdateNetwork()
     ezQtMainWidget::s_pWidget->ResetStats();
     ezQtLogDockWidget::s_pWidget->ResetStats();
     ezQtMemoryWidget::s_pWidget->ResetStats();
-    ezQtTimeWidget::s_pWidget->ResetStats();
     ezQtInputWidget::s_pWidget->ResetStats();
     ezQtCVarsWidget::s_pWidget->ResetStats();
     ezQtReflectionWidget::s_pWidget->ResetStats();
@@ -278,6 +278,9 @@ void ezQtMainWindow::UpdateNetwork()
     ezQtDataWidget::s_pWidget->ResetStats();
     ezQtResourceWidget::s_pWidget->ResetStats();
     ezQtRenderGraphWidget::s_pWidget->ResetStats();
+
+    for (ezQtStatVisWidget* pWidget : m_pStatHistoryWidgets)
+      pWidget->ResetStats();
   }
 
   UpdateAlwaysOnTop();
@@ -286,7 +289,6 @@ void ezQtMainWindow::UpdateNetwork()
   ezQtPluginsWidget::s_pWidget->UpdateStats();
   ezQtSubsystemsWidget::s_pWidget->UpdateStats();
   ezQtMemoryWidget::s_pWidget->UpdateStats();
-  ezQtTimeWidget::s_pWidget->UpdateStats();
   ezQtFileWidget::s_pWidget->UpdateStats();
   ezQtResourceWidget::s_pWidget->UpdateStats();
   ezQtRenderGraphWidget::s_pWidget->UpdateStats();
@@ -320,7 +322,6 @@ void ezQtMainWindow::DockWidgetVisibilityChanged(bool bVisible)
 
   ActionShowWindowLog->setChecked(!ezQtLogDockWidget::s_pWidget->isClosed());
   ActionShowWindowMemory->setChecked(!ezQtMemoryWidget::s_pWidget->isClosed());
-  ActionShowWindowTime->setChecked(!ezQtTimeWidget::s_pWidget->isClosed());
   ActionShowWindowInput->setChecked(!ezQtInputWidget::s_pWidget->isClosed());
   ActionShowWindowCVar->setChecked(!ezQtCVarsWidget::s_pWidget->isClosed());
   ActionShowWindowReflection->setChecked(!ezQtReflectionWidget::s_pWidget->isClosed());

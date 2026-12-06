@@ -29,7 +29,16 @@
          <enum>QTabWidget::North</enum>
         </property>
         <property name="tabShape">
-         <enum>QTabWidget::Triangular</enum>
+         <enum>QTabWidget::Rounded</enum>
+        </property>
+        <property name="iconSize">
+         <size>
+          <width>14</width>
+          <height>14</height>
+         </size>
+        </property>
+        <property name="styleSheet">
+         <string notr="true">QTabBar::tab { padding: 2px 6px; }</string>
         </property>
         <property name="currentIndex">
          <number>0</number>
@@ -38,7 +47,7 @@
          <bool>false</bool>
         </property>
         <property name="documentMode">
-         <bool>false</bool>
+         <bool>true</bool>
         </property>
         <widget class="QWidget" name="tab_2">
          <attribute name="icon">

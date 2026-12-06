@@ -15,45 +15,87 @@
   </property>
   <layout class="QVBoxLayout" name="verticalLayout_2">
    <item>
+    <widget class="QFrame" name="RenderGraphWidgetFrame">
+     <property name="frameShape">
+      <enum>QFrame::StyledPanel</enum>
+     </property>
+     <property name="frameShadow">
+      <enum>QFrame::Plain</enum>
+     </property>
+     <layout class="QVBoxLayout" name="renderGraphLayout">
+      <item>
     <widget class="QSplitter" name="HorizontalSplitter">
      <property name="orientation">
       <enum>Qt::Horizontal</enum>
      </property>
-     <widget class="QWidget" name="Lists">
-    <layout class="QVBoxLayout" name="ListsLayout" stretch="0,2,0,1">
-       <property name="leftMargin">
-        <number>0</number>
+     <widget class="QSplitter" name="ListsSplitter">
+      <property name="orientation">
+       <enum>Qt::Vertical</enum>
+      </property>
+      <widget class="QFrame" name="GraphListFrame">
+       <property name="frameShape">
+        <enum>QFrame::StyledPanel</enum>
        </property>
-       <property name="topMargin">
-        <number>0</number>
+       <property name="frameShadow">
+        <enum>QFrame::Plain</enum>
        </property>
-       <property name="rightMargin">
-        <number>0</number>
+       <layout class="QVBoxLayout" name="GraphListLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="GraphListLabel">
+          <property name="text">
+           <string>Render Graphs</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QListWidget" name="GraphList"/>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QFrame" name="SwapChainListFrame">
+       <property name="frameShape">
+        <enum>QFrame::StyledPanel</enum>
        </property>
-       <property name="bottomMargin">
-        <number>0</number>
+       <property name="frameShadow">
+        <enum>QFrame::Plain</enum>
        </property>
-       <item>
-        <widget class="QLabel" name="GraphListLabel">
-         <property name="text">
-          <string>Render Graphs</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QListWidget" name="GraphList"/>
-       </item>
-       <item>
-        <widget class="QLabel" name="SwapChainListLabel">
-         <property name="text">
-          <string>Swap Chains</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QListWidget" name="SwapChainList"/>
-       </item>
-      </layout>
+       <layout class="QVBoxLayout" name="SwapChainListLayout">
+        <property name="leftMargin">
+         <number>0</number>
+        </property>
+        <property name="topMargin">
+         <number>0</number>
+        </property>
+        <property name="rightMargin">
+         <number>0</number>
+        </property>
+        <property name="bottomMargin">
+         <number>0</number>
+        </property>
+        <item>
+         <widget class="QLabel" name="SwapChainListLabel">
+          <property name="text">
+           <string>Swap Chains</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QListWidget" name="SwapChainList"/>
+        </item>
+       </layout>
+      </widget>
      </widget>
      <widget class="QSplitter" name="VerticalSplitter">
       <property name="orientation">
@@ -80,7 +122,13 @@
         </property>
        </widget>
       </widget>
-      <widget class="QWidget" name="PreviewAndControlsWidget">
+      <widget class="QFrame" name="PreviewAndControlsWidget">
+       <property name="frameShape">
+        <enum>QFrame::StyledPanel</enum>
+       </property>
+       <property name="frameShadow">
+        <enum>QFrame::Plain</enum>
+       </property>
        <layout class="QVBoxLayout" name="PreviewAndControlsLayout">
         <item>
          <layout class="QHBoxLayout" name="ControlsLayout">
@@ -364,6 +412,9 @@
        </layout>
       </widget>
      </widget>
+    </widget>
+      </item>
+     </layout>
     </widget>
    </item>
   </layout>

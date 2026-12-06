@@ -24,132 +24,153 @@
      </property>
      <layout class="QVBoxLayout" name="verticalLayout_2">
       <item>
-       <layout class="QGridLayout" name="gridLayout">
-        <item row="1" column="1">
-         <widget class="QGraphicsView" name="UsedMemoryView"/>
-        </item>
-        <item row="1" column="0">
-         <layout class="QVBoxLayout" name="verticalLayout">
+       <widget class="QSplitter" name="MemorySplitter">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="childrenCollapsible">
+         <bool>false</bool>
+        </property>
+        <widget class="QWidget" name="AllocatorArea">
+         <layout class="QVBoxLayout" name="allocatorLayout">
           <item>
-           <widget class="QLabel" name="LabelMaxMemory">
-            <property name="text">
-             <string>Max:</string>
+           <widget class="QComboBox" name="ComboTimeframe">
+            <property name="currentIndex">
+             <number>2</number>
             </property>
+            <item>
+             <property name="text">
+              <string>Timeframe: 10 seconds</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Timeframe: 30 seconds</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Timeframe: 1 minute</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Timeframe: 2 minutes</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Timeframe: 5 minutes</string>
+             </property>
+            </item>
+            <item>
+             <property name="text">
+              <string>Timeframe: 10 minutes</string>
+             </property>
+            </item>
            </widget>
           </item>
           <item>
-           <spacer name="verticalSpacer">
-            <property name="orientation">
-             <enum>Qt::Vertical</enum>
+           <widget class="QTreeWidget" name="ListAllocators">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Preferred" vsizetype="Expanding">
+              <horstretch>0</horstretch>
+              <verstretch>0</verstretch>
+             </sizepolicy>
             </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>20</width>
-              <height>40</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="LabelCurMemory">
-            <property name="text">
-             <string>Cur:</string>
-            </property>
-           </widget>
-          </item>
-          <item>
-           <spacer name="verticalSpacer_2">
-            <property name="orientation">
-             <enum>Qt::Vertical</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>20</width>
-              <height>40</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="LabelMinMemory">
             <property name="minimumSize">
              <size>
-              <width>50</width>
+              <width>160</width>
               <height>0</height>
              </size>
             </property>
-            <property name="text">
-             <string>Min:</string>
+            <property name="contextMenuPolicy">
+             <enum>Qt::CustomContextMenu</enum>
             </property>
+            <property name="selectionMode">
+             <enum>QAbstractItemView::ExtendedSelection</enum>
+            </property>
+            <property name="headerHidden">
+             <bool>false</bool>
+            </property>
+            <column>
+             <property name="text">
+              <string>Allocator</string>
+             </property>
+            </column>
+            <column>
+             <property name="text">
+              <string>Value</string>
+             </property>
+            </column>
            </widget>
           </item>
          </layout>
-        </item>
-        <item row="0" column="1">
-         <layout class="QHBoxLayout" name="horizontalLayout_2">
-          <item>
-           <widget class="QLabel" name="LabelNumLiveAllocs">
-            <property name="text">
-             <string>Live Allocs: N/A</string>
+        </widget>
+        <widget class="QFrame" name="GraphArea">
+         <property name="frameShape">
+          <enum>QFrame::StyledPanel</enum>
+         </property>
+         <property name="frameShadow">
+          <enum>QFrame::Plain</enum>
+         </property>
+         <layout class="QGridLayout" name="gridLayout">
+          <property name="leftMargin">
+           <number>0</number>
+          </property>
+          <property name="topMargin">
+           <number>0</number>
+          </property>
+          <property name="rightMargin">
+           <number>0</number>
+          </property>
+          <property name="bottomMargin">
+           <number>0</number>
+          </property>
+          <item row="1" column="1">
+           <widget class="ezQtTimelineWidget" name="UsedMemoryView" native="true">
+            <property name="sizePolicy">
+             <sizepolicy hsizetype="Expanding" vsizetype="Expanding">
+              <horstretch>1</horstretch>
+              <verstretch>1</verstretch>
+             </sizepolicy>
             </property>
            </widget>
           </item>
-          <item>
-           <spacer name="horizontalSpacer">
-            <property name="orientation">
-             <enum>Qt::Horizontal</enum>
-            </property>
-            <property name="sizeHint" stdset="0">
-             <size>
-              <width>40</width>
-              <height>20</height>
-             </size>
-            </property>
-           </spacer>
-          </item>
-          <item>
-           <widget class="QLabel" name="LabelNumAllocs">
-            <property name="text">
-             <string>Allocations: N/A</string>
-            </property>
-           </widget>
+          <item row="0" column="1">
+           <layout class="QHBoxLayout" name="horizontalLayout_2">
+            <item>
+             <widget class="QLabel" name="LabelNumLiveAllocs">
+              <property name="text">
+               <string>Live Allocs: N/A</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="horizontalSpacer">
+              <property name="orientation">
+               <enum>Qt::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+            <item>
+             <widget class="QLabel" name="LabelNumAllocs">
+              <property name="text">
+               <string>Allocations: N/A</string>
+              </property>
+             </widget>
+            </item>
+           </layout>
           </item>
          </layout>
-        </item>
-        <item row="1" column="2">
-         <widget class="QTreeWidget" name="ListAllocators">
-          <property name="sizePolicy">
-           <sizepolicy hsizetype="Maximum" vsizetype="Expanding">
-            <horstretch>0</horstretch>
-            <verstretch>0</verstretch>
-           </sizepolicy>
-          </property>
-          <property name="minimumSize">
-           <size>
-            <width>280</width>
-            <height>0</height>
-           </size>
-          </property>
-          <property name="maximumSize">
-           <size>
-            <width>16777215</width>
-            <height>16777215</height>
-           </size>
-          </property>
-          <property name="headerHidden">
-           <bool>true</bool>
-          </property>
-          <column>
-           <property name="text">
-            <string notr="true">1</string>
-           </property>
-          </column>
-         </widget>
-        </item>
-        <item row="0" column="2">
-         <widget class="QComboBox" name="ComboTimeframe"/>
-        </item>
-       </layout>
+        </widget>
+       </widget>
       </item>
      </layout>
     </widget>
@@ -170,7 +191,25 @@
     <string>Disable All</string>
    </property>
   </action>
+  <action name="actionEnableAllChildren">
+   <property name="text">
+    <string>Enable All Children</string>
+   </property>
+  </action>
+  <action name="actionDisableAllChildren">
+   <property name="text">
+    <string>Disable All Children</string>
+   </property>
+  </action>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>ezQtTimelineWidget</class>
+   <extends>QWidget</extends>
+   <header location="global">Inspector/TimelineWidget.moc.h</header>
+   <container>1</container>
+  </customwidget>
+ </customwidgets>
  <resources>
   <include location="resources.qrc"/>
  </resources>

@@ -46,12 +46,14 @@ static void SendAllStatsTelemetry()
   if (!ezTelemetry::IsConnectedToClient())
     return;
 
+  const ezTime now = ezTime::Now();
   for (ezStats::MapType::ConstIterator it = ezStats::GetAllStats().GetIterator(); it.IsValid(); ++it)
   {
     ezTelemetryMessage msg;
     msg.SetMessageID('STAT', ' SET');
     msg.GetWriter() << it.Key().GetData();
     msg.GetWriter() << it.Value();
+    msg.GetWriter() << now;
 
     ezTelemetry::Broadcast(ezTelemetry::Reliable, msg);
   }

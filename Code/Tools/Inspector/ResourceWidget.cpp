@@ -22,8 +22,11 @@ ezQtResourceWidget::ezQtResourceWidget(ads::CDockManager* pDockManager, QWidget*
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(ResourceWidgetFrame);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
 
   setIcon(QIcon(":/Icons/Icons/Resources.svg"));
 

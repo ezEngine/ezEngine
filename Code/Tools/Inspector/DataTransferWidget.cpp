@@ -21,8 +21,11 @@ ezQtDataWidget::ezQtDataWidget(ads::CDockManager* pDockManager, QWidget* pParent
 
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(DataTransferWidgetFrame);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
 
   setIcon(QIcon(":/Icons/Icons/database_refresh.svg"));
 

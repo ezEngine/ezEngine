@@ -22,9 +22,13 @@ public:
 
   void ResetStats();
   void UpdateStats();
+  void ResetSmoothing();
   virtual void closeEvent(QCloseEvent* pEvent) override;
 
   static void ProcessTelemetry(void* pUnuseed);
+
+Q_SIGNALS:
+  void SmoothingReset();
 
 public Q_SLOTS:
   void ShowStatIn(bool);
@@ -36,8 +40,12 @@ private Q_SLOTS:
   void on_TreeStats_customContextMenuRequested(const QPoint& p);
 
 private:
+  struct StatData;
+
   void SaveFavorites();
   void LoadFavorites();
+  void UpdateStatValues(StatData& ref_stat);
+  void UpdateAllStatValues();
 
   QTreeWidgetItem* CreateStat(ezStringView sPath, bool bParent);
   void SetFavorite(const ezString& sStat, bool bFavorite);
@@ -48,7 +56,8 @@ private:
   struct StatSample
   {
     ezTime m_AtGlobalTime;
-    double m_Value;
+    double m_Value = 0.0;
+    double m_fSmoothedValue = 0.0;
   };
 
   struct StatData
@@ -65,6 +74,9 @@ private:
       m_pItemFavorite = nullptr;
     }
   };
+
+  static ezUInt32 FindFirstSampleAfter(const ezDeque<StatSample>& samples, ezTime time);
+  static QString FormatStatValue(const StatData& stat, const StatSample& sample, bool bSmoothed);
 
   friend class ezQtStatVisWidget;
   ezMap<ezString, StatData> m_Stats;

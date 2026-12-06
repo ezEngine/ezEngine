@@ -8,6 +8,8 @@
     <file>Icons/Resources.svg</file>
     <file>Icons/database_refresh.svg</file>
     <file>Icons/StatHistory.svg</file>
+    <file>Icons/StatRaw.svg</file>
+    <file>Icons/StatSmoothed.svg</file>
     <file>Icons/Server.svg</file>
     <file>Icons/Search.svg</file>
     <file>Icons/Log.svg</file>

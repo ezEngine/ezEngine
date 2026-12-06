@@ -23,6 +23,7 @@
 class QWidget;
 class QObject;
 class QKeyEvent;
+class QPalette;
 
 
 Q_DECLARE_METATYPE(ezUuid);
@@ -119,6 +120,9 @@ void operator<<(QDataStream& inout_stream, ezDynamicArray<T>& rhs)
 
 namespace ezQtUtils
 {
+  /// Creates the default palette shared by the editor and related tools.
+  EZ_GUIFOUNDATION_DLL QPalette CreateEditorPalette();
+
   /// Uses keyboard layout independent scan-codes to check whether the key of the QKeyEvent represents the desired key.
   ///
   /// Use this when the position of the key on the keyboard is the desired aspect, not the actual character.

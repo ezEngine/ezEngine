@@ -5,6 +5,7 @@
 #include <GuiFoundation/UIServices/UIServices.moc.h>
 #include <Inspector/InputWidget.moc.h>
 #include <Inspector/MainWindow.moc.h>
+#include <QLabel>
 #include <qlistwidget.h>
 
 ezQtInputWidget* ezQtInputWidget::s_pWidget = nullptr;
@@ -14,8 +15,11 @@ ezQtInputWidget::ezQtInputWidget(ads::CDockManager* pDockManager, QWidget* pPare
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(InputWidgetFrame);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
 
   setIcon(QIcon(":/Icons/Icons/InputActions.svg"));
 

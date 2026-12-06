@@ -93,13 +93,18 @@ ezQtRenderGraphWidget::ezQtRenderGraphWidget(ads::CDockManager* pDockManager, QW
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(HorizontalSplitter);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
 
-  QPalette overviewScrollPalette = OverviewScroll->viewport()->palette();
-  overviewScrollPalette.setColor(QPalette::Window, palette().color(QPalette::Dark));
+  ListsSplitter->setSizes({450, 150});
+  ListsSplitter->setStretchFactor(0, 1);
+  ListsSplitter->setStretchFactor(1, 0);
+
+  OverviewScroll->viewport()->setBackgroundRole(QPalette::Dark);
   OverviewScroll->viewport()->setAutoFillBackground(true);
-  OverviewScroll->viewport()->setPalette(overviewScrollPalette);
 
   connect(Overview, &ezQtRenderGraphOverviewWidget::AccessSelected, this, &ezQtRenderGraphWidget::SelectAccess);
   connect(Overview, &ezQtRenderGraphOverviewWidget::AccessDeselected, this, &ezQtRenderGraphWidget::ClearAccessSelection);

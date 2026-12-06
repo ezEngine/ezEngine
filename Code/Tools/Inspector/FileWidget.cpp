@@ -16,8 +16,11 @@ ezQtFileWidget::ezQtFileWidget(ads::CDockManager* pDockManager, QWidget* pParent
 
   setIcon(QIcon(":/Icons/Icons/File.svg"));
 
-  setupUi(this);
-  setWidget(Frame);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
 
   ResetStats();
 }

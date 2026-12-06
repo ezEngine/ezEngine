@@ -13,12 +13,14 @@ ezQtLogDockWidget::ezQtLogDockWidget(ads::CDockManager* pDockManager, QWidget* p
   : ads::CDockWidget(pDockManager, "Log", pParent)
 {
   s_pWidget = this;
-  setupUi(this);
+  QFrame* pWidget = new QFrame(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
   LogWidget->GetSearchWidget()->setPlaceholderText(QStringLiteral("Search Log"));
 
   setIcon(QIcon(":/Icons/Icons/Log.svg"));
-
-  this->setWidget(LogWidget);
 }
 
 void ezQtLogDockWidget::ResetStats()

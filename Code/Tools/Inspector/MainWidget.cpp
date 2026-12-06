@@ -2,12 +2,14 @@
 
 #include <Foundation/Communication/Telemetry.h>
 #include <Foundation/Utilities/ConversionUtils.h>
+#include <Inspector/ConnectDlg.moc.h>
 #include <Inspector/MainWidget.moc.h>
 #include <Inspector/MainWindow.moc.h>
 #include <QDir>
 #include <QMenu>
 #include <QSettings>
 #include <QStandardPaths>
+#include <algorithm>
 
 ezQtMainWidget* ezQtMainWidget::s_pWidget = nullptr;
 
@@ -16,8 +18,21 @@ ezQtMainWidget::ezQtMainWidget(ads::CDockManager* pDockManager, QWidget* pParent
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(MainWidgetFrame);
+  QWidget* pWidget = new QWidget(this);
+  setupUi(pWidget);
+  setWidget(pWidget);
+  setWindowTitle(pWidget->windowTitle());
+  QMetaObject::connectSlotsByName(this);
+
+  const auto updateSmoothing = [this](bool bSmoothed)
+  {
+    if (bSmoothed)
+      ResetSmoothing();
+    else
+      UpdateAllStatValues();
+  };
+  connect(ButtonAllSmoothed, &QToolButton::toggled, this, updateSmoothing);
+  connect(ButtonFavoriteSmoothed, &QToolButton::toggled, this, updateSmoothing);
 
   setFeature(ads::CDockWidget::DockWidgetClosable, false);
 
@@ -34,8 +49,14 @@ ezQtMainWidget::ezQtMainWidget(ads::CDockManager* pDockManager, QWidget* pParent
   QSettings Settings;
   Settings.beginGroup("MainWidget");
 
-  splitter->restoreState(Settings.value("SplitterState", splitter->saveState()).toByteArray());
+  if (Settings.contains("SplitterState"))
+    splitter->restoreState(Settings.value("SplitterState").toByteArray());
+  else
+    splitter->setSizes({450, 120});
+
   splitter->restoreGeometry(Settings.value("SplitterSize", splitter->saveGeometry()).toByteArray());
+  splitter->setStretchFactor(0, 1);
+  splitter->setStretchFactor(1, 0);
 
   Settings.endGroup();
 }
@@ -82,9 +103,15 @@ void ezQtMainWidget::ProcessTelemetry(void* pUnuseed)
 
         Msg.GetReader() >> sd.m_Value;
 
+        // ezTime values are stored in milliseconds so that the graphs show a readable scale
         StatSample ss;
-        ss.m_Value = sd.m_Value.ConvertTo<double>();
+        if (sd.m_Value.IsA<ezTime>())
+          ss.m_Value = sd.m_Value.Get<ezTime>().GetMilliseconds();
+        else if (sd.m_Value.CanConvertTo<double>())
+          ss.m_Value = sd.m_Value.ConvertTo<double>();
         Msg.GetReader() >> ss.m_AtGlobalTime;
+
+        ss.m_fSmoothedValue = sd.m_History.IsEmpty() ? ss.m_Value : ezMath::Lerp(sd.m_History.PeekBack().m_fSmoothedValue, ss.m_Value, 0.05);
 
         sd.m_History.PushBack(ss);
 
@@ -102,11 +129,7 @@ void ezQtMainWidget::ProcessTelemetry(void* pUnuseed)
             sd.m_pItem->setCheckState(0, Qt::Checked);
         }
 
-        const ezString sValue = sd.m_Value.ConvertTo<ezString>();
-        sd.m_pItem->setData(1, Qt::DisplayRole, sValue.GetData());
-
-        if (sd.m_pItemFavorite)
-          sd.m_pItemFavorite->setData(1, Qt::DisplayRole, sValue.GetData());
+        s_pWidget->UpdateStatValues(sd);
       }
       break;
     }
@@ -118,12 +141,11 @@ void ezQtMainWidget::on_ButtonConnect_clicked()
   QSettings Settings;
   const QString sServer = Settings.value("LastConnection", QLatin1String("localhost:1040")).toString();
 
-  bool bOk = false;
-  QString sRes = QInputDialog::getText(this, "Host", "Host Name or IP Address:\nDefault is 'localhost:1040'", QLineEdit::Normal, sServer, &bOk);
-
-  if (!bOk)
+  ezQtConnectDlg dialog(sServer, this);
+  if (dialog.exec() != QDialog::Accepted)
     return;
 
+  const QString sRes = dialog.GetAddress();
   Settings.setValue("LastConnection", sRes);
   ezQtMainWindow::s_pWidget->SetConnectionTarget(sRes);
 
@@ -190,6 +212,7 @@ void ezQtMainWidget::LoadFavorites()
 void ezQtMainWidget::ResetStats()
 {
   m_Stats.Clear();
+  m_MaxGlobalTime = ezTime::MakeZero();
   TreeStats->clear();
   TreeFavorites->clear();
 }
@@ -306,8 +329,8 @@ void ezQtMainWidget::SetFavorite(const ezString& sStat, bool bFavorite)
       sd.m_pItemFavorite = new QTreeWidgetItem();
       TreeFavorites->addTopLevelItem(sd.m_pItemFavorite);
       sd.m_pItemFavorite->setData(0, Qt::DisplayRole, sStat.GetData());
-      sd.m_pItemFavorite->setData(1, Qt::DisplayRole, sd.m_Value.ConvertTo<ezString>().GetData());
-      sd.m_pItemFavorite->setIcon(0, QIcon(":/Icons/Icons/StatFavorite.svg"));
+      sd.m_pItemFavorite->setIcon(0, QIcon(":/Icons/Icons/StatFavourite.svg"));
+      UpdateStatValues(sd);
 
       TreeFavorites->resizeColumnToContents(0);
     }
@@ -322,6 +345,64 @@ void ezQtMainWidget::SetFavorite(const ezString& sStat, bool bFavorite)
       sd.m_pItemFavorite = nullptr;
     }
   }
+}
+
+void ezQtMainWidget::UpdateStatValues(StatData& ref_stat)
+{
+  if (ref_stat.m_History.IsEmpty())
+    return;
+
+  const StatSample& sample = ref_stat.m_History.PeekBack();
+  const bool bAllSmoothed = ButtonAllSmoothed->isChecked();
+  const bool bFavoriteSmoothed = ButtonFavoriteSmoothed->isChecked();
+
+  if (ref_stat.m_pItem != nullptr)
+    ref_stat.m_pItem->setData(1, Qt::DisplayRole, FormatStatValue(ref_stat, sample, bAllSmoothed));
+  if (ref_stat.m_pItemFavorite != nullptr)
+    ref_stat.m_pItemFavorite->setData(1, Qt::DisplayRole, FormatStatValue(ref_stat, sample, bFavoriteSmoothed));
+}
+
+ezUInt32 ezQtMainWidget::FindFirstSampleAfter(const ezDeque<StatSample>& samples, ezTime time)
+{
+  auto it = std::upper_bound(begin(samples), end(samples), time, [](ezTime t, const StatSample& sample)
+    { return t < sample.m_AtGlobalTime; });
+  return static_cast<ezUInt32>(it - begin(samples));
+}
+
+QString ezQtMainWidget::FormatStatValue(const StatData& stat, const StatSample& sample, bool bSmoothed)
+{
+  // non-numeric values can't be restored from the history, so they always show the latest value
+  ezVariant value = stat.m_Value;
+
+  if (stat.m_Value.IsA<ezTime>())
+    value = ezTime::MakeFromMilliseconds(bSmoothed ? sample.m_fSmoothedValue : sample.m_Value);
+  else if (bSmoothed && stat.m_Value.IsNumber() && !stat.m_Value.IsA<bool>())
+    return QString::number(sample.m_fSmoothedValue, 'f', stat.m_Value.IsFloatingPoint() ? 4 : 0);
+  else if (stat.m_Value.IsNumber())
+    value = ezVariant(sample.m_Value).ConvertTo(stat.m_Value.GetType());
+
+  return QString::fromUtf8(value.ConvertTo<ezString>().GetData());
+}
+
+void ezQtMainWidget::UpdateAllStatValues()
+{
+  for (auto it = m_Stats.GetIterator(); it.IsValid(); ++it)
+    UpdateStatValues(it.Value());
+}
+
+void ezQtMainWidget::ResetSmoothing()
+{
+  for (auto it = m_Stats.GetIterator(); it.IsValid(); ++it)
+  {
+    if (!it.Value().m_History.IsEmpty())
+    {
+      StatSample& sample = it.Value().m_History.PeekBack();
+      sample.m_fSmoothedValue = sample.m_Value;
+    }
+  }
+
+  UpdateAllStatValues();
+  Q_EMIT SmoothingReset();
 }
 
 void ezQtMainWidget::on_TreeStats_itemChanged(QTreeWidgetItem* item, int column)
