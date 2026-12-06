@@ -240,7 +240,7 @@ void ezRenderGraphResourcePool::UpdateMemoryStats() const
     }
   }
 
-  ezStats::SetStat("RenderGraph Resource Pool/Textures", (double)uiTextures);
-  ezStats::SetStat("RenderGraph Resource Pool/Buffers", (double)uiBuffers);
+  ezStats::SetStat("RenderGraph Resource Pool/Textures", uiTextures);
+  ezStats::SetStat("RenderGraph Resource Pool/Buffers", uiBuffers);
 #endif
 }

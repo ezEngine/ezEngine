@@ -981,7 +981,7 @@ void ezRenderContext::GALStaticDeviceEventHandler(const ezGALDeviceEvent& e)
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
       ezStats::SetStat("RenderContext/Drawcalls", stats.m_uiDrawcalls);
-      ezStats::SetStat("RenderContext/Triangles", (double)stats.m_uiTriangles);
+      ezStats::SetStat("RenderContext/Triangles", stats.m_uiTriangles);
 
       for (ezUInt32 i = 0; i < EZ_GAL_MAX_BIND_GROUPS; ++i)
       {
