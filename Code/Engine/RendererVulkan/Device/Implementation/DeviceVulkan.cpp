@@ -728,9 +728,9 @@ ezResult ezGALDeviceVulkan::InitPlatform()
   }
 
 #if VULKAN_HPP_DISPATCH_LOADER_DYNAMIC == 1
-  VK_SUCCEED_OR_RETURN_EZ_FAILURE(ezMemoryAllocatorVulkan::Initialize(m_PhysicalDevice, m_Device, m_Instance, vk::detail::defaultDispatchLoaderDynamic.vkGetInstanceProcAddr, vk::detail::defaultDispatchLoaderDynamic.vkGetDeviceProcAddr));
+  VK_SUCCEED_OR_RETURN_EZ_FAILURE(ezMemoryAllocatorVulkan::Initialize(&m_Allocator, m_PhysicalDevice, m_Device, m_Instance, vk::detail::defaultDispatchLoaderDynamic.vkGetInstanceProcAddr, vk::detail::defaultDispatchLoaderDynamic.vkGetDeviceProcAddr));
 #else
-  VK_SUCCEED_OR_RETURN_EZ_FAILURE(ezMemoryAllocatorVulkan::Initialize(m_PhysicalDevice, m_Device, m_Instance, vkGetInstanceProcAddr, vkGetDeviceProcAddr));
+  VK_SUCCEED_OR_RETURN_EZ_FAILURE(ezMemoryAllocatorVulkan::Initialize(&m_Allocator, m_PhysicalDevice, m_Device, m_Instance, vkGetInstanceProcAddr, vkGetDeviceProcAddr));
 #endif
   m_MemoryProperties = m_PhysicalDevice.getMemoryProperties();
 
@@ -1721,12 +1721,9 @@ void ezGALDeviceVulkan::EndFramePlatform(ezArrayPtr<ezGALSwapChain*> swapchains)
   m_uiCurrentPerFrameData = (m_uiFrameCounter) % FRAMES;
 
   {
-    ezVulkanMemoryStatistics stats = ezMemoryAllocatorVulkan::GetStats();
-    ezStats::SetStat("Vulkan/BlockCount", stats.m_uiBlockCount);
-    ezStats::SetStat("Vulkan/AllocationCount", stats.m_uiAllocationCount);
-    ezStats::SetStat("Vulkan/BlockBytes", stats.m_uiBlockBytes);
-    ezStats::SetStat("Vulkan/AllocationBytes", stats.m_uiAllocationBytes);
+    ezMemoryAllocatorVulkan::UpdateStats();
 
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
     ezGALCommandEncoderImplVulkan::Statistics encoderStats = m_pCommandEncoderImpl->GetAndResetStatistics();
     ezStats::SetStat("Vulkan/DescriptorSetsCreated", encoderStats.m_uiDescriptorSetsCreated);
     ezStats::SetStat("Vulkan/DescriptorSetsUpdated", encoderStats.m_uiDescriptorSetsUpdated);
@@ -1734,6 +1731,9 @@ void ezGALDeviceVulkan::EndFramePlatform(ezArrayPtr<ezGALSwapChain*> swapchains)
     ezStats::SetStat("Vulkan/DescriptorWrites", encoderStats.m_uiDescriptorWrites);
     ezStats::SetStat("Vulkan/DynamicUniformBufferChanged", encoderStats.m_uiDynamicUniformBufferChanged);
     ezStats::SetStat("Vulkan/DescriptorSetPools", ezDescriptorSetPoolVulkan::GetPoolCount());
+#else
+    m_pCommandEncoderImpl->GetAndResetStatistics();
+#endif
   }
 }
 
@@ -2146,9 +2146,9 @@ void ezGALDeviceVulkan::FillFormatLookupTable()
 
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::AUByteNormalized, ezGALFormatLookupEntryVulkan(vk::Format::eR8Unorm));
 
-  auto SelectDepthFormat = [&](const std::vector<vk::Format>& list) -> vk::Format
+  auto SelectDepthFormat = [&](ezArrayPtr<const vk::Format> formats) -> vk::Format
   {
-    for (auto& format : list)
+    for (vk::Format format : formats)
     {
       vk::FormatProperties formatProperties;
       m_PhysicalDevice.getFormatProperties(format, &formatProperties);
@@ -2178,19 +2178,19 @@ void ezGALDeviceVulkan::FillFormatLookupTable()
   };
 
   // Select smallest available depth format.  #TODO_VULKAN support packed eX8D24UnormPack32?
-  vk::Format depthFormat = SelectDepthFormat({vk::Format::eD16Unorm, vk::Format::eD24UnormS8Uint, vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint});
+  vk::Format depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD16Unorm, vk::Format::eD24UnormS8Uint, vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::D16, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select closest depth stencil format.
-  depthFormat = SelectDepthFormat({vk::Format::eD24UnormS8Uint, vk::Format::eD32SfloatS8Uint, vk::Format::eD16UnormS8Uint});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD24UnormS8Uint, vk::Format::eD32SfloatS8Uint, vk::Format::eD16UnormS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::D24S8, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select biggest depth format.
-  depthFormat = SelectDepthFormat({vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16Unorm});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16Unorm}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::DFloat, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select biggest depth stencil format.
-  depthFormat = SelectDepthFormat({vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16UnormS8Uint});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16UnormS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::DFloatS8, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   vk::Format BC1_Formats[] = {vk::Format::eBc1RgbaUnormBlock, vk::Format::eBc1RgbaSrgbBlock};

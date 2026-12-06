@@ -831,8 +831,9 @@ void ezGALCommandEncoderImplVulkan::LogBindGroupLayoutMismatch(ezUInt32 uiBindGr
   AppendBindings(sExpected, m_pShader->GetBindGroupLayout(uiBindGroup));
   AppendBindings(sBound, hBoundLayout);
 
-  ezStringView sShaderName = m_pShader->GetDebugName();
-  ezLog::Error("Bind group {} layout mismatch for {} shader '{}'. Shader expects {}, bound: {}. The bind group was likely created for a different shader or not updated after a shader change.", uiBindGroup, m_bInsideCompute ? "compute" : "graphics", sShaderName.IsEmpty() ? ezStringView("<unnamed>") : sShaderName, sExpected, sBound);
+  ezString sShaderName = m_pShader->GetDebugName();
+  ezStringView sShaderNameView = sShaderName.IsEmpty() ? ezStringView("<unnamed>") : sShaderName.GetView();
+  ezLog::Error("Bind group {} layout mismatch for {} shader '{}'. Shader expects {}, bound: {}. The bind group was likely created for a different shader or not updated after a shader change.", uiBindGroup, m_bInsideCompute ? "compute" : "graphics", sShaderNameView, sExpected, sBound);
 }
 
 ezResult ezGALCommandEncoderImplVulkan::FlushDeferredStateChanges()

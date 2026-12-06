@@ -23,6 +23,7 @@
 			"smmintrin.h",
 			"nmmintrin.h",
 			"immintrin.h",
+			"initializer_list",
 			"array",
 			"tuple",
 			"span",

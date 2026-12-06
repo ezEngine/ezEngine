@@ -12,6 +12,7 @@ ezStats::ezEventStats ezStats::s_StatsEvents;
 
 void ezStats::RemoveStat(ezStringView sStatName)
 {
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   EZ_LOCK(s_Mutex);
 
   MapType::Iterator it = s_Stats.Find(sStatName);
@@ -26,10 +27,14 @@ void ezStats::RemoveStat(ezStringView sStatName)
   e.m_sStatName = sStatName;
 
   s_StatsEvents.Broadcast(e);
+#else
+  EZ_IGNORE_UNUSED(sStatName);
+#endif
 }
 
 void ezStats::SetStat(ezStringView sStatName, const ezVariant& value)
 {
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   EZ_LOCK(s_Mutex);
 
   bool bExisted = false;
@@ -52,5 +57,9 @@ void ezStats::SetStat(ezStringView sStatName, const ezVariant& value)
   {
     TracyPlot(it.Key().GetData(), value.ConvertTo<double>());
   }
+#endif
+#else
+  EZ_IGNORE_UNUSED(sStatName);
+  EZ_IGNORE_UNUSED(value);
 #endif
 }

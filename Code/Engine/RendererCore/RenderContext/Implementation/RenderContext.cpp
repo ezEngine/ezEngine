@@ -967,9 +967,11 @@ void ezRenderContext::GALStaticDeviceEventHandler(const ezGALDeviceEvent& e)
   }
   else if (e.m_Type == ezGALDeviceEvent::Type::BeforeEndFrame)
   {
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
     ezStats::SetStat("RenderContext/BindGroupWrites", ezBindGroupBuilder::s_uiWrites);
-    ezBindGroupBuilder::s_uiWrites = 0;
     ezStats::SetStat("RenderContext/BindGroupReads", ezBindGroupBuilder::s_uiReads);
+#endif
+    ezBindGroupBuilder::s_uiWrites = 0;
     ezBindGroupBuilder::s_uiReads = 0;
 
     if (s_pDefaultInstance)
@@ -977,8 +979,9 @@ void ezRenderContext::GALStaticDeviceEventHandler(const ezGALDeviceEvent& e)
       ezRenderContext::Statistics stats = s_pDefaultInstance->GetAndResetStatistics();
       s_LastFrameStatistics = stats;
 
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
       ezStats::SetStat("RenderContext/Drawcalls", stats.m_uiDrawcalls);
-      ezStats::SetStat("RenderContext/Triangles", (double)stats.m_uiTriangles);
+      ezStats::SetStat("RenderContext/Triangles", stats.m_uiTriangles);
 
       for (ezUInt32 i = 0; i < EZ_GAL_MAX_BIND_GROUPS; ++i)
       {
@@ -988,6 +991,7 @@ void ezRenderContext::GALStaticDeviceEventHandler(const ezGALDeviceEvent& e)
         groupName.SetFormat("RenderContext/BindGroup_{}_LayoutChanged", i);
         ezStats::SetStat(groupName, stats.m_uiLayoutChanged[i]);
       }
+#endif
     }
   }
 }

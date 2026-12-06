@@ -24,6 +24,7 @@ public:
 
   static vk::Fence RequestFence();
   static void ReclaimFence(vk::Fence& ref_fence);
+  static void ReclaimUnsignaledFence(vk::Fence& ref_fence);
 
 private:
   static ezHybridArray<vk::Fence, 4> s_Fences;

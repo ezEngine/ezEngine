@@ -15,6 +15,7 @@ ezGALShaderVulkan::~ezGALShaderVulkan() = default;
 
 void ezGALShaderVulkan::SetDebugName(ezStringView sName) const
 {
+  EZ_LOCK(m_Mutex);
   m_sDebugName = sName;
 
   ezStringBuilder tmp;

@@ -1721,6 +1721,7 @@ void ezGALDevice::EndFrame()
   {
     m_EncoderStats.SetStatistics();
     m_EncoderStats.Reset();
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
     ezStats::SetStat("GalDevice/ShaderReferences", m_uiShaders);
     ezStats::SetStat("GalDevice/VertexDeclarationReferences", m_uiVertexDeclarations);
     ezStats::SetStat("GalDevice/BlendStateReferences", m_uiBlendStates);
@@ -1752,6 +1753,7 @@ void ezGALDevice::EndFrame()
     ezStats::SetStat("GalDevice/ReadbackTextures", m_ReadbackTextures.GetCount());
     ezStats::SetStat("GalDevice/RenderTargetViews", m_RenderTargetViews.GetCount());
     ezStats::SetStat("GalDevice/SwapChains", m_SwapChains.GetCount());
+#endif
   }
 }
 
