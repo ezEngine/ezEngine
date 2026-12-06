@@ -55,7 +55,7 @@ EZ_CREATE_SIMPLE_TEST(Basics, ArrayPtr)
     EZ_TEST_INT(arrayPtr[0], 1);
     EZ_TEST_INT(arrayPtr[1], 2);
     EZ_TEST_INT(arrayPtr[2], 3);
-    
+
     ezArrayPtr<const ezInt32> emptyArrayPtr = ezMakeArrayPtr(std::initializer_list<ezInt32>{});
     EZ_TEST_BOOL(emptyArrayPtr.GetPtr() == nullptr);
     EZ_TEST_INT(emptyArrayPtr.GetCount(), 0);
