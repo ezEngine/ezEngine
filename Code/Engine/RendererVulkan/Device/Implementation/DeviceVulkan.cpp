@@ -2092,9 +2092,9 @@ void ezGALDeviceVulkan::FillFormatLookupTable()
 
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::AUByteNormalized, ezGALFormatLookupEntryVulkan(vk::Format::eR8Unorm));
 
-  auto SelectDepthFormat = [&](std::initializer_list<vk::Format> list) -> vk::Format
+  auto SelectDepthFormat = [&](ezArrayPtr<const vk::Format> formats) -> vk::Format
   {
-    for (vk::Format format : list)
+    for (vk::Format format : formats)
     {
       vk::FormatProperties formatProperties;
       m_PhysicalDevice.getFormatProperties(format, &formatProperties);
@@ -2124,19 +2124,19 @@ void ezGALDeviceVulkan::FillFormatLookupTable()
   };
 
   // Select smallest available depth format.  #TODO_VULKAN support packed eX8D24UnormPack32?
-  vk::Format depthFormat = SelectDepthFormat({vk::Format::eD16Unorm, vk::Format::eD24UnormS8Uint, vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint});
+  vk::Format depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD16Unorm, vk::Format::eD24UnormS8Uint, vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::D16, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select closest depth stencil format.
-  depthFormat = SelectDepthFormat({vk::Format::eD24UnormS8Uint, vk::Format::eD32SfloatS8Uint, vk::Format::eD16UnormS8Uint});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD24UnormS8Uint, vk::Format::eD32SfloatS8Uint, vk::Format::eD16UnormS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::D24S8, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select biggest depth format.
-  depthFormat = SelectDepthFormat({vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16Unorm});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD32Sfloat, vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16Unorm}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::DFloat, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   // Select biggest depth stencil format.
-  depthFormat = SelectDepthFormat({vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16UnormS8Uint});
+  depthFormat = SelectDepthFormat(ezMakeArrayPtr<vk::Format>({vk::Format::eD32SfloatS8Uint, vk::Format::eD24UnormS8Uint, vk::Format::eD16UnormS8Uint}));
   m_FormatLookupTable.SetFormatInfo(ezGALResourceFormat::DFloatS8, ezGALFormatLookupEntryVulkan(depthFormat).R(SelectStorageFormat(depthFormat)));
 
   vk::Format BC1_Formats[] = {vk::Format::eBc1RgbaUnormBlock, vk::Format::eBc1RgbaSrgbBlock};

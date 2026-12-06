@@ -9,6 +9,8 @@
 
 #include <Foundation/Math/Math.h>
 
+#include <initializer_list>
+
 #if EZ_ENABLED(EZ_INTEROP_STL_SPAN)
 #  include <span>
 #endif
@@ -358,6 +360,13 @@ template <typename T, ezUInt32 N>
 EZ_ALWAYS_INLINE ezArrayPtr<T> ezMakeArrayPtr(T (&staticArray)[N])
 {
   return ezArrayPtr<T>(staticArray);
+}
+
+/// Helper function to create ezArrayPtr from an initializer list. The returned view is only valid until the end of the full expression containing the call.
+template <typename T>
+EZ_ALWAYS_INLINE ezArrayPtr<const T> ezMakeArrayPtr(std::initializer_list<T> list)
+{
+  return ezArrayPtr<const T>(list.begin(), static_cast<ezUInt32>(list.size()));
 }
 
 /// Helper function to create ezConstByteArrayPtr from a pointer of some type and a count.
