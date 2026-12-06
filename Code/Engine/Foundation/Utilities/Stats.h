@@ -19,6 +19,8 @@ public:
   /// Removes the stat with the given name.
   ///
   /// This will also send a 'remove' message through ezTelemetry, such that external tools can remove it from their list.
+  ///
+  /// In Shipping builds, this function does nothing. Arguments are still evaluated by the caller.
   static void RemoveStat(ezStringView sStatName);
 
   /// Sets the value of the given stat, adds it if it did not exist before.
@@ -27,6 +29,8 @@ public:
   /// to display the stats in a hierarchical way.
   /// This function will also send the name and value of the stat through ezTelemetry, such that tools like ezInspector will show the
   /// changed value.
+  ///
+  /// In Shipping builds, this function does nothing. Arguments are still evaluated by the caller.
   static void SetStat(ezStringView sStatName, const ezVariant& value);
 
   /// Returns the value of the given stat. Returns an invalid ezVariant, if the stat did not exist before.

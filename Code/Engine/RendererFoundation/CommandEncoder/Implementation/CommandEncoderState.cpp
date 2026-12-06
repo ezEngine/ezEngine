@@ -29,6 +29,7 @@ void ezGALCommandEncoderStats::Reset()
 
 void ezGALCommandEncoderStats::SetStatistics()
 {
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   ezStats::SetStat("GalCommandEncoder/Operations/InsertTimestamp", m_uiInsertTimestamp);
   ezStats::SetStat("GalCommandEncoder/Operations/BeginOcclusionQuery", m_uiBeginOcclusionQuery);
   ezStats::SetStat("GalCommandEncoder/Operations/InsertFence", m_uiInsertFence);
@@ -52,6 +53,7 @@ void ezGALCommandEncoderStats::SetStatistics()
   ezStats::SetStat("GalCommandEncoder/DynamicStates/SetViewport", m_uiSetViewport);
   ezStats::SetStat("GalCommandEncoder/DynamicStates/SetScissorRect", m_uiSetScissorRect);
   ezStats::SetStat("GalCommandEncoder/DynamicStates/SetStencilReference", m_uiSetStencilReference);
+#endif
 }
 
 void ezGALCommandEncoderStats::operator+=(const ezGALCommandEncoderStats& rhs)

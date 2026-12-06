@@ -312,10 +312,12 @@ ezVulkanMemoryStatistics ezMemoryAllocatorVulkan::GetStats()
 void ezMemoryAllocatorVulkan::UpdateStats()
 {
   const ezVulkanMemoryStatistics stats = GetStats();
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   ezStats::SetStat("Vulkan/BlockCount", stats.m_uiBlockCount);
   ezStats::SetStat("Vulkan/AllocationCount", stats.m_uiAllocationCount);
   ezStats::SetStat("Vulkan/BlockBytes", stats.m_uiBlockBytes);
   ezStats::SetStat("Vulkan/AllocationBytes", stats.m_uiAllocationBytes);
+#endif
 
   if (stats.m_uiAllocationCount > s_pImpl->m_uiLastGpuAllocationCount)
     s_pImpl->m_GpuMemoryAllocatorStats.m_uiNumAllocations += stats.m_uiAllocationCount - s_pImpl->m_uiLastGpuAllocationCount;

@@ -492,6 +492,7 @@ void ezWorld::Update()
 
   EZ_LOG_BLOCK(m_Data.m_sName.GetData());
 
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   {
     ezStringBuilder sStatName;
     sStatName.SetFormat("World Update/{0}/Game Object Count", m_Data.m_sName);
@@ -499,6 +500,7 @@ void ezWorld::Update()
     ezStringBuilder sStatValue;
     ezStats::SetStat(sStatName, GetObjectCount());
   }
+#endif
 
   if (!m_Data.m_bSimulateWorld)
   {

@@ -47,7 +47,7 @@ EZ_CREATE_SIMPLE_TEST(Basics, ArrayPtr)
     EZ_TEST_BOOL(ap4.GetPtr() == pIntData);
     EZ_TEST_BOOL(ap4.GetCount() == 3);
   }
-  
+
   EZ_TEST_BLOCK(ezTestBlock::Enabled, "ezMakeArrayPtr from initializer list")
   {
     auto CheckValues = [](ezArrayPtr<const ezInt32> arrayPtr)
