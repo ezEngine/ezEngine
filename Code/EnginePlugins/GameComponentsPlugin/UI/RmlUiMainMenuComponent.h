@@ -43,7 +43,8 @@ using ezRmlUiMainMenuComponentManager = ezComponentManagerSimple<class ezRmlUiMa
 /// but the element IDs and event names of the built-in documents have to be kept, since the code addresses the widgets by those.
 ///
 /// The settings are stored in CVars whose names start with 'Options.' and are applied to the engine when the
-/// component is activated. A project whose scenes don't contain this component therefore starts with the engine's defaults.
+/// component is activated. A project whose scenes don't contain this component therefore starts with the engine's defaults,
+/// unless it calls ezAppSettings::ApplySettings() itself. ezAppSettings has the logic behind the settings, which a custom menu can use as well.
 ///
 /// Changing the window resolution or mode at runtime requires ezWindowPlatformShared::Reconfigure(), which is only
 /// implemented on Windows. Elsewhere the window settings take effect after a restart.
@@ -149,12 +150,6 @@ protected:
   /// Resets the settings of the tab that is currently shown.
   void RestoreDefaultSettings(Rml::ElementDocument* pDocument);
 
-  void LoadSoundGroupVolumes();
-
-  /// m_SoundGroups is a property and may change while the component is active, e.g. when it is edited during play-the-game.
-  void SyncSoundGroupVolumes();
-  void SaveSoundGroupVolumes() const;
-
   void UpdateStats(Rml::ElementDocument* pDocument);
   void UpdateTitle(Rml::ElementDocument* pDocument);
 
@@ -169,12 +164,12 @@ protected:
   /// Returns whether anything in the document changed.
   bool UpdateRenderScaleWidgets(Rml::ElementDocument* pDocument);
 
-  /// Applies the window settings. Must be called from the main thread, resizing the window from a worker thread deadlocks.
+  /// Applies the window settings through ezAppSettings::ApplyWindowSettings(). Must be called from the main thread.
   void ApplyDisplaySettings();
 
   void RequestApplySettings() { m_bApplySettings = true; }
 
-  /// Maps the 'Options.' CVars to the engine's own CVars and systems. Must be called from the main thread.
+  /// Applies the UI scale to the canvases and calls ezAppSettings::ApplySettings(). Must be called from the main thread.
   void ApplySettings();
 
   Page m_Page = Page::Closed;
@@ -193,8 +188,8 @@ protected:
   StyleSheetState m_MenuStyleSheet;
   StyleSheetState m_SettingsStyleSheet;
 
-  /// The volume of each entry in m_SoundGroups.
-  ezDynamicArray<float> m_GroupVolumes;
+  /// How many entries m_SoundGroups had when the sound group rows were built.
+  ezUInt32 m_uiSoundGroupRows = 0;
 
   bool m_bFocusPending = false;
   bool m_bPauseWorld = true;
@@ -219,5 +214,5 @@ protected:
   ezString m_sDisplayStatus;
 
   /// The MSAA modes in the dropdown, as values of the 'Rendering.Pipeline.MSAA' CVar.
-  ezHybridArray<ezInt32, 4> m_MsaaModes;
+  ezDynamicArray<ezInt32> m_MsaaModes;
 };
