@@ -11,13 +11,11 @@
 #include <Foundation/System/SystemInformation.h>
 #include <Foundation/Threading/ThreadUtils.h>
 #include <GameComponentsPlugin/UI/RmlUiMainMenuComponent.h>
+#include <GameEngine/Configuration/AppSettings.h>
 #include <GameEngine/GameApplication/GameApplication.h>
 #include <GameEngine/GameState/GameState.h>
-#include <RendererCore/Pipeline/Passes/SourcePass.h>
 #include <RendererCore/Pipeline/RenderPipelineCVars.h>
-#include <RendererCore/RenderContext/RenderContext.h>
 #include <RendererCore/RenderWorld/RenderWorld.h>
-#include <RendererCore/Textures/TextureUtils.h>
 #include <RmlUiPlugin/RmlUiContext.h>
 #include <RmlUiPlugin/RmlUiUtils.h>
 
@@ -30,106 +28,13 @@
 #include <RmlUi/Core/StringUtilities.h>
 #include <RmlUi/Core/StyleSheetContainer.h>
 
-// defined in ShadowPool.cpp, which has no public header for them
-EZ_RENDERERCORE_DLL extern ezCVarInt cvar_RenderingShadowsAtlasSize;
-EZ_RENDERERCORE_DLL extern ezCVarInt cvar_RenderingShadowsMaxShadowMapSize;
-
-// The user's choices, saved across runs. These are separate from the engine's CVars, because a single choice
-// (e.g. 'Medium') maps to several engine values, see ezRmlUiMainMenuComponent::ApplySettings().
-ezCVarInt cvar_OptionsTextureFiltering("Options.Graphics.TextureFiltering", 4, ezCVarFlags::Save, "Texture filtering, from 0 (nearest) to 6 (anisotropic 16x). Matches ezGALTextureQuality.");
-ezCVarInt cvar_OptionsTextureQuality("Options.Graphics.TextureQuality", 5, ezCVarFlags::Save, "Texture quality, from 0 (very low) to 5 (ultra).");
-ezCVarInt cvar_OptionsShadowQuality("Options.Graphics.ShadowQuality", 2, ezCVarFlags::Save, "Shadow quality, from 0 (low) to 3 (ultra).");
-ezCVarFloat cvar_OptionsMasterVolume("Options.Audio.MasterVolume", 1.0f, ezCVarFlags::Save, "Volume of all sounds, from 0 to 1.");
-// The sound groups are only known once a scene is loaded, but CVars must exist before the saved values are read, so all go into one CVar.
-ezCVarString cvar_OptionsSoundGroupVolumes("Options.Audio.SoundGroupVolumes", "", ezCVarFlags::Save, "Volumes of the individual sound groups, as a ';' separated list of 'group=volume' pairs.");
-ezCVarFloat cvar_OptionsUiScale("Options.UI.Scale", 1.0f, ezCVarFlags::Save, "Size of the menu, 1 being the size that the UI documents specify.");
-// Not used by the engine, it demonstrates a text field.
+// Not used by the engine, it demonstrates a text field. The other 'Options.' CVars are in ezAppSettings.
 ezCVarString cvar_OptionsPlayerName("Options.Game.PlayerName", "Player", ezCVarFlags::Save, "The name that the player chose.");
 
 namespace
 {
   constexpr const char* s_szDefaultMenuDocument = "{ 1c5c6a91-80d3-ccce-3c89-ac2150700d87 }";     // rmlui-menu/ez-main-menu.ezRmlUiAsset
   constexpr const char* s_szDefaultSettingsDocument = "{ 31a4e443-c1eb-e15d-3bfc-6e5750ce191a }"; // rmlui-menu/ez-app-settings.ezRmlUiAsset
-
-  // ezShadowPool clamps the max size to a power of two in [64, 2048] and the atlas size to a multiple of it in [max, 8192].
-  struct ShadowQualityPreset
-  {
-    ezUInt32 m_uiMaxShadowMapSize;
-    ezUInt32 m_uiAtlasSize;
-  };
-
-  constexpr ShadowQualityPreset s_ShadowQualityPresets[] = {
-    {256, 2048},  // Low
-    {512, 2048},  // Medium
-    {1024, 4096}, // High (the engine default)
-    {2048, 8192}, // Ultra
-  };
-
-  // Matches the radio buttons in the RML file. Exclusive fullscreen changes the display resolution, which can't
-  // be applied to an existing window, so it isn't offered.
-  constexpr ezWindowMode::Enum s_WindowModes[] = {
-    ezWindowMode::WindowFixedResolution,
-    ezWindowMode::FullscreenBorderlessNativeResolution,
-  };
-
-  // Matches the options in the RML file. Dropping mips affects every texture, the resolution limit only the large ones.
-  struct TextureQualityPreset
-  {
-    ezUInt32 m_uiDropMips;
-    ezUInt32 m_uiMaxResolution;
-  };
-
-  constexpr TextureQualityPreset s_TextureQualityPresets[] = {
-    {3, 256},   // Very Low
-    {2, 512},   // Low
-    {1, 1024},  // Medium
-    {0, 2048},  // High
-    {0, 4096},  // Very High
-    {0, 16384}, // Ultra
-  };
-
-  // only the Windows implementation of ezScreen reports the supported resolutions
-  const ezSizeU32 s_FallbackResolutions[] = {
-    ezSizeU32(1280, 720),
-    ezSizeU32(1600, 900),
-    ezSizeU32(1920, 1080),
-    ezSizeU32(2560, 1440),
-    ezSizeU32(3840, 2160),
-  };
-
-  // The index into this array is the value of the 'Rendering.Pipeline.MSAA' CVar
-  constexpr ezGALMSAASampleCount::Enum s_MsaaModes[] = {
-    ezGALMSAASampleCount::None,
-    ezGALMSAASampleCount::TwoSamples,
-    ezGALMSAASampleCount::FourSamples,
-    ezGALMSAASampleCount::EightSamples,
-  };
-
-  bool IsMsaaModeSupported(ezGALMSAASampleCount::Enum mode)
-  {
-    ezBitflags<ezGALResourceFormatSupport> support = ezGALResourceFormatSupport::RenderTarget | ezGALResourceFormatSupport::Texture;
-
-    switch (mode)
-    {
-      case ezGALMSAASampleCount::None:
-        return true;
-      case ezGALMSAASampleCount::TwoSamples:
-        support.Add(ezGALResourceFormatSupport::MSAA2x);
-        break;
-      case ezGALMSAASampleCount::FourSamples:
-        support.Add(ezGALResourceFormatSupport::MSAA4x);
-        break;
-      case ezGALMSAASampleCount::EightSamples:
-        support.Add(ezGALResourceFormatSupport::MSAA8x);
-        break;
-      default:
-        return false;
-    }
-
-    // the color and depth targets of the default render pipeline
-    return ezSourcePass::FindFormat(ezRequiredTextureType::Float, ezRequiredTexturePrecision::Bits_16, ezRequiredTextureChannels::Channels_4, support) != ezGALResourceFormat::Invalid &&
-           ezSourcePass::FindFormat(ezRequiredTextureType::Depth, ezRequiredTexturePrecision::Bits_24, ezRequiredTextureChannels::Channels_2, support) != ezGALResourceFormat::Invalid;
-  }
 
   ezWindowPlatformShared* GetMainWindow()
   {
@@ -141,6 +46,12 @@ namespace
   {
     ezGameState* pGameState = ezGameState::GetActiveGameState();
     return pGameState != nullptr ? pGameState->GetMainView() : nullptr;
+  }
+
+  /// Rounded, otherwise e.g. 0.53 turns into 52, and showing that in a slider also writes it back.
+  ezInt32 ToPercent(float fValue)
+  {
+    return (ezInt32)ezMath::Round(fValue * 100.0f);
   }
 } // namespace
 
@@ -310,7 +221,6 @@ void ezRmlUiMainMenuComponent::OnActivated()
 
   m_Page = Page::Closed;
 
-  LoadSoundGroupVolumes();
   RequestApplySettings();
 }
 
@@ -470,10 +380,7 @@ void ezRmlUiMainMenuComponent::SetMenuPage(Page page)
 
 void ezRmlUiMainMenuComponent::ApplySettings()
 {
-  // The texture quality recreates sampler states, which deadlocks when done from the world update, which the event handlers run in.
-  EZ_ASSERT_DEV(ezThreadUtils::IsMainThread(), "Use RequestApplySettings(), the settings can only be applied from the main thread.");
-
-  const float fUiScale = ezMath::Clamp((float)cvar_OptionsUiScale, 0.5f, 2.0f);
+  const float fUiScale = ezAppSettings::GetUiScale();
 
   if (ezRmlUiCanvas2DComponent* pCanvas = GetCanvas(m_hMenuCanvas))
   {
@@ -485,37 +392,7 @@ void ezRmlUiMainMenuComponent::ApplySettings()
     pCanvas->SetCustomScale(fUiScale);
   }
 
-  cvar_RenderingTextureQuality = cvar_OptionsTextureFiltering.GetValue();
-
-  {
-    const auto& preset = s_TextureQualityPresets[ezMath::Clamp<ezInt32>(cvar_OptionsTextureQuality, 0, EZ_ARRAY_SIZE(s_TextureQualityPresets) - 1)];
-
-    cvar_RenderingTexturesDropMips = preset.m_uiDropMips;
-    cvar_RenderingTexturesMaxResolution = preset.m_uiMaxResolution;
-  }
-
-  {
-    const auto& preset = s_ShadowQualityPresets[ezMath::Clamp<ezInt32>(cvar_OptionsShadowQuality, 0, EZ_ARRAY_SIZE(s_ShadowQualityPresets) - 1)];
-
-    cvar_RenderingShadowsMaxShadowMapSize = preset.m_uiMaxShadowMapSize;
-    cvar_RenderingShadowsAtlasSize = preset.m_uiAtlasSize;
-  }
-
-  SyncSoundGroupVolumes();
-
-  // without a sound plugin the volumes are only remembered
-  if (ezSoundInterface* pSound = ezSingletonRegistry::GetSingletonInstance<ezSoundInterface>())
-  {
-    pSound->SetMasterChannelVolume(ezMath::Clamp((float)cvar_OptionsMasterVolume, 0.0f, 1.0f));
-
-    for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
-    {
-      if (!m_SoundGroups[i].m_sSoundGroup.IsEmpty())
-      {
-        pSound->SetSoundGroupVolume(m_SoundGroups[i].m_sSoundGroup, ezMath::Clamp(m_GroupVolumes[i], 0.0f, 1.0f));
-      }
-    }
-  }
+  ezAppSettings::ApplySettings();
 }
 
 void ezRmlUiMainMenuComponent::RegisterMenuEventHandlers(ezRmlUiContext* pContext)
@@ -658,12 +535,10 @@ void ezRmlUiMainMenuComponent::RegisterSettingsEventHandlers(ezRmlUiContext* pCo
       if (ezConversionUtils::StringToUInt(pElement->GetId().c_str() + ezStringUtils::GetStringElementCount("sound-group-"), uiIndex).Failed())
         return;
 
-      if (uiIndex >= m_GroupVolumes.GetCount())
+      if (uiIndex >= m_SoundGroups.GetCount())
         return;
 
-      m_GroupVolumes[uiIndex] = ezRmlUiUtils::GetChangedValue(e) / 100.0f;
-
-      SaveSoundGroupVolumes();
+      ezAppSettings::SetSoundGroupVolume(m_SoundGroups[uiIndex].m_sSoundGroup, ezRmlUiUtils::GetChangedValue(e) / 100.0f);
       RequestApplySettings();
       m_bUpdateValueLabels = true;
       //
@@ -732,9 +607,9 @@ void ezRmlUiMainMenuComponent::RegisterSettingsEventHandlers(ezRmlUiContext* pCo
 
       ezUInt32 uiSelection = 0;
 
-      if (ezConversionUtils::StringToUInt(e.GetParameter("value", Rml::String()).c_str(), uiSelection).Succeeded() && uiSelection < EZ_ARRAY_SIZE(s_WindowModes))
+      if (ezConversionUtils::StringToUInt(e.GetParameter("value", Rml::String()).c_str(), uiSelection).Succeeded() && uiSelection < ezAppSettings::GetWindowModes().GetCount())
       {
-        m_PendingWindowDesc.m_WindowMode = s_WindowModes[uiSelection];
+        m_PendingWindowDesc.m_WindowMode = ezAppSettings::GetWindowModes()[uiSelection];
 
         // a fullscreen window uses the monitor's resolution
         RebuildResolutionList(e.GetCurrentElement()->GetOwnerDocument());
@@ -759,6 +634,11 @@ void ezRmlUiMainMenuComponent::RegisterSettingsEventHandlers(ezRmlUiContext* pCo
 
   pContext->RegisterEventHandler("resolution-change", [this](Rml::Event& e)
     {
+      // RebuildResolutionList() also triggers this event. In fullscreen it shows the monitor's resolution,
+      // which must not replace the resolution for windowed mode.
+      if (ezWindowMode::IsFullscreen(m_PendingWindowDesc.m_WindowMode))
+        return;
+
       const ezInt32 iSelection = static_cast<Rml::ElementFormControlSelect*>(e.GetCurrentElement())->GetSelection();
 
       if (iSelection >= 0 && iSelection < (ezInt32)m_Resolutions.GetCount())
@@ -818,7 +698,12 @@ void ezRmlUiMainMenuComponent::ApplyStyleSheet(Rml::ElementDocument* pDocument, 
 
 void ezRmlUiMainMenuComponent::Update()
 {
-  SyncSoundGroupVolumes();
+  // m_SoundGroups is a property and may change while the component is active, e.g. when it is edited during play-the-game
+  if (m_uiSoundGroupRows != m_SoundGroups.GetCount())
+  {
+    m_uiSoundGroupRows = m_SoundGroups.GetCount();
+    m_bWidgetsInitialized = false;
+  }
 
   ezRmlUiCanvas2DComponent* pMenuCanvas = GetCanvas(m_hMenuCanvas);
 
@@ -994,12 +879,12 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
 
   if (auto pSelect = ezRmlUiUtils::GetSelectElement(pDocument, "select-texture-quality"))
   {
-    pSelect->SetSelection(ezMath::Clamp<ezInt32>(cvar_OptionsTextureQuality, 0, EZ_ARRAY_SIZE(s_TextureQualityPresets) - 1));
+    pSelect->SetSelection(ezMath::Clamp<ezInt32>(cvar_OptionsTextureQuality, 0, ezAppSettings::NumTextureQualityLevels - 1));
   }
 
   if (auto pSelect = ezRmlUiUtils::GetSelectElement(pDocument, "select-shadow-quality"))
   {
-    pSelect->SetSelection(ezMath::Clamp<ezInt32>(cvar_OptionsShadowQuality, 0, EZ_ARRAY_SIZE(s_ShadowQualityPresets) - 1));
+    pSelect->SetSelection(ezMath::Clamp<ezInt32>(cvar_OptionsShadowQuality, 0, ezAppSettings::NumShadowQualityLevels - 1));
   }
 
   ezStringBuilder sValue;
@@ -1011,11 +896,11 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
     {
       ezRmlUiUtils::SetDisabled(pInput, !bHasSound);
 
-      sValue.SetFormat("{}", (ezInt32)((float)cvar_OptionsMasterVolume * 100.0f));
+      sValue.SetFormat("{}", ToPercent(cvar_OptionsMasterVolume));
       pInput->SetValue(sValue.GetData());
     }
 
-    for (ezUInt32 i = 0; i < m_GroupVolumes.GetCount(); ++i)
+    for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
     {
       sValue.SetFormat("sound-group-{}", i);
 
@@ -1026,7 +911,7 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
 
       ezRmlUiUtils::SetDisabled(pInput, !bHasSound || m_SoundGroups[i].m_sSoundGroup.IsEmpty());
 
-      sValue.SetFormat("{}", (ezInt32)(m_GroupVolumes[i] * 100.0f));
+      sValue.SetFormat("{}", ToPercent(ezAppSettings::GetSoundGroupVolume(m_SoundGroups[i].m_sSoundGroup)));
       pInput->SetValue(sValue.GetData());
     }
 
@@ -1038,17 +923,18 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
 
   if (auto pInput = ezRmlUiUtils::GetInputElement(pDocument, "ui-scale"))
   {
-    sValue.SetFormat("{}", (ezInt32)((float)cvar_OptionsUiScale * 100.0f));
+    sValue.SetFormat("{}", ToPercent(cvar_OptionsUiScale));
     pInput->SetValue(sValue.GetData());
   }
 
   {
     // a mode that isn't offered shows up as the closest match
+    const auto windowModes = ezAppSettings::GetWindowModes();
     ezInt32 iSelected = ezWindowMode::IsFullscreen(m_PendingWindowDesc.m_WindowMode) ? 1 : 0;
 
-    for (ezInt32 i = 0; i < EZ_ARRAY_SIZE(s_WindowModes); ++i)
+    for (ezInt32 i = 0; i < (ezInt32)windowModes.GetCount(); ++i)
     {
-      if (s_WindowModes[i] == m_PendingWindowDesc.m_WindowMode)
+      if (windowModes[i] == m_PendingWindowDesc.m_WindowMode)
       {
         iSelected = i;
         break;
@@ -1056,7 +942,7 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
     }
 
     // this ends up in the 'window-mode-change' handler, which sets the same mode again
-    for (ezInt32 i = 0; i < EZ_ARRAY_SIZE(s_WindowModes); ++i)
+    for (ezInt32 i = 0; i < (ezInt32)windowModes.GetCount(); ++i)
     {
       sValue.SetFormat("window-mode-{}", i);
       ezRmlUiUtils::SetChecked(ezRmlUiUtils::GetInputElement(pDocument, sValue.GetData()), i == iSelected);
@@ -1071,64 +957,6 @@ void ezRmlUiMainMenuComponent::InitializeWidgetsFromSettings(Rml::ElementDocumen
   UpdateResolutionEnabledState(pDocument);
 }
 
-void ezRmlUiMainMenuComponent::LoadSoundGroupVolumes()
-{
-  m_GroupVolumes.SetCount(m_SoundGroups.GetCount(), 1.0f);
-
-  ezHybridArray<ezStringView, 8> pairs;
-  ezStringView(cvar_OptionsSoundGroupVolumes.GetValue().GetData()).Split(false, pairs, ";");
-
-  for (ezStringView sPair : pairs)
-  {
-    const char* szSeparator = sPair.FindSubString("=");
-
-    if (szSeparator == nullptr)
-      continue;
-
-    const ezStringView sGroup(sPair.GetStartPointer(), szSeparator);
-    const ezStringView sVolume(szSeparator + 1, sPair.GetEndPointer());
-
-    for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
-    {
-      if (m_SoundGroups[i].m_sSoundGroup == sGroup)
-      {
-        double fVolume = 1.0;
-        if (ezConversionUtils::StringToFloat(sVolume, fVolume).Succeeded())
-        {
-          m_GroupVolumes[i] = ezMath::Clamp((float)fVolume, 0.0f, 1.0f);
-        }
-        break;
-      }
-    }
-  }
-}
-
-void ezRmlUiMainMenuComponent::SyncSoundGroupVolumes()
-{
-  if (m_GroupVolumes.GetCount() == m_SoundGroups.GetCount())
-    return;
-
-  LoadSoundGroupVolumes();
-
-  // the rows have to be rebuilt as well
-  m_bWidgetsInitialized = false;
-}
-
-void ezRmlUiMainMenuComponent::SaveSoundGroupVolumes() const
-{
-  ezStringBuilder sVolumes;
-
-  for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
-  {
-    if (m_SoundGroups[i].m_sSoundGroup.IsEmpty())
-      continue;
-
-    sVolumes.AppendFormat("{}{}={}", sVolumes.IsEmpty() ? "" : ";", m_SoundGroups[i].m_sSoundGroup, m_GroupVolumes[i]);
-  }
-
-  cvar_OptionsSoundGroupVolumes = sVolumes.GetData();
-}
-
 void ezRmlUiMainMenuComponent::RebuildSoundGroupRows(Rml::ElementDocument* pDocument)
 {
   auto pRows = pDocument->GetElementById("sound-group-rows");
@@ -1141,7 +969,7 @@ void ezRmlUiMainMenuComponent::RebuildSoundGroupRows(Rml::ElementDocument* pDocu
   for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
   {
     sRow.SetFormat("<tr><td>{}</td><td><input type=\"range\" min=\"0\" max=\"100\" value=\"{}\" id=\"sound-group-{}\" onchange=\"sound-group-volume-change\"/></td><td class=\"value\" id=\"sound-group-{}-value\"></td></tr>",
-      m_SoundGroups[i].m_sLabel, (ezInt32)(m_GroupVolumes[i] * 100.0f), i, i);
+      m_SoundGroups[i].m_sLabel, ToPercent(ezAppSettings::GetSoundGroupVolume(m_SoundGroups[i].m_sSoundGroup)), i, i);
 
     sRml.Append(sRow.GetView());
   }
@@ -1162,16 +990,16 @@ void ezRmlUiMainMenuComponent::UpdateValueLabels(Rml::ElementDocument* pDocument
     }
   };
 
-  sValue.SetFormat("{}%%", (ezInt32)((float)cvar_OptionsMasterVolume * 100.0f));
+  sValue.SetFormat("{}%%", ToPercent(cvar_OptionsMasterVolume));
   SetLabel("master-volume-value", sValue.GetData());
 
-  sValue.SetFormat("{}%%", (ezInt32)((float)cvar_OptionsUiScale * 100.0f));
+  sValue.SetFormat("{}%%", ToPercent(cvar_OptionsUiScale));
   SetLabel("ui-scale-value", sValue.GetData());
 
-  for (ezUInt32 i = 0; i < m_GroupVolumes.GetCount(); ++i)
+  for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
   {
     sId.SetFormat("sound-group-{}-value", i);
-    sValue.SetFormat("{}%%", (ezInt32)(m_GroupVolumes[i] * 100.0f));
+    sValue.SetFormat("{}%%", ToPercent(ezAppSettings::GetSoundGroupVolume(m_SoundGroups[i].m_sSoundGroup)));
 
     SetLabel(sId.GetData(), sValue.GetData());
   }
@@ -1338,13 +1166,13 @@ void ezRmlUiMainMenuComponent::RestoreDefaultSettings(Rml::ElementDocument* pDoc
   }
 
   ezStringBuilder sId;
-  for (ezUInt32 i = 0; i < m_GroupVolumes.GetCount(); ++i)
+  for (ezUInt32 i = 0; i < m_SoundGroups.GetCount(); ++i)
   {
     sId.SetFormat("sound-group-{}", i);
 
     if (IsShown(sId))
     {
-      m_GroupVolumes[i] = 1.0f;
+      ezAppSettings::SetSoundGroupVolume(m_SoundGroups[i].m_sSoundGroup, 1.0f);
     }
   }
 
@@ -1353,7 +1181,6 @@ void ezRmlUiMainMenuComponent::RestoreDefaultSettings(Rml::ElementDocument* pDoc
     m_InputRebinding.RestoreDefaults();
   }
 
-  SaveSoundGroupVolumes();
   RequestApplySettings();
 
   InitializeWidgetsFromSettings(pDocument);
@@ -1441,56 +1268,18 @@ void ezRmlUiMainMenuComponent::RebuildMonitorList(Rml::ElementDocument* pDocumen
 
 void ezRmlUiMainMenuComponent::RebuildResolutionList(Rml::ElementDocument* pDocument)
 {
-  m_Resolutions.Clear();
-
-  ezInt32 iScreen = m_PendingWindowDesc.m_iMonitor;
-
-  if (iScreen < 0)
-  {
-    for (ezUInt32 i = 0; i < m_Screens.GetCount(); ++i)
-    {
-      if (m_Screens[i].m_bIsPrimary)
-      {
-        iScreen = i;
-        break;
-      }
-    }
-  }
+  const ezInt32 iScreen = ezAppSettings::FindScreen(m_Screens, m_PendingWindowDesc.m_iMonitor);
+  ezAppSettings::GetResolutions(m_Screens, iScreen, m_Resolutions);
 
   // A fullscreen window shows the monitor's resolution. m_PendingWindowDesc keeps the windowed resolution,
   // so that switching back to windowed returns to the user's size.
   ezSizeU32 shownResolution = m_PendingWindowDesc.m_Resolution;
 
-  if (ezWindowMode::IsFullscreen(m_PendingWindowDesc.m_WindowMode) && iScreen >= 0 && iScreen < (ezInt32)m_Screens.GetCount())
+  if (ezWindowMode::IsFullscreen(m_PendingWindowDesc.m_WindowMode) && iScreen >= 0)
   {
     shownResolution.width = m_Screens[iScreen].m_iResolutionX;
     shownResolution.height = m_Screens[iScreen].m_iResolutionY;
   }
-
-  if (iScreen >= 0 && iScreen < (ezInt32)m_Screens.GetCount())
-  {
-    // each resolution is listed once per bit depth and refresh rate
-    for (const auto& res : m_Screens[iScreen].m_SupportedResolutions)
-    {
-      const ezSizeU32 size(res.m_uiResolutionX, res.m_uiResolutionY);
-
-      if (!m_Resolutions.Contains(size))
-      {
-        m_Resolutions.PushBack(size);
-      }
-    }
-  }
-
-  if (m_Resolutions.IsEmpty())
-  {
-    for (const auto& size : s_FallbackResolutions)
-    {
-      m_Resolutions.PushBack(size);
-    }
-  }
-
-  m_Resolutions.Sort([](const ezSizeU32& lhs, const ezSizeU32& rhs)
-    { return (lhs.width * lhs.height) > (rhs.width * rhs.height); });
 
   auto pSelect = ezRmlUiUtils::GetSelectElement(pDocument, "select-resolution");
 
@@ -1536,15 +1325,7 @@ void ezRmlUiMainMenuComponent::UpdateResolutionEnabledState(Rml::ElementDocument
 
 void ezRmlUiMainMenuComponent::RebuildMsaaList(Rml::ElementDocument* pDocument)
 {
-  m_MsaaModes.Clear();
-
-  for (ezUInt32 i = 0; i < EZ_ARRAY_SIZE(s_MsaaModes); ++i)
-  {
-    if (IsMsaaModeSupported(s_MsaaModes[i]))
-    {
-      m_MsaaModes.PushBack(i);
-    }
-  }
+  ezAppSettings::GetSupportedMsaaModes(m_MsaaModes);
 
   auto pSelect = ezRmlUiUtils::GetSelectElement(pDocument, "select-msaa");
 
@@ -1560,7 +1341,7 @@ void ezRmlUiMainMenuComponent::RebuildMsaaList(Rml::ElementDocument* pDocument)
 
   for (ezUInt32 i = 0; i < m_MsaaModes.GetCount(); ++i)
   {
-    const ezGALMSAASampleCount::Enum mode = s_MsaaModes[m_MsaaModes[i]];
+    const ezGALMSAASampleCount::Enum mode = ezAppSettings::GetMsaaSampleCount(m_MsaaModes[i]);
 
     if (mode == ezGALMSAASampleCount::None)
     {
@@ -1626,29 +1407,7 @@ bool ezRmlUiMainMenuComponent::UpdateRenderScaleWidgets(Rml::ElementDocument* pD
 
 void ezRmlUiMainMenuComponent::ApplyDisplaySettings()
 {
-  auto pWindow = GetMainWindow();
-
-  if (pWindow == nullptr)
-  {
-    m_sDisplayStatus = "No window to configure.";
-    return;
-  }
-
-  // ezGameState prefers this file over the project's
-  if (m_PendingWindowDesc.SaveToDDL(ezGameState::s_sUserWindowConfigFile).Failed())
-  {
-    m_sDisplayStatus = "Failed to save the window configuration.";
-    return;
-  }
-
-  if (pWindow->Reconfigure(m_PendingWindowDesc).Succeeded())
-  {
-    m_sDisplayStatus = "Applied.";
-  }
-  else
-  {
-    m_sDisplayStatus = "Saved. Takes effect after a restart.";
-  }
+  m_sDisplayStatus = ezAppSettings::GetWindowResultText(ezAppSettings::ApplyWindowSettings(m_PendingWindowDesc));
 }
 
 EZ_STATICLINK_FILE(GameComponentsPlugin, GameComponentsPlugin_UI_Implementation_RmlUiMainMenuComponent);
