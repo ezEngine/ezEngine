@@ -184,7 +184,7 @@ void ezExtractedRenderData::SortAndBatchCategory(DataPerCategory& dataPerCategor
         return a.m_uiSortingKey < b.m_uiSortingKey;
       }
 
-      return a.m_uiOwner < b.m_uiOwner;
+      return a.m_pRenderData->m_hOwner < b.m_pRenderData->m_hOwner;
     }
   };
 

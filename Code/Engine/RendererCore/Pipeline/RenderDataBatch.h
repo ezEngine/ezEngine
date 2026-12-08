@@ -16,7 +16,6 @@ private:
 
     const ezRenderData* m_pRenderData;
     ezUInt64 m_uiSortingKey;
-    ezUInt64 m_uiOwner; ///< ezGameObjectId of the owner, the tie-breaker for equal sorting keys. A copy, so sorting doesn't have to read the render data.
   };
 
 public:
