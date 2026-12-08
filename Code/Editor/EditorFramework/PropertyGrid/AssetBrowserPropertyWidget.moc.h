@@ -19,6 +19,11 @@ public:
 
   bool IsValidAssetType(const char* szAssetReference) const;
 
+  /// The document type name of the referenced asset, if the property has an empty type filter and thus accepts any asset type.
+  ///
+  /// Empty for properties with a type filter, or if no valid asset is referenced.
+  const QString& GetAssetTypeLabel() const { return m_sAssetTypeLabel; }
+
 private Q_SLOTS:
   void on_BrowseFile_clicked();
 
@@ -58,4 +63,5 @@ protected:
   QLabel* m_pWarningIcon;
   ezUInt32 m_uiThumbnailID;
   ezUuid m_AssetGuid;
+  QString m_sAssetTypeLabel;
 };

@@ -164,20 +164,24 @@ void ezQtAssetPropertyWidget::InternalSetValue(const ezVariant& value)
 
   if (!value.IsValid())
   {
+    m_sAssetTypeLabel.clear();
     m_pWidget->setPlaceholderText(QStringLiteral("<Multiple Values>"));
     m_pWarningIcon->setVisible(false);
   }
   else
   {
     ezStringBuilder sText = value.ConvertTo<ezString>();
-    m_AssetGuid = ezUuid();
     ezStringBuilder sThumbnailPath;
+    ezUuid assetGuid;
+    QString sAssetTypeLabel;
 
     if (ezConversionUtils::IsStringUuid(sText))
     {
       if (!IsValidAssetType(sText))
       {
         m_uiThumbnailID = 0;
+        m_AssetGuid = ezUuid();
+        m_sAssetTypeLabel.clear();
 
         m_pWidget->setText(ezMakeQString(sText));
 
@@ -213,20 +217,26 @@ void ezQtAssetPropertyWidget::InternalSetValue(const ezVariant& value)
         }
       }
 
-      m_AssetGuid = newAssetGuid;
-      auto pAsset = ezAssetCurator::GetSingleton()->GetSubAsset(m_AssetGuid);
+      auto pAsset = ezAssetCurator::GetSingleton()->GetSubAsset(newAssetGuid);
 
       if (pAsset)
       {
+        assetGuid = newAssetGuid;
         pAsset->GetSubAssetIdentifier(sText);
+
+        // with an empty type filter any asset type can be referenced, so the name alone doesn't tell which one it is
+        if (ezStringUtils::IsEqual(pAssetAttribute->GetTypeFilter(), ";;"))
+        {
+          sAssetTypeLabel = ezMakeQString(pAsset->m_Data.m_sSubAssetsDocumentTypeName.GetView());
+        }
 
         sThumbnailPath = pAsset->m_pAssetInfo->GetManager()->GenerateResourceThumbnailPath(pAsset->m_pAssetInfo->m_Path, pAsset->m_Data.m_sName);
       }
-      else
-      {
-        m_AssetGuid = ezUuid();
-      }
     }
+
+    // only set after the circular dependency check above, which keeps the previous asset on failure
+    m_AssetGuid = assetGuid;
+    m_sAssetTypeLabel = sAssetTypeLabel;
 
     UpdateThumbnail(m_AssetGuid, sThumbnailPath);
 
@@ -239,7 +249,16 @@ void ezQtAssetPropertyWidget::InternalSetValue(const ezVariant& value)
       m_pWidget->setPalette(m_Pal);
 
       if (m_AssetGuid.IsValid())
-        m_pWidget->setToolTip(QStringLiteral("Valid asset selected.\n\nCTRL+LMB or MMB to open the asset document.\nSHIFT+LMB to select a different asset."));
+      {
+        QString sToolTip = QStringLiteral("Valid asset selected.\n\nCTRL+LMB or MMB to open the asset document.\nSHIFT+LMB to select a different asset.");
+
+        if (!m_sAssetTypeLabel.isEmpty())
+        {
+          sToolTip += QStringLiteral("\n\nType: ") + m_sAssetTypeLabel + QStringLiteral("\nPath: ") + QString::fromUtf8(sText.GetData());
+        }
+
+        m_pWidget->setToolTip(sToolTip);
+      }
       else
         m_pWidget->setToolTip(QStringLiteral("The selected file is not a valid asset."));
     }

@@ -168,7 +168,26 @@ void ezQtAssetLineEdit::paintEvent(QPaintEvent* e)
     r.adjust(2, 0, 2, 0);
     QTextOption opt(Qt::AlignLeft | Qt::AlignVCenter);
     opt.setWrapMode(QTextOption::NoWrap);
-    p.drawText(r, ezMakeQString(sFinalText), opt);
+
+    QString sDisplayText = ezMakeQString(sFinalText);
+
+    // Render asset type on the right, the name is shortened if there is not enough space for both
+    const QString& sTypeLabel = m_pOwner->GetAssetTypeLabel();
+    if (!sTypeLabel.isEmpty())
+    {
+      QRect typeRect = r;
+      typeRect.setRight(r.right() - 6);
+
+      const QPen namePen = p.pen();
+      p.setPen(palette().color(QPalette::Disabled, QPalette::Text));
+      p.drawText(typeRect, Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine, sTypeLabel);
+      p.setPen(namePen);
+
+      r.setRight(typeRect.right() - fontMetrics().horizontalAdvance(sTypeLabel) - 8);
+      sDisplayText = fontMetrics().elidedText(sDisplayText, Qt::ElideRight, ezMath::Max(0, r.width()));
+    }
+
+    p.drawText(r, sDisplayText, opt);
   }
 }
 
