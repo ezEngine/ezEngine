@@ -131,6 +131,34 @@ namespace
   static ezProfilingSystem::ScopeTimeoutDelegate s_ScopeTimeoutCallback;
 
   static ezDynamicArray<ezUniquePtr<GPUScopesBuffer>> s_GPUScopes;
+
+  template <typename TScope>
+  void GatherScopeDurations(ezArrayPtr<const TScope> scopes, ezStringView sName, ezDynamicArray<double>& inout_durations)
+  {
+    // Names were truncated to NAME_SIZE - 1 bytes when recording the scope, so only compare that many bytes of the given name.
+    // Not using IsEqualN, since that counts characters, not bytes.
+    const char* szNameStart = sName.GetStartPointer();
+    const char* szNameEnd = szNameStart + ezMath::Min(sName.GetElementCount(), TScope::NAME_SIZE - 1);
+
+    for (const TScope& scope : scopes)
+    {
+      if (scope.m_EndTime >= scope.m_BeginTime && ezStringUtils::IsEqual(scope.m_szName, szNameStart, ezUnicodeUtils::GetMaxStringEnd<char>(), szNameEnd))
+      {
+        inout_durations.PushBack((scope.m_EndTime - scope.m_BeginTime).GetSeconds());
+      }
+    }
+  }
+
+  /// Linear interpolation between the closest ranks. Expects a sorted, non-empty array.
+  double ComputePercentile(ezArrayPtr<const double> sortedValues, double fPercentile)
+  {
+    const double fRank = fPercentile * static_cast<double>(sortedValues.GetCount() - 1);
+    const ezUInt32 uiLower = static_cast<ezUInt32>(fRank); // rank is never negative, so truncation == floor
+    const ezUInt32 uiUpper = ezMath::Min(uiLower + 1, sortedValues.GetCount() - 1);
+    const double fFraction = fRank - static_cast<double>(uiLower);
+
+    return ezMath::Lerp(sortedValues[uiLower], sortedValues[uiUpper], fFraction);
+  }
 } // namespace
 
 void ezProfilingSystem::ProfilingData::Clear()
@@ -539,6 +567,64 @@ ezResult ezProfilingSystem::ProfilingData::Write(ezStreamWriter& ref_outputStrea
 
   return writer.HadWriteError() ? EZ_FAILURE : EZ_SUCCESS;
 }
+
+ezProfilingSystem::ScopeStatistics ezProfilingSystem::ProfilingData::ComputeScopeStatistics(ezStringView sScopeName, ScopeType scopeType) const
+{
+  ezDynamicArray<double> durations;
+
+  if (scopeType == ScopeType::CPU)
+  {
+    for (const CPUScopesBufferFlat& eventBuffer : m_AllEventBuffers)
+    {
+      GatherScopeDurations<CPUScope>(eventBuffer.m_Data, sScopeName, durations);
+    }
+  }
+  else
+  {
+    for (const ezDynamicArray<GPUScope>& gpuScopes : m_GPUScopes)
+    {
+      GatherScopeDurations<GPUScope>(gpuScopes, sScopeName, durations);
+    }
+  }
+
+  ScopeStatistics stats;
+
+  if (durations.IsEmpty())
+    return stats;
+
+  durations.Sort();
+
+  double fTotal = 0.0;
+  for (double fDuration : durations)
+  {
+    fTotal += fDuration;
+  }
+
+  const double fAverage = fTotal / static_cast<double>(durations.GetCount());
+
+  double fVariance = 0.0;
+  for (double fDuration : durations)
+  {
+    const double fDiff = fDuration - fAverage;
+    fVariance += fDiff * fDiff;
+  }
+  fVariance /= static_cast<double>(durations.GetCount());
+
+  stats.m_uiCount = durations.GetCount();
+  stats.m_Total = ezTime::MakeFromSeconds(fTotal);
+  stats.m_Min = ezTime::MakeFromSeconds(durations[0]);
+  stats.m_Max = ezTime::MakeFromSeconds(durations.PeekBack());
+  stats.m_Average = ezTime::MakeFromSeconds(fAverage);
+  stats.m_StdDeviation = ezTime::MakeFromSeconds(ezMath::Sqrt(fVariance));
+  stats.m_P50 = ezTime::MakeFromSeconds(ComputePercentile(durations, 0.5));
+  stats.m_P90 = ezTime::MakeFromSeconds(ComputePercentile(durations, 0.9));
+  stats.m_P95 = ezTime::MakeFromSeconds(ComputePercentile(durations, 0.95));
+  stats.m_P99 = ezTime::MakeFromSeconds(ComputePercentile(durations, 0.99));
+
+  return stats;
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////
 
 // static
 void ezProfilingSystem::Clear()

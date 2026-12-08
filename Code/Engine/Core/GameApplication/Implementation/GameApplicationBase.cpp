@@ -63,7 +63,7 @@ void ezGameApplicationBase::TakeProfilingCapture()
       sPath.Append(".json");
 
       ezFileWriter fileWriter;
-      if (fileWriter.Open(sPath) == EZ_SUCCESS)
+      if (fileWriter.Open(sPath).Succeeded())
       {
         m_profilingData.Write(fileWriter).IgnoreResult();
         ezLog::Info("Profiling capture saved to '{0}'.", fileWriter.GetFilePathAbsolute().GetData());
@@ -71,6 +71,25 @@ void ezGameApplicationBase::TakeProfilingCapture()
       else
       {
         ezLog::Error("Could not write profiling capture to '{0}'.", sPath);
+      }
+
+      auto sortAndBatchStats = m_profilingData.ComputeScopeStatistics("ezExtractedRenderData::SortAndBatch", ezProfilingSystem::ScopeType::CPU);
+
+      sPath.ChangeFileExtension(".csv");
+
+      ezFileWriter fileWriter2;
+      if (fileWriter2.Open(sPath).Succeeded())
+      {
+        ezStringBuilder sContent;
+        sContent = "Count,Average,P50,P90,Max\n";
+        sContent.AppendFormat("{},{},{},{},{}\n", sortAndBatchStats.m_uiCount, sortAndBatchStats.m_Average.GetMilliseconds(), sortAndBatchStats.m_P50.GetMilliseconds(), sortAndBatchStats.m_P90.GetMilliseconds(), sortAndBatchStats.m_Max.GetMilliseconds());
+
+        fileWriter2.WriteBytes(sContent.GetData(), sContent.GetElementCount()).IgnoreResult();
+        ezLog::Info("Profiling stats saved to '{0}'.", fileWriter2.GetFilePathAbsolute().GetData());
+      }
+      else
+      {
+        ezLog::Error("Could not write profiling stats to '{0}'.", sPath);
       }
     }
   };

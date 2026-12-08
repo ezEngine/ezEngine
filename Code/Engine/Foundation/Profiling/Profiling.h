@@ -95,6 +95,31 @@ public:
     char m_szName[NAME_SIZE];
   };
 
+  /// Selects whether CPU or GPU profiling scopes are queried, see ProfilingData::ComputeScopeStatistics().
+  enum class ScopeType : ezUInt8
+  {
+    CPU,
+    GPU,
+  };
+
+  /// Statistical values about the durations of all occurrences of one profiling scope, see ProfilingData::ComputeScopeStatistics().
+  ///
+  /// Percentiles are computed with linear interpolation between the closest ranks.
+  /// If no occurrence of the scope was found, m_uiCount is zero and all other values are zero as well.
+  struct ScopeStatistics
+  {
+    ezUInt32 m_uiCount = 0;  ///< Number of occurrences of the scope.
+    ezTime m_Total;          ///< Sum of all durations.
+    ezTime m_Min;            ///< Shortest duration.
+    ezTime m_Max;            ///< Longest duration.
+    ezTime m_Average;        ///< Arithmetic mean of all durations.
+    ezTime m_StdDeviation;   ///< Population standard deviation of all durations.
+    ezTime m_P50;            ///< 50th percentile (median).
+    ezTime m_P90;            ///< 90th percentile.
+    ezTime m_P95;            ///< 95th percentile.
+    ezTime m_P99;            ///< 99th percentile.
+  };
+
   struct EZ_FOUNDATION_DLL ProfilingData
   {
     ezUInt32 m_uiFramesThreadID = 0;
@@ -117,6 +142,14 @@ public:
 
     /// Concatenates all given ProfilingData instances into one merge struct
     static void Merge(ProfilingData& out_merged, ezArrayPtr<const ProfilingData*> inputs);
+
+    /// Computes statistical values (min, max, average, percentiles, ...) of the durations of all scopes with the given name.
+    ///
+    /// For ScopeType::CPU the scopes of all threads are taken into account, for ScopeType::GPU the scopes of all GPUs.
+    /// The name has to match exactly (case sensitive). Names that are longer than what the scopes can store
+    /// (CPUScope::NAME_SIZE / GPUScope::NAME_SIZE) are truncated the same way as when the scopes were recorded.
+    /// If the scope was not found, the returned ScopeStatistics::m_uiCount is zero.
+    ScopeStatistics ComputeScopeStatistics(ezStringView sScopeName, ScopeType scopeType) const;
   };
 
 public:
