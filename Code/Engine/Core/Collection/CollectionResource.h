@@ -77,7 +77,8 @@ public:
   /// if `out_progress` is defined:
   ///     * Assigns a value between 0.0 and 1.0 representing how many of the collection's resources are in a loaded state at the moment.
   ///     * Always assigns 1.0 if all resources are in a loaded state.
-  ///     * Always assigns 1.0 if the collection contains no resources, or PreloadResources() was not triggered previously.
+  ///     * Always assigns 1.0 if the collection contains no resources.
+  ///     * Assigns 0.0 if PreloadResources() was not triggered previously. The function still returns true in that case, since nothing is queued that could be waited for.
   /// Note: the progress can reach at maximum the fraction of resources that have been queued for preloading via PreloadResources.
   /// The progress will only reach 1.0 if all resources of this collection have been queued via PreloadResources and finished loading.
   bool IsLoadingFinished(float* out_pProgress = nullptr) const;

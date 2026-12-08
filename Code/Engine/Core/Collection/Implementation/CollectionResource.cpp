@@ -74,8 +74,6 @@ bool ezCollectionResource::IsLoadingFinished(float* out_pProgress) const
   ezUInt64 loadedWeight = 0;
   ezUInt64 totalWeight = 0;
 
-  ezUInt32 uiPoked = 0;
-
   for (ezUInt32 i = 0; i < m_PreloadedResources.GetCount(); i++)
   {
     const ezTypelessResourceHandle& hResource = m_PreloadedResources[i];
@@ -86,25 +84,18 @@ bool ezCollectionResource::IsLoadingFinished(float* out_pProgress) const
     ezUInt64 thisWeight = ezMath::Max(entry.m_uiFileSize, 1ull); // if file sizes are not specified, we weight by 1
     ezResourceState state = ezResourceManager::GetLoadingState(hResource);
 
+    totalWeight += thisWeight;
+
     if (state == ezResourceState::Loaded || state == ezResourceState::LoadedResourceMissing)
     {
       loadedWeight += thisWeight;
     }
-    else if (state != ezResourceState::Invalid)
-    {
-      totalWeight += thisWeight;
-    }
     else
     {
-      if (uiPoked < 3)
-      {
-        // there's a bug or race condition somewhere when unloading resources, which means resources that should be queued
-        // for preloading don't get preloaded and then the entire preloading system gets stuck
-        // to prevent this, we'll make sure that the next few unloaded resources do get requeued for preload
-
-        ++uiPoked;
-        ezResourceManager::PreloadResource(hResource);
-      }
+      // Usually the resource is still in the loading queue, in which case this returns right away.
+      // If it was unloaded after it had been queued (for example through a reload), nothing else would load it again
+      // and this function would never report completion, so it gets queued again here.
+      ezResourceManager::PreloadResource(hResource);
     }
   }
 
