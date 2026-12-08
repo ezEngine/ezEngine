@@ -106,7 +106,7 @@ public:
   operator T() const;                // [tested]
 
 private:
-  std::atomic<UnderlyingType> m_iValue;
+  std::atomic<UnderlyingType> m_iValue; // NOLINT(ez*): ez-name-check gives conflicting results for the template and its instantiations.
 };
 
 /// An atomic boolean variable. This is just a wrapper around an atomic int32 for convenience.
