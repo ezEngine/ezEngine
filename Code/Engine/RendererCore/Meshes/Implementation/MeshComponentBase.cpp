@@ -194,7 +194,7 @@ void ezMeshComponentBase::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) co
     const ezUInt32 uiMaterialIndex = parts[uiPartIndex].m_uiMaterialIndex;
 
     // If we have a material override, use that otherwise use the default mesh material.
-    // A reference avoids copying the handle, which would change the material's reference count (an atomic operation on memory shared by all extraction threads).
+    // a reference avoids changing the reference count
     const bool bOverride = uiMaterialIndex < m_Materials.GetCount() && m_Materials[uiMaterialIndex].IsValid();
     const ezMaterialResourceHandle& hMaterial = bOverride ? m_Materials[uiMaterialIndex] : pMesh->GetMaterials()[uiMaterialIndex];
 
