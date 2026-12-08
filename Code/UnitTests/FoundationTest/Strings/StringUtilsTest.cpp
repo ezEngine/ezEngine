@@ -362,6 +362,43 @@ EZ_CREATE_SIMPLE_TEST(Strings, StringUtils)
     EZ_TEST_BOOL(ezStringUtils::Compare(sz, sz, sz + 7, sz + 7) == 0);
     EZ_TEST_BOOL(ezStringUtils::Compare(sz, sz, sz + 7, sz + 6) > 0);
     EZ_TEST_BOOL(ezStringUtils::Compare(sz, sz, sz + 7, sz + 8) < 0);
+
+    // both end pointers given
+    const char* szAbd = "abd";
+    EZ_TEST_BOOL(ezStringUtils::Compare(sz, szAbd, sz + 3, szAbd + 3) < 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szAbd, sz, szAbd + 3, sz + 3) > 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(sz, szAbd, sz + 2, szAbd + 3) < 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szAbd, sz, szAbd + 3, sz + 2) > 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(sz, szAbd, sz + 0, szAbd + 0) == 0);
+
+    // characters above 127 compare as unsigned
+    const char* szUmlaut = "\xC3\xA4";
+    EZ_TEST_BOOL(ezStringUtils::Compare(szUmlaut, sz, szUmlaut + 2, sz + 3) > 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(sz, szUmlaut, sz + 3, szUmlaut + 2) < 0);
+
+    // the comparison stops at '\0', even if the end pointers are further away
+    const char szNull1[] = "ab\0x";
+    const char szNull2[] = "ab\0y";
+    EZ_TEST_BOOL(ezStringUtils::Compare(szNull1, szNull2, szNull1 + 4, szNull2 + 4) == 0);
+
+    const char szPadded[] = "abc\0\0";
+    EZ_TEST_BOOL(ezStringUtils::Compare(sz, szPadded, sz + 3, szPadded + 5) == 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szPadded, sz, szPadded + 5, sz + 3) == 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szPadded, sz, szPadded + 5, sz + 4) < 0);
+
+    // differences and '\0' after a longer common prefix
+    const char* szLong1 = "0123456789abcdefghijXYZ";
+    const char* szLong2 = "0123456789abcdefghijXYA";
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLong1, szLong2, szLong1 + 23, szLong2 + 23) > 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLong2, szLong1, szLong2 + 23, szLong1 + 23) < 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLong1, szLong2, szLong1 + 22, szLong2 + 22) == 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLong1, szLong2, szLong1 + 22, szLong2 + 21) > 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLong1, szLong2, szLong1 + 21, szLong2 + 22) < 0);
+
+    const char szLongNull1[] = "0123456789abcdefghij\0x";
+    const char szLongNull2[] = "0123456789abcdefghij\0y";
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLongNull1, szLongNull2, szLongNull1 + 22, szLongNull2 + 22) == 0);
+    EZ_TEST_BOOL(ezStringUtils::Compare(szLongNull1, szLong1, szLongNull1 + 22, szLong1 + 23) < 0);
   }
 
   EZ_TEST_BLOCK(ezTestBlock::Enabled, "CompareN")
