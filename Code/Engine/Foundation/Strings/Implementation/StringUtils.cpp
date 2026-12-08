@@ -220,6 +220,50 @@ ezInt32 ezStringUtils::Compare(const char* pString1, const char* pString2, const
 {
   EZ_STRINGCOMPARE_HANDLE_NULL_PTRS(pString1, pString2, 0, -1, 1, pString1End, pString2End);
 
+  if (pString1End != ezUnicodeUtils::GetMaxStringEnd<char>() && pString2End != ezUnicodeUtils::GetMaxStringEnd<char>() && pString1End >= pString1 && pString2End >= pString2)
+  {
+    const size_t uiLength1 = pString1End - pString1;
+    const size_t uiLength2 = pString2End - pString2;
+    const size_t uiMinLength = ezMath::Min(uiLength1, uiLength2);
+    size_t i = 0;
+
+    // most strings differ early, a byte loop is fastest for that
+    const size_t uiByteLoopEnd = ezMath::Min<size_t>(uiMinLength, 16);
+    for (; i < uiByteLoopEnd; ++i)
+    {
+      const char c1 = pString1[i];
+      const char c2 = pString2[i];
+
+      if (c1 != c2)
+        return ToSignedInt(c1) - ToSignedInt(c2);
+
+      if (c1 == '\0')
+        return 0;
+    }
+
+    // memcmp gives the same result as the loop below, if there is no '\0' before the first difference
+    if (i < uiMinLength && memchr(pString1 + i, '\0', uiMinLength - i) == nullptr)
+    {
+      const int iResult = memcmp(pString1 + i, pString2 + i, uiMinLength - i);
+      if (iResult != 0)
+        return iResult;
+
+      i = uiMinLength;
+    }
+
+    if (i == uiMinLength)
+    {
+      if (uiLength1 == uiLength2)
+        return 0;
+
+      return uiLength1 < uiLength2 ? -ToSignedInt(pString2[i]) : ToSignedInt(pString1[i]);
+    }
+
+    // there is a '\0' in the common part, the loop below handles it
+    pString1 += i;
+    pString2 += i;
+  }
+
   while ((pString1 < pString1End) && (pString2 < pString2End) && (*pString1 != '\0') && (*pString2 != '\0'))
   {
     if (*pString1 != *pString2)
@@ -245,8 +289,7 @@ ezInt32 ezStringUtils::Compare(const char* pString1, const char* pString2, const
   }
 }
 
-ezInt32 ezStringUtils::CompareN(
-  const char* pString1, const char* pString2, ezUInt32 uiCharsToCompare, const char* pString1End, const char* pString2End)
+ezInt32 ezStringUtils::CompareN(const char* pString1, const char* pString2, ezUInt32 uiCharsToCompare, const char* pString1End, const char* pString2End)
 {
   if (uiCharsToCompare == 0)
     return 0;

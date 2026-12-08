@@ -192,13 +192,11 @@ void ezMeshComponentBase::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) co
   for (ezUInt32 uiPartIndex = 0; uiPartIndex < parts.GetCount(); ++uiPartIndex)
   {
     const ezUInt32 uiMaterialIndex = parts[uiPartIndex].m_uiMaterialIndex;
-    ezMaterialResourceHandle hMaterial;
 
     // If we have a material override, use that otherwise use the default mesh material.
-    if (GetMaterial(uiMaterialIndex).IsValid())
-      hMaterial = m_Materials[uiMaterialIndex];
-    else
-      hMaterial = pMesh->GetMaterials()[uiMaterialIndex];
+    // a reference avoids changing the reference count
+    const bool bOverride = uiMaterialIndex < m_Materials.GetCount() && m_Materials[uiMaterialIndex].IsValid();
+    const ezMaterialResourceHandle& hMaterial = bOverride ? m_Materials[uiMaterialIndex] : pMesh->GetMaterials()[uiMaterialIndex];
 
     ezMeshRenderData* pRenderData = CreateRenderData(msg.m_pRenderDataManager);
     {

@@ -44,11 +44,18 @@ ezCamera::ezCamera()
   m_mStereoProjectionMatrix[0].SetIdentity();
   m_mStereoProjectionMatrix[1].SetIdentity();
 
-  SetCoordinateSystem(ezBasisAxis::PositiveX, ezBasisAxis::PositiveY, ezBasisAxis::PositiveZ);
+  // no coordinate system provider is the identity mapping (forward = +X, right = +Y, up = +Z)
 }
 
 void ezCamera::SetCoordinateSystem(ezBasisAxis::Enum forwardAxis, ezBasisAxis::Enum rightAxis, ezBasisAxis::Enum axis)
 {
+  if (forwardAxis == ezBasisAxis::PositiveX && rightAxis == ezBasisAxis::PositiveY && axis == ezBasisAxis::PositiveZ)
+  {
+    // identity mapping, no provider needed, which is faster
+    m_pCoordinateSystem = nullptr;
+    return;
+  }
+
   auto provider = EZ_DEFAULT_NEW(RemapCoordinateSystemProvider);
   provider->m_ForwardAxis = forwardAxis;
   provider->m_RightAxis = rightAxis;

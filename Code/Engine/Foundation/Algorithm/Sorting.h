@@ -21,8 +21,8 @@ public:
   /// Sorts the elements in container using an in-place quicksort implementation (not stable).
   ///
   /// Performance: O(n log n) average case, O(n²) worst case, O(log n) space complexity.
-  /// The worst case occurs with already sorted or reverse-sorted input, but this is rare in practice.
-  /// Automatically switches to InsertionSort for small subarrays (<16 elements) for better performance.
+  /// Sorted, reverse-sorted input and many equal elements are handled in O(n log n) or better; the worst case needs specially crafted input.
+  /// Uses InsertionSort for subarrays of up to 16 elements.
   /// Not stable - equal elements may change their relative order.
   template <typename Container, typename Comparer>
   static void QuickSort(Container& inout_container, const Comparer& comparer = Comparer()); // [tested]
@@ -56,7 +56,8 @@ public:
 private:
   enum
   {
-    INSERTION_THRESHOLD = 16
+    INSERTION_THRESHOLD = 16,
+    NINTHER_THRESHOLD = 128
   };
 
   // Perform comparison either with "Less(a,b)" (prefered) or with operator ()(a,b)
@@ -84,6 +85,19 @@ private:
 
   template <typename Container, typename Comparer>
   static ezUInt32 Partition(Container& inout_container, ezUInt32 uiLeft, ezUInt32 uiRight, const Comparer& comparer);
+
+  /// Sorts the elements at uiA, uiB and uiC.
+  template <typename Container, typename Comparer>
+  static void Sort3(Container& inout_container, ezUInt32 uiA, ezUInt32 uiB, ezUInt32 uiC, const Comparer& comparer);
+
+  /// Moves the pivot to uiLeft.
+  template <typename Container, typename Comparer>
+  static void SelectPivot(Container& inout_container, ezUInt32 uiLeft, ezUInt32 uiRight, const Comparer& comparer);
+
+  /// Moves all elements equal to the pivot at uiLeft to the front and returns the index of the last one. The pivot must not be greater
+  /// than any element in the range.
+  template <typename Container, typename Comparer>
+  static ezUInt32 PartitionEqual(Container& inout_container, ezUInt32 uiLeft, ezUInt32 uiRight, const Comparer& comparer);
 
 
   template <typename T, typename Comparer>
