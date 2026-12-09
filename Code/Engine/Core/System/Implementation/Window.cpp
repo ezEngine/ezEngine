@@ -72,7 +72,7 @@ ezResult ezWindowCreationDesc::AdjustWindowSizeAndPosition()
   return EZ_SUCCESS;
 }
 
-void ezWindowCreationDesc::SaveToDDL(ezOpenDdlWriter& ref_writer)
+void ezWindowCreationDesc::SaveToDDL(ezOpenDdlWriter& ref_writer) const
 {
   ref_writer.BeginObject("WindowDesc");
 
@@ -113,7 +113,7 @@ void ezWindowCreationDesc::SaveToDDL(ezOpenDdlWriter& ref_writer)
 }
 
 
-ezResult ezWindowCreationDesc::SaveToDDL(ezStringView sFile)
+ezResult ezWindowCreationDesc::SaveToDDL(ezStringView sFile) const
 {
   ezFileWriter file;
   EZ_SUCCEED_OR_RETURN(file.Open(sFile));

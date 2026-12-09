@@ -93,10 +93,10 @@ struct EZ_CORE_DLL ezWindowCreationDesc
   ezResult AdjustWindowSizeAndPosition();
 
   /// Serializes the configuration to DDL.
-  void SaveToDDL(ezOpenDdlWriter& ref_writer);
+  void SaveToDDL(ezOpenDdlWriter& ref_writer) const;
 
   /// Serializes the configuration to DDL.
-  ezResult SaveToDDL(ezStringView sFile);
+  ezResult SaveToDDL(ezStringView sFile) const;
 
   /// Deserializes the configuration from DDL.
   void LoadFromDDL(const ezOpenDdlReaderElement* pParentElement);

@@ -3,6 +3,7 @@
 #include <Core/Input/DeviceTypes/MouseKeyboard.h>
 #include <Core/Input/InputManager.h>
 #include <Foundation/Configuration/Startup.h>
+#include <Foundation/IO/OSFile.h>
 #include <Foundation/Logging/Log.h>
 #include <Foundation/Utilities/CommandLineOptions.h>
 
@@ -76,6 +77,20 @@ ezResult ezPlayerApplication::DetermineProjectPath()
     return EZ_SUCCESS;
   }
 #endif
+
+  if (sProjectPath.IsEmpty() && opt_Scene.GetOptionValue(ezCommandLineOption::LogMode::Never).IsEmpty())
+  {
+    // An exported project has the binaries in 'Bin' and the project in 'Data/project'.
+    // Thus ezPlayer can be started without any options there.
+    ezStringBuilder sExportedProject = ezOSFile::GetApplicationDirectory();
+    sExportedProject.AppendPath("../Data/project/ezProject");
+    sExportedProject.MakeCleanPath();
+
+    if (ezOSFile::ExistsFile(sExportedProject))
+    {
+      sProjectPath = sExportedProject;
+    }
+  }
 
   if (sProjectPath.IsEmpty())
   {
