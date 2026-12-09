@@ -8,11 +8,13 @@ class EZ_RENDERERCORE_DLL ezCustomMeshRenderData : public ezInstanceableRenderDa
   EZ_ADD_DYNAMIC_REFLECTION(ezCustomMeshRenderData, ezInstanceableRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezCustomMeshRenderData);
+
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezMaterialResourceHandle m_hMaterial;
-  ezDynamicMeshBufferResourceHandle m_hDynamicMeshBuffer;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
+  ezBorrowedResourceHandle<ezDynamicMeshBufferResource> m_hDynamicMeshBuffer;
 
   ezUInt32 m_uiFirstPrimitive = 0;
   ezUInt32 m_uiNumPrimitives = 0xFFFFFFFF;

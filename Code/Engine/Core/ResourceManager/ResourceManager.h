@@ -178,9 +178,21 @@ public:
     const ezTypedResourceHandle<ResourceType>& hLoadingFallback = ezTypedResourceHandle<ResourceType>(),
     ezResourceAcquireResult* out_pAcquireResult = nullptr);
 
+  /// Same as BeginAcquireResource with an ezTypedResourceHandle, for a borrowed handle.
+  template <typename ResourceType>
+  static ResourceType* BeginAcquireResource(const ezBorrowedResourceHandle<ResourceType>& hResource, ezResourceAcquireMode mode,
+    const ezTypedResourceHandle<ResourceType>& hLoadingFallback = ezTypedResourceHandle<ResourceType>(),
+    ezResourceAcquireResult* out_pAcquireResult = nullptr);
+
   /// Same as BeginAcquireResource but only for the base resource pointer.
   static ezResource* BeginAcquireResourcePointer(const ezRTTI* pType, const ezTypelessResourceHandle& hResource);
 
+private:
+  template <typename ResourceType>
+  static ResourceType* BeginAcquireResourceInternal(ResourceType* pResource, ezResourceAcquireMode mode,
+    const ezTypedResourceHandle<ResourceType>& hLoadingFallback, ezResourceAcquireResult* out_pAcquireResult);
+
+public:
   /// Needs to be called in concert with BeginAcquireResource() after accessing a resource has been finished. Prefer to use
   /// ezResourceLock instead.
   template <typename ResourceType>
@@ -209,6 +221,9 @@ public:
 
 public:
   /// Deallocates all resources whose refcount has reached 0. Returns the number of deleted resources.
+  ///
+  /// Unlike FreeUnusedResources(), this also deallocates resources that were acquired recently. Don't call it while render data of a
+  /// previous frame may still be rendered: render data uses ezBorrowedResourceHandle, which doesn't keep resources alive.
   static ezUInt32 FreeAllUnusedResources();
 
   /// Deallocates resources whose refcount has reached 0. Returns the number of deleted resources.

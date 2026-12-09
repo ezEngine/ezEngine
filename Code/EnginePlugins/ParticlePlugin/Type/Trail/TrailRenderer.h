@@ -15,10 +15,12 @@ class EZ_PARTICLEPLUGIN_DLL ezParticleTrailRenderData final : public ezRenderDat
   EZ_ADD_DYNAMIC_REFLECTION(ezParticleTrailRenderData, ezRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezParticleTrailRenderData);
+
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
-  ezMaterialResourceHandle m_hCustomMaterial;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hCustomMaterial;
   ezUInt16 m_uiMaxTrailPoints;
   float m_fSnapshotFraction;
   ezArrayPtr<ezBaseParticleShaderData> m_BaseParticleData;

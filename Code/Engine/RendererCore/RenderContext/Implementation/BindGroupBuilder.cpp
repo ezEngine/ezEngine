@@ -132,7 +132,7 @@ void ezBindGroupBuilder::BindTexture(ezTempHashedString sSlotName, ezGALTextureH
   InsertItem(sSlotName, item, m_BoundTextures);
 }
 
-void ezBindGroupBuilder::BindTexture(ezTempHashedString sSlotName, const ezTexture2DResourceHandle& hTexture, ezResourceAcquireMode acquireMode, ezGALTextureRange textureRange, ezEnum<ezGALResourceFormat> overrideViewFormat, ezEnum<ezGALTextureType> overrideViewType)
+void ezBindGroupBuilder::BindTexture(ezTempHashedString sSlotName, ezBorrowedResourceHandle<ezTexture2DResource> hTexture, ezResourceAcquireMode acquireMode, ezGALTextureRange textureRange, ezEnum<ezGALResourceFormat> overrideViewFormat, ezEnum<ezGALTextureType> overrideViewType)
 {
   if (hTexture.IsValid())
   {

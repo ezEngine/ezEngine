@@ -16,8 +16,10 @@ class EZ_TERRAINPLUGIN_DLL ezTerrainHeightfieldRenderData : public ezInstanceabl
   EZ_ADD_DYNAMIC_REFLECTION(ezTerrainHeightfieldRenderData, ezInstanceableRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezTerrainHeightfieldRenderData);
+
   /// Material asset that provides the terrain shader and texture/parameter bindings.
-  ezMaterialResourceHandle m_hMaterial;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
 
   /// Persistent GPU buffer containing baked height values (float per vertex).
   /// Bound as SRV (StructuredBuffer<float>) in the vertex shader.
@@ -73,7 +75,9 @@ class EZ_TERRAINPLUGIN_DLL ezTerrainVoxelRenderData : public ezInstanceableRende
   EZ_ADD_DYNAMIC_REFLECTION(ezTerrainVoxelRenderData, ezInstanceableRenderData);
 
 public:
-  ezMaterialResourceHandle m_hMaterial;
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezTerrainVoxelRenderData);
+
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
 
   /// GPU vertex buffer (StructuredBuffer<VoxelGpuVertex>) written by surface nets shaders.
   ezGALBufferHandle m_hGpuMeshVertices;

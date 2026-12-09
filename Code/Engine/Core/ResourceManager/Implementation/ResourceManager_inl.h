@@ -129,11 +129,25 @@ EZ_FORCE_INLINE ezResource* ezResourceManager::BeginAcquireResourcePointer(const
 }
 
 template <typename ResourceType>
-ResourceType* ezResourceManager::BeginAcquireResource(const ezTypedResourceHandle<ResourceType>& hResource, ezResourceAcquireMode mode,
+EZ_ALWAYS_INLINE ResourceType* ezResourceManager::BeginAcquireResource(const ezTypedResourceHandle<ResourceType>& hResource, ezResourceAcquireMode mode,
   const ezTypedResourceHandle<ResourceType>& hFallbackResource, ezResourceAcquireResult* out_pAcquireResult /*= nullptr*/)
 {
   EZ_ASSERT_DEV(hResource.IsValid(), "Cannot acquire a resource through an invalid handle!");
+  return BeginAcquireResourceInternal<ResourceType>((ResourceType*)hResource.m_hTypeless.m_pResource, mode, hFallbackResource, out_pAcquireResult);
+}
 
+template <typename ResourceType>
+EZ_ALWAYS_INLINE ResourceType* ezResourceManager::BeginAcquireResource(const ezBorrowedResourceHandle<ResourceType>& hResource, ezResourceAcquireMode mode,
+  const ezTypedResourceHandle<ResourceType>& hFallbackResource, ezResourceAcquireResult* out_pAcquireResult /*= nullptr*/)
+{
+  EZ_ASSERT_DEV(hResource.IsValid(), "Cannot acquire a resource through an invalid handle!");
+  return BeginAcquireResourceInternal<ResourceType>((ResourceType*)hResource.m_pResource, mode, hFallbackResource, out_pAcquireResult);
+}
+
+template <typename ResourceType>
+ResourceType* ezResourceManager::BeginAcquireResourceInternal(ResourceType* pResource, ezResourceAcquireMode mode,
+  const ezTypedResourceHandle<ResourceType>& hFallbackResource, ezResourceAcquireResult* out_pAcquireResult)
+{
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   const ezResource* pCurrentlyUpdatingContent = ezResource::GetCurrentlyUpdatingContent();
   if (pCurrentlyUpdatingContent != nullptr)
@@ -146,8 +160,6 @@ ResourceType* ezResourceManager::BeginAcquireResource(const ezTypedResourceHandl
       ezGetStaticRTTI<ResourceType>()->GetTypeName(), pCurrentlyUpdatingContent->GetDynamicRTTI()->GetTypeName());
   }
 #endif
-
-  ResourceType* pResource = (ResourceType*)hResource.m_hTypeless.m_pResource;
 
   // EZ_ASSERT_DEV(pResource->m_iLockCount < 20, "You probably forgot somewhere to call 'EndAcquireResource' in sync with 'BeginAcquireResource'.");
   EZ_ASSERT_DEBUG(pResource->GetDynamicRTTI()->template IsDerivedFrom<ResourceType>(),
@@ -170,7 +182,13 @@ ResourceType* ezResourceManager::BeginAcquireResource(const ezTypedResourceHandl
 
   // only set the last accessed time stamp, if it is actually needed, pointer-only access might not mean that the resource is used
   // productively
-  pResource->m_LastAcquire = GetLastFrameUpdate();
+  // Only write when the value changes: resources such as a shared mesh or material are acquired by many threads at the same time
+  // (render data extraction), and an unconditional store makes all of them fight over the same cache line.
+  const ezTime lastFrameUpdate = GetLastFrameUpdate();
+  if (pResource->m_LastAcquire != lastFrameUpdate)
+  {
+    pResource->m_LastAcquire = lastFrameUpdate;
+  }
 
   if (pResource->GetLoadingState() != ezResourceState::LoadedResourceMissing)
   {

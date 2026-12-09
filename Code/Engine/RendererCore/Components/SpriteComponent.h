@@ -34,10 +34,12 @@ class EZ_RENDERERCORE_DLL ezSpriteRenderData : public ezRenderData
   EZ_ADD_DYNAMIC_REFLECTION(ezSpriteRenderData, ezRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezSpriteRenderData);
+
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezEnum<ezSpriteBlendMode> m_BlendMode;
 
   float m_fSize;
