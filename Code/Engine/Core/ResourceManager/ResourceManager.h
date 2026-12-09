@@ -114,6 +114,13 @@ public:
   /// Triggers loading of the given resource.
   static void PreloadResource(const ezTypelessResourceHandle& hResource);
 
+  /// Triggers loading of the given resource, but only if it is in the 'Unloaded' state and not already queued for loading.
+  ///
+  /// Use this to make sure a resource that was unloaded after it had been queued (for example through a reload) gets loaded again.
+  /// Unlike PreloadResource(), this never loads a resource a second time that has just finished loading as 'LoadedResourceMissing',
+  /// because the state is checked under the same lock as the queuing.
+  static void PreloadResourceIfUnloaded(const ezTypelessResourceHandle& hResource);
+
   /// Similar to locking a resource with 'BlockTillLoaded' acquire mode, but can be done with a typeless handle and does not return a result.
   static void ForceLoadResourceNow(const ezTypelessResourceHandle& hResource);
 
