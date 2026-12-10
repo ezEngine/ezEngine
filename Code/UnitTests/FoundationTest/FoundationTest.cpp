@@ -18,34 +18,47 @@ ezInt32 ezConstructionCounterRelocatable::s_iDestructionsLast = 0;
 
 EZ_TESTFRAMEWORK_ENTRY_POINT_BEGIN("FoundationTest", "Foundation Tests")
 {
-  ezCommandLineUtils cmd;
-  cmd.SetCommandLine(argc, (const char**)argv, ezCommandLineUtils::PreferOsArgs);
+  bool bRunCmd = false;
+  ezInt32 iCmdExitCode = 0;
 
-  // if the -cmd switch is set, FoundationTest.exe will execute a couple of simple operations and then close
-  // this is used to test process launching (e.g. ezProcess)
-  if (cmd.GetBoolOption("-cmd"))
+  // 'cmd' allocates memory, so it has to be destroyed before DeInitTestFramework() shuts down the core systems
   {
-    // print something to stdout
-    ezStringView sStdOut = cmd.GetStringOption("-stdout");
-    if (!sStdOut.IsEmpty())
+    ezCommandLineUtils cmd;
+    cmd.SetCommandLine(argc, (const char**)argv, ezCommandLineUtils::PreferOsArgs);
+
+    // if the -cmd switch is set, FoundationTest.exe will execute a couple of simple operations and then close
+    // this is used to test process launching (e.g. ezProcess)
+    if (cmd.GetBoolOption("-cmd"))
     {
-      ezStringBuilder tmp;
-      std::cout << sStdOut.GetData(tmp);
+      bRunCmd = true;
+
+      // print something to stdout
+      ezStringView sStdOut = cmd.GetStringOption("-stdout");
+      if (!sStdOut.IsEmpty())
+      {
+        ezStringBuilder tmp;
+        std::cout << sStdOut.GetData(tmp);
+      }
+
+      ezStringView sStdErr = cmd.GetStringOption("-stderr");
+      if (!sStdErr.IsEmpty())
+      {
+        ezStringBuilder tmp;
+        std::cerr << sStdErr.GetData(tmp);
+      }
+
+      // wait a little
+      ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(cmd.GetIntOption("-sleep")));
+
+      iCmdExitCode = cmd.GetIntOption("-exitcode");
     }
+  }
 
-    ezStringView sStdErr = cmd.GetStringOption("-stderr");
-    if (!sStdErr.IsEmpty())
-    {
-      ezStringBuilder tmp;
-      std::cerr << sStdErr.GetData(tmp);
-    }
-
-    // wait a little
-    ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(cmd.GetIntOption("-sleep")));
-
+  if (bRunCmd)
+  {
     // shutdown with exit code
     ezTestSetup::DeInitTestFramework(true);
-    return cmd.GetIntOption("-exitcode");
+    return iCmdExitCode;
   }
 }
 EZ_TESTFRAMEWORK_ENTRY_POINT_END()
