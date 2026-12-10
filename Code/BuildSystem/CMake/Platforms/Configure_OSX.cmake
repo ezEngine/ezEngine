@@ -5,6 +5,12 @@ message(STATUS "Configuring Platform: OSX")
 set_property(GLOBAL PROPERTY EZ_CMAKE_PLATFORM_OSX ON)
 set_property(GLOBAL PROPERTY EZ_CMAKE_PLATFORM_POSIX ON)
 
+# #####################################
+# ## General settings
+# #####################################
+set(EZ_COMPILE_ENGINE_AS_DLL ON CACHE BOOL "Whether to compile the code as a shared libraries (DLL).")
+mark_as_advanced(FORCE EZ_COMPILE_ENGINE_AS_DLL)
+
 macro(ez_platform_pull_properties)
 
 	get_property(EZ_CMAKE_PLATFORM_OSX GLOBAL PROPERTY EZ_CMAKE_PLATFORM_OSX)

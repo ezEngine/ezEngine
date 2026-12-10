@@ -5,6 +5,12 @@ message(STATUS "Configuring Platform: Web")
 set_property(GLOBAL PROPERTY EZ_CMAKE_PLATFORM_WEB ON)
 set_property(GLOBAL PROPERTY EZ_CMAKE_PLATFORM_SUPPORTS_WEBGPU ON)
 
+# #####################################
+# ## General settings
+# #####################################
+set(EZ_COMPILE_ENGINE_AS_DLL OFF CACHE BOOL "Whether to compile the code as a shared libraries (DLL).")
+mark_as_advanced(FORCE EZ_COMPILE_ENGINE_AS_DLL)
+
 macro(ez_platform_pull_properties)
 
 	get_property(EZ_CMAKE_PLATFORM_WEB GLOBAL PROPERTY EZ_CMAKE_PLATFORM_WEB)
