@@ -10,9 +10,23 @@
 <tabset id="menu">
 <tab>SVG</tab>
 <panel id="stuff">
+  <div style="display: flex; flex-direction: row;">
     <div style="width: 400dp; height: 400dp; border: 1dp red; transform: rotateZ(25deg) translateY(50dp); overflow: hidden;">
         <svg src="test.svg" style="width: 600dp; height: 600dp;"/>
 	</div>
+    <div style="margin-left: 80dp; width: 300dp;">
+      <!-- Nested clip masks: the green content is only visible where the rotated square and the circle overlap. -->
+      <div style="width: 200dp; height: 200dp; border-radius: 100dp; background-color: #335; overflow: hidden;">
+        <div style="width: 180dp; height: 180dp; margin: 10dp; border-radius: 20dp; transform: rotateZ(30deg); overflow: hidden;">
+          <div style="width: 300dp; height: 300dp; margin: -60dp 0 0 -60dp; background-color: #2c2;"></div>
+        </div>
+      </div>
+      <!-- A second clip mask in the same document: its orange content extends up into the area of the masks above and must not show there. -->
+      <div style="width: 300dp; height: 80dp; margin-top: 40dp; border-radius: 40dp; background-color: #522; transform: rotateZ(-8deg); overflow: hidden;">
+        <div style="width: 200dp; height: 400dp; margin-top: -320dp; background-color: #e82;"></div>
+      </div>
+    </div>
+  </div>
 </panel>
 </tabset>
 </body>

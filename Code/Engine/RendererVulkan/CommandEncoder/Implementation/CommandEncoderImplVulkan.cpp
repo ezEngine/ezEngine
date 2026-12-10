@@ -853,6 +853,11 @@ ezResult ezGALCommandEncoderImplVulkan::FlushDeferredStateChanges()
 
     m_pCommandBuffer->bindPipeline(m_bInsideCompute ? vk::PipelineBindPoint::eCompute : vk::PipelineBindPoint::eGraphics, pipeline);
     m_bPipelineStateDirty = false;
+
+    // Binding a pipeline that doesn't have the stencil reference as dynamic state invalidates the previously set value,
+    // so it has to be set again, even if it didn't change. Only done if the new pipeline has a stencil test, see below.
+    if (!m_bInsideCompute)
+      m_bStencilRefDirty = true;
   }
 
   if (!m_bInsideCompute && m_bViewportDirty)

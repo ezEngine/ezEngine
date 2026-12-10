@@ -628,9 +628,13 @@ namespace ezRmlUiInternal
             bindGroup.BindBuffer("ezRmlUiConstants", m_hMainConstantBuffer);
             bindGroup.BindTexture("NoiseTexture", m_hNoiseTexture);
 
+            // The stencil value that marks the inside of the clip mask, see the RenderToClipMask command below.
+            ezUInt8 uiStencilTestValue = 1;
+
             auto Draw = [&](const CommandRenderGeometry& cmd, bool bGradient)
             {
               pRenderContext->SetShaderPermutationVariable("RMLUI_MODE", cmd.m_bUseStencilTest ? ezTempHashedString("RMLUI_MODE_STENCIL_TEST") : ezTempHashedString("RMLUI_MODE_NORMAL"));
+              pRenderContext->SetStencilRefValue(uiStencilTestValue);
               pRenderContext->SetShaderPermutationVariable("RMLUI_GRADIENT", bGradient ? ezTempHashedString("TRUE") : ezTempHashedString("FALSE"));
 
               ezRmlUiConstants* pConstants = pRenderContext->GetConstantBufferData<ezRmlUiConstants>(m_hMainConstantBuffer);
@@ -682,8 +686,41 @@ namespace ezRmlUiInternal
                 {
                   auto& cmd = pCommandBuffer->ConsumeCommand<CommandRenderToClipMask>(uiCommandOffset);
 
-                  EZ_ASSERT_DEV(cmd.m_Operation == Rml::ClipMaskOperation::Set, "Only 'Set' clip mask operation is implemented.");
-                  pRenderContext->SetShaderPermutationVariable("RMLUI_MODE", "RMLUI_MODE_STENCIL_SET");
+                  // Similar to the RmlUi GL3 reference implementation:
+                  //   Set:        clear to 0, write 1 inside the geometry, test for 1
+                  //   SetInverse: clear to 1, write 0 inside the geometry, test for 1
+                  //   Intersect:  increment inside the geometry where the stencil equals the current test value, then test for one more.
+                  //               Only pixels inside all masks so far reach the new value.
+                  //               Unlike the reference, this only increments pixels that pass the current test,
+                  //               so that overlapping triangles in the clip geometry can't increment a pixel twice.
+                  switch (cmd.m_Operation)
+                  {
+                    case Rml::ClipMaskOperation::Set:
+                    case Rml::ClipMaskOperation::SetInverse:
+                    {
+                      const bool bInverse = cmd.m_Operation == Rml::ClipMaskOperation::SetInverse;
+
+                      // clears the whole target, regardless of the scissor rect
+                      pCommandEncoder->Clear(ezColor::Black, 0, false, true, 1.0f, bInverse ? 1 : 0);
+
+                      pRenderContext->SetShaderPermutationVariable("RMLUI_MODE", "RMLUI_MODE_STENCIL_SET");
+                      pRenderContext->SetStencilRefValue(bInverse ? 0 : 1);
+                      uiStencilTestValue = 1;
+                    }
+                    break;
+
+                    case Rml::ClipMaskOperation::Intersect:
+                    {
+                      pRenderContext->SetShaderPermutationVariable("RMLUI_MODE", "RMLUI_MODE_STENCIL_INTERSECT");
+                      pRenderContext->SetStencilRefValue(uiStencilTestValue);
+                      EZ_ASSERT_DEV(uiStencilTestValue < 255, "RmlUi: too many nested clip masks.");
+                      ++uiStencilTestValue;
+                    }
+                    break;
+                  }
+
+                  // RenderGeometry and RenderShader bind the shader again, this one may still be bound from a RenderShader command
+                  pRenderContext->BindShader(m_hMainShader);
 
                   ezRmlUiConstants* pConstants = pRenderContext->GetConstantBufferData<ezRmlUiConstants>(m_hMainConstantBuffer);
                   pConstants->UiTransform = cmd.m_Transform;
