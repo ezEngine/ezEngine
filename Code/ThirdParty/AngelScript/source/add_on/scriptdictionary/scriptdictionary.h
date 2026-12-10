@@ -62,25 +62,23 @@ class CScriptDictionary;
 class CScriptDictValue
 {
 public:
-	// This class must not be declared as local variable in C++, because it needs
-	// to receive the script engine pointer in all operations. The engine pointer
-	// is not kept as member in order to keep the size down
-	CScriptDictValue();
+	CScriptDictValue() : m_valueObj(0), m_engine(0), m_typeId(0) {};
+	CScriptDictValue(asIScriptEngine* engine) : m_valueObj(0), m_engine(engine), m_typeId(0) {};
 	CScriptDictValue(asIScriptEngine *engine, void *value, int typeId);
 
 	// Destructor must not be called without first calling FreeValue, otherwise a memory leak will occur
 	~CScriptDictValue();
 
 	// Replace the stored value
-	void Set(asIScriptEngine *engine, void *value, int typeId);
-	void Set(asIScriptEngine *engine, const asINT64 &value);
-	void Set(asIScriptEngine *engine, const double &value);
-	void Set(asIScriptEngine *engine, CScriptDictValue &value);
+	void Set(void *value, int typeId);
+	void Set(const asINT64 &value);
+	void Set(const double &value);
+	void Set(CScriptDictValue &value);
 
 	// Gets the stored value. Returns false if the value isn't compatible with the informed typeId
-	bool Get(asIScriptEngine *engine, void *value, int typeId) const;
-	bool Get(asIScriptEngine *engine, asINT64 &value) const;
-	bool Get(asIScriptEngine *engine, double &value) const;
+	bool Get(void *value, int typeId) const;
+	bool Get(asINT64 &value) const;
+	bool Get(double &value) const;
 
 	// Returns the address of the stored value for inspection
 	const void *GetAddressOfValue() const;
@@ -89,9 +87,10 @@ public:
 	int  GetTypeId() const;
 
 	// Free the stored value
-	void FreeValue(asIScriptEngine *engine);
+	void FreeValue();
 
 	// GC callback
+	void ReleaseReferences(asIScriptEngine* engine);
 	void EnumReferences(asIScriptEngine *engine);
 
 protected:
@@ -103,6 +102,7 @@ protected:
 		double  m_valueFlt;
 		void   *m_valueObj;
 	};
+	asIScriptEngine* m_engine;
 	int m_typeId;
 };
 
@@ -196,6 +196,31 @@ public:
 	CIterator end() const;
 	CIterator find(const dictKey_t &key) const;
 
+	// Iterator to support foreach in script
+	class CScriptDictIter
+	{
+	public: 
+		// Reference counting
+		void AddRef() const;
+		void Release() const;
+
+	protected:
+		friend class CScriptDictionary;
+
+		CIterator iter;
+		mutable int refCount;
+		asUINT iterGuard;
+
+		CScriptDictIter(const CScriptDictionary* dict);
+		~CScriptDictIter();
+	};
+
+	CScriptDictIter* opForBegin() const;
+	bool opForEnd(const CScriptDictIter &iter) const;
+	CScriptDictIter* opForNext(CScriptDictIter& iter) const;
+	const CScriptDictValue& opForValue0(const CScriptDictIter& iter) const;
+	const dictKey_t& opForValue1(const CScriptDictIter& iter) const;
+
 	// Garbage collections behaviours
 	int GetRefCount();
 	void SetGCFlag();
@@ -221,6 +246,7 @@ protected:
 	mutable int      refCount;
 	mutable bool     gcFlag;
 	dictMap_t        dict;
+	asUINT           iterGuard;
 };
 
 // This function will determine the configuration of the engine

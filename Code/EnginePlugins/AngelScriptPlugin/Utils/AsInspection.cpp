@@ -18,7 +18,7 @@ void ezAngelScriptUtils::RetrieveAsInfos(asIScriptEngine* pEngine, ezAsInfos& ou
 
       for (ezUInt32 valIdx = 0; valIdx < pType->GetEnumValueCount(); ++valIdx)
       {
-        int value;
+        asINT64 value;
         const char* szString = pType->GetEnumValueByIndex(valIdx, &value);
 
         out_infos.m_EnumValues.Insert(szString);
@@ -182,7 +182,7 @@ void ezAngelScriptUtils::GenerateAsPredefinedFile(asIScriptEngine* pEngine, ezSt
     {
       const asITypeInfo* pType = pEngine->GetTypedefByIndex(idx);
 
-      out_sContent.Append("typedef ", ezAngelScriptUtils::GetAsTypeName(pEngine, pType->GetTypedefTypeId()), " ", pType->GetName(), ";\n");
+      out_sContent.Append("typedef ", ezAngelScriptUtils::GetAsTypeName(pEngine, pType->GetUnderlyingTypeId()), " ", pType->GetName(), ";\n");
     }
   }
 
@@ -200,10 +200,10 @@ void ezAngelScriptUtils::GenerateAsPredefinedFile(asIScriptEngine* pEngine, ezSt
 
       for (ezUInt32 valIdx = 0; valIdx < pType->GetEnumValueCount(); ++valIdx)
       {
-        int value;
+        asINT64 value;
         const char* szString = pType->GetEnumValueByIndex(valIdx, &value);
 
-        out_sContent.AppendFormat("{}  {} = {},\n", sIndent, szString, value);
+        out_sContent.AppendFormat("{}  {} = {},\n", sIndent, szString, static_cast<ezInt64>(value));
       }
 
       out_sContent.Append("}\n\n");
