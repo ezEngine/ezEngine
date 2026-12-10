@@ -83,7 +83,7 @@ public:
   void SetShaderPermutationVariable(const char* szName, const ezTempHashedString& sValue);
   void SetShaderPermutationVariable(const ezHashedString& sName, const ezHashedString& sValue);
 
-  void BindMaterial(const ezMaterialResourceHandle& hMaterial);
+  void BindMaterial(ezBorrowedResourceHandle<ezMaterialResource> hMaterial);
 
   ezBindGroupBuilder& GetBindGroup(ezUInt32 uiBindGroup = 0);
   void ResetBindGroup(ezUInt32 uiBindGroup);
@@ -118,7 +118,7 @@ public:
   void SetStencilRefValue(ezUInt8 uiStencilRefValue);
 
   void BindMeshBuffer(const ezMeshBufferResourceHandle& hMeshBuffer, ezGALBufferHandle hDataOffsetsBuffer = {}, ezUInt32 uiFirstDataOffset = 0);
-  void BindMeshBuffer(const ezDynamicMeshBufferResourceHandle& hDynamicMeshBuffer, ezGALBufferHandle hDataOffsetsBuffer = {}, ezUInt32 uiFirstDataOffset = 0);
+  void BindMeshBuffer(ezBorrowedResourceHandle<ezDynamicMeshBufferResource> hDynamicMeshBuffer, ezGALBufferHandle hDataOffsetsBuffer = {}, ezUInt32 uiFirstDataOffset = 0);
   void BindMeshBuffer(ezArrayPtr<const ezGALBufferHandle> vertexBuffers, ezGALBufferHandle hIndexBuffer, ezArrayPtr<const ezGALVertexAttribute> vertexAttributes, ezGALPrimitiveTopology::Enum topology, ezUInt32 uiPrimitiveCount, ezGALBufferHandle hDataOffsetsBuffer = {}, ezUInt32 uiFirstDataOffset = 0);
   EZ_ALWAYS_INLINE void BindNullMeshBuffer(ezGALPrimitiveTopology::Enum topology, ezUInt32 uiPrimitiveCount, ezGALBufferHandle hDataOffsetsBuffer = {}, ezUInt32 uiFirstDataOffset = 0)
   {

@@ -106,6 +106,31 @@ private:
   static ezHybridArray<CategoryData, 32> s_CategoryData;
 };
 
+/// Put this into the public section of a render data class whose members are all POD, so that the frame allocator doesn't call its
+/// destructor at the end of the frame.
+///
+/// Render data has a virtual destructor (through ezReflectedClass), so it never counts as POD, and every allocation would register its
+/// destructor with the frame allocator. Use borrowed resource handles (ezBorrowedResourceHandle) instead of owning ones to keep a render
+/// data type POD.
+///
+/// Only the exact type that is passed in is affected: a derived class inherits the declaration, but still gets its destructor called
+/// unless it uses the macro itself. When adding a member that needs a destructor (strings, containers, owning resource handles) to a
+/// class that uses this macro, remove the macro, otherwise the member is never destroyed.
+#define EZ_RENDERDATA_NO_DESTRUCTOR(SELF) using ezRenderDataWithoutDestructorType = SELF
+
+/// Whether the frame allocator has to call the destructor of a render data type at the end of the frame. See EZ_RENDERDATA_NO_DESTRUCTOR.
+template <typename T, typename = void>
+struct ezRenderDataNeedsDestructor
+{
+  static constexpr bool value = true;
+};
+
+template <typename T>
+struct ezRenderDataNeedsDestructor<T, std::void_t<typename T::ezRenderDataWithoutDestructorType>>
+{
+  static constexpr bool value = !std::is_same_v<typename T::ezRenderDataWithoutDestructorType, T>;
+};
+
 /// Base class for render data that make uses of the instance data offset buffer which will be generated during the extraction phase.
 class EZ_RENDERERCORE_DLL ezInstanceableRenderData : public ezRenderData
 {

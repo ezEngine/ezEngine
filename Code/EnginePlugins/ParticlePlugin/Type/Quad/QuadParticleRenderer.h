@@ -15,9 +15,11 @@ class EZ_PARTICLEPLUGIN_DLL ezParticleQuadRenderData final : public ezRenderData
   EZ_ADD_DYNAMIC_REFLECTION(ezParticleQuadRenderData, ezRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezParticleQuadRenderData);
+
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezArrayPtr<ezBaseParticleShaderData> m_BaseParticleData;
   ezArrayPtr<ezBillboardQuadParticleShaderData> m_BillboardParticleData;
   ezArrayPtr<ezTangentQuadParticleShaderData> m_TangentParticleData;
@@ -38,7 +40,7 @@ public:
   float m_fLightDirectionality = 0.5f;
   float m_fGeometryProximityFadeOut = 0.1f;
   float m_fCameraProximityFadeOut = 0.5f;
-  ezMaterialResourceHandle m_hCustomMaterial;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hCustomMaterial;
 };
 
 /// Renderer for quad particle systems.

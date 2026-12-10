@@ -12,6 +12,8 @@ class EZ_RENDERERCORE_DLL ezSkinnedMeshRenderData : public ezMeshRenderData
   EZ_ADD_DYNAMIC_REFLECTION(ezSkinnedMeshRenderData, ezMeshRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezSkinnedMeshRenderData);
+
   virtual bool CanBatch(const ezRenderData& other) const override;
 
   ezGALDynamicBufferHandle m_hSkinningBuffer;

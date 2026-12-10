@@ -13,7 +13,10 @@ class EZ_RENDERERCORE_DLL ezMeshRenderData : public ezInstanceableRenderData
   EZ_ADD_DYNAMIC_REFLECTION(ezMeshRenderData, ezInstanceableRenderData);
 
 public:
-  EZ_FORCE_INLINE void Fill(ezInstanceDataOffset instanceDataOffset, ezGALDynamicBufferHandle hInstanceDataBuffer, ezMaterialResourceHandle hMaterial, ezMeshResourceHandle hMesh, ezUInt32 uiMaterialSlotIndex = 0, ezUInt32 uiSubMeshIndex = 0, ezUInt32 uiNumInstances = 1)
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezMeshRenderData);
+
+  /// The material and mesh are borrowed: whoever creates the render data must keep owning handles to them (usually its component).
+  EZ_FORCE_INLINE void Fill(ezInstanceDataOffset instanceDataOffset, ezGALDynamicBufferHandle hInstanceDataBuffer, ezBorrowedResourceHandle<ezMaterialResource> hMaterial, ezBorrowedResourceHandle<ezMeshResource> hMesh, ezUInt32 uiMaterialSlotIndex = 0, ezUInt32 uiSubMeshIndex = 0, ezUInt32 uiNumInstances = 1)
   {
     m_uiNumInstances = uiNumInstances;
     m_DataOffsets.m_uiInstance = instanceDataOffset.m_uiOffset;
@@ -40,8 +43,8 @@ public:
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezMaterialResourceHandle m_hMaterial;
-  ezMeshResourceHandle m_hMesh;
+  ezBorrowedResourceHandle<ezMaterialResource> m_hMaterial;
+  ezBorrowedResourceHandle<ezMeshResource> m_hMesh;
   ezUInt32 m_uiSubMeshIndex = 0;
 
   ezGALDynamicBufferHandle m_hCustomInstanceDataBuffer;

@@ -114,6 +114,13 @@ public:
   /// Triggers loading of the given resource.
   static void PreloadResource(const ezTypelessResourceHandle& hResource);
 
+  /// Triggers loading of the given resource, but only if it is in the 'Unloaded' state and not already queued for loading.
+  ///
+  /// Use this to make sure a resource that was unloaded after it had been queued (for example through a reload) gets loaded again.
+  /// Unlike PreloadResource(), this never loads a resource a second time that has just finished loading as 'LoadedResourceMissing',
+  /// because the state is checked under the same lock as the queuing.
+  static void PreloadResourceIfUnloaded(const ezTypelessResourceHandle& hResource);
+
   /// Similar to locking a resource with 'BlockTillLoaded' acquire mode, but can be done with a typeless handle and does not return a result.
   static void ForceLoadResourceNow(const ezTypelessResourceHandle& hResource);
 
@@ -178,9 +185,21 @@ public:
     const ezTypedResourceHandle<ResourceType>& hLoadingFallback = ezTypedResourceHandle<ResourceType>(),
     ezResourceAcquireResult* out_pAcquireResult = nullptr);
 
+  /// Same as BeginAcquireResource with an ezTypedResourceHandle, for a borrowed handle.
+  template <typename ResourceType>
+  static ResourceType* BeginAcquireResource(const ezBorrowedResourceHandle<ResourceType>& hResource, ezResourceAcquireMode mode,
+    const ezTypedResourceHandle<ResourceType>& hLoadingFallback = ezTypedResourceHandle<ResourceType>(),
+    ezResourceAcquireResult* out_pAcquireResult = nullptr);
+
   /// Same as BeginAcquireResource but only for the base resource pointer.
   static ezResource* BeginAcquireResourcePointer(const ezRTTI* pType, const ezTypelessResourceHandle& hResource);
 
+private:
+  template <typename ResourceType>
+  static ResourceType* BeginAcquireResourceInternal(ResourceType* pResource, ezResourceAcquireMode mode,
+    const ezTypedResourceHandle<ResourceType>& hLoadingFallback, ezResourceAcquireResult* out_pAcquireResult);
+
+public:
   /// Needs to be called in concert with BeginAcquireResource() after accessing a resource has been finished. Prefer to use
   /// ezResourceLock instead.
   template <typename ResourceType>
@@ -209,6 +228,9 @@ public:
 
 public:
   /// Deallocates all resources whose refcount has reached 0. Returns the number of deleted resources.
+  ///
+  /// Unlike FreeUnusedResources(), this also deallocates resources that were acquired recently. Don't call it while render data of a
+  /// previous frame may still be rendered: render data uses ezBorrowedResourceHandle, which doesn't keep resources alive.
   static ezUInt32 FreeAllUnusedResources();
 
   /// Deallocates resources whose refcount has reached 0. Returns the number of deleted resources.

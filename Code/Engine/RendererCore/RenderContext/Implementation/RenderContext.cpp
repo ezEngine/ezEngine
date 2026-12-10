@@ -243,10 +243,15 @@ void ezRenderContext::SetShaderPermutationVariable(const ezHashedString& sName, 
 }
 
 
-void ezRenderContext::BindMaterial(const ezMaterialResourceHandle& hMaterial)
+void ezRenderContext::BindMaterial(ezBorrowedResourceHandle<ezMaterialResource> hMaterial)
 {
   // Don't set m_hMaterial directly since we first need to check whether the material has been modified in the mean time.
-  m_hNewMaterial = hMaterial;
+  if (hMaterial != m_hNewMaterial)
+  {
+    // m_hNewMaterial keeps the material alive until the next one is bound, so it needs an owning handle
+    m_hNewMaterial = ezMaterialResourceHandle(hMaterial);
+  }
+
   m_StateFlags.Add(ezRenderContextFlags::MaterialBindingChanged | ezRenderContextFlags::BindGroupChanged);
   m_bDirtyBindGroups[EZ_GAL_BIND_GROUP_MATERIAL] = true;
 }
@@ -349,7 +354,7 @@ void ezRenderContext::BindMeshBuffer(const ezMeshBufferResourceHandle& hMeshBuff
     pMeshBuffer->GetPrimitiveCount(), hDataOffsetsBuffer, uiFirstDataOffset);
 }
 
-void ezRenderContext::BindMeshBuffer(const ezDynamicMeshBufferResourceHandle& hDynamicMeshBuffer, ezGALBufferHandle hDataOffsetsBuffer /*= {}*/, ezUInt32 uiFirstDataOffset /*= 0*/)
+void ezRenderContext::BindMeshBuffer(ezBorrowedResourceHandle<ezDynamicMeshBufferResource> hDynamicMeshBuffer, ezGALBufferHandle hDataOffsetsBuffer /*= {}*/, ezUInt32 uiFirstDataOffset /*= 0*/)
 {
   ezResourceLock<ezDynamicMeshBufferResource> pMeshBuffer(hDynamicMeshBuffer, ezResourceAcquireMode::AllowLoadingFallback);
   BindMeshBuffer(pMeshBuffer->GetVertexBuffers(), pMeshBuffer->GetIndexBuffer(), pMeshBuffer->GetVertexAttributes(), pMeshBuffer->GetDescriptor().m_Topology, pMeshBuffer->GetDescriptor().m_uiMaxPrimitives, hDataOffsetsBuffer, uiFirstDataOffset);

@@ -14,10 +14,12 @@ class EZ_RENDERERCORE_DLL ezLensFlareRenderData : public ezRenderData
   EZ_ADD_DYNAMIC_REFLECTION(ezLensFlareRenderData, ezRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezLensFlareRenderData);
+
   void FillSortingKey();
   virtual bool CanBatch(const ezRenderData& other) const override;
 
-  ezTexture2DResourceHandle m_hTexture;
+  ezBorrowedResourceHandle<ezTexture2DResource> m_hTexture;
   ezFloat16Vec4 m_Color;
 
   float m_fSize;

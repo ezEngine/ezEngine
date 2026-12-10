@@ -58,8 +58,8 @@ void ezGizmoRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, 
   if (!pRenderData->m_hMesh.IsValid())
     return;
 
-  const ezMeshResourceHandle& hMesh = pRenderData->m_hMesh;
-  const ezMaterialResourceHandle& hMaterial = pRenderData->m_hMaterial;
+  const auto& hMesh = pRenderData->m_hMesh;
+  const auto& hMaterial = pRenderData->m_hMaterial;
   ezUInt32 uiSubMeshIndex = pRenderData->m_uiSubMeshIndex;
 
   ezResourceLock<ezMeshResource> pMesh(hMesh, ezResourceAcquireMode::AllowLoadingFallback);

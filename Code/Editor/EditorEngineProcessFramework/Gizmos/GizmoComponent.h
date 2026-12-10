@@ -8,6 +8,8 @@ class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezGizmoRenderData : public ezMeshRende
   EZ_ADD_DYNAMIC_REFLECTION(ezGizmoRenderData, ezMeshRenderData);
 
 public:
+  EZ_RENDERDATA_NO_DESTRUCTOR(ezGizmoRenderData);
+
   ezTransform m_GlobalTransform;
   ezColor m_GizmoColor;
   ezUInt32 m_uiUniqueID;

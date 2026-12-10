@@ -92,10 +92,12 @@ bool ezCollectionResource::IsLoadingFinished(float* out_pProgress) const
     }
     else
     {
-      // Usually the resource is still in the loading queue, in which case this returns right away.
+      // Usually the resource is still in the loading queue, in which case this does nothing.
       // If it was unloaded after it had been queued (for example through a reload), nothing else would load it again
       // and this function would never report completion, so it gets queued again here.
-      ezResourceManager::PreloadResource(hResource);
+      // PreloadResource() can't be used here: the resource may finish loading between GetLoadingState() above and the call,
+      // and it would queue a 'LoadedResourceMissing' resource a second time.
+      ezResourceManager::PreloadResourceIfUnloaded(hResource);
     }
   }
 

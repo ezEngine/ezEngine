@@ -218,6 +218,20 @@ void ezResourceManager::PreloadResource(const ezTypelessResourceHandle& hResourc
   PreloadResource(pResource);
 }
 
+void ezResourceManager::PreloadResourceIfUnloaded(const ezTypelessResourceHandle& hResource)
+{
+  EZ_ASSERT_DEV(hResource.IsValid(), "Cannot acquire a resource through an invalid handle!");
+
+  ezResource* pResource = hResource.m_pResource;
+
+  EZ_LOCK(s_ResourceMutex);
+
+  if (pResource->GetLoadingState() != ezResourceState::Unloaded || IsQueuedForLoading(pResource))
+    return;
+
+  InternalPreloadResource(pResource, false);
+}
+
 ezResourceState ezResourceManager::GetLoadingState(const ezTypelessResourceHandle& hResource)
 {
   if (hResource.m_pResource == nullptr)

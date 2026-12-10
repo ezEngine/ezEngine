@@ -15,6 +15,9 @@ class ezStreamReader;
 template <typename ResourceType>
 class ezTypedResourceHandle;
 
+template <typename ResourceType>
+class ezBorrowedResourceHandle;
+
 // clang-format off
 
 /// These events may be sent by a specific ezResource or by the ezResourceManager

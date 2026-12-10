@@ -468,8 +468,14 @@ void ezEngineProcessGameApplication::EventHandlerIPC(const ezEngineProcessCommun
     }
     else if (pMsg1->m_sWhatToDo == "FreeAllResources")
     {
-      ezResourceManager::FreeAllUnusedResources();
+      // With multithreaded rendering, the render data of the last frame is only rendered in the next one. It borrows resource handles
+      // (ezBorrowedResourceHandle) that may have no owner anymore, so render that frame before deallocating anything.
       ezRenderWorld::ClearMainViews();
+      RunOneFrame();
+
+      ezResourceManager::FreeAllUnusedResources();
+
+      // render another frame to destroy the GAL resources of the deallocated resources
       RunOneFrame();
       ezGALDevice::GetDefaultDevice()->WaitIdle();
     }
