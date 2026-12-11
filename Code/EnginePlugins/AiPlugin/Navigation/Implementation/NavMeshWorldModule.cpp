@@ -6,6 +6,7 @@
 #include <Foundation/Configuration/CVar.h>
 
 ezCVarInt cvar_NavMeshVisualize("AI.Navmesh.Visualize", -1, ezCVarFlags::None, "Visualize the n-th navmesh.");
+ezCVarInt cvar_NavMeshMaxParallelSectorBuilds("AI.Navmesh.MaxParallelSectorBuilds", 0, ezCVarFlags::None, "How many navmesh sectors are built at the same time. 0 or less: as many as there are worker threads for long tasks.");
 
 // clang-format off
 EZ_IMPLEMENT_WORLD_MODULE(ezAiNavMeshWorldModule);
@@ -73,16 +74,17 @@ void ezAiNavMeshWorldModule::Initialize()
     // TODO: make tile size etc configurable
     m_WorldNavMeshes[cfg.m_sName] = EZ_DEFAULT_NEW(ezAiNavMesh, cfg);
   }
-
-  m_pGenerateSectorTask = EZ_DEFAULT_NEW(ezNavMeshSectorGenerationTask);
-  m_pGenerateSectorTask->ConfigureTask("Generate Navmesh Sector", ezTaskNesting::Maybe);
 }
 
 void ezAiNavMeshWorldModule::Deinitialize()
 {
-  m_pGenerateSectorTask = nullptr;
-  ezTaskSystem::CancelGroup(m_GenerateSectorTaskID).IgnoreResult();
-  ezTaskSystem::WaitForGroup(m_GenerateSectorTaskID);
+  for (SectorBuild& build : m_SectorBuilds)
+  {
+    ezTaskSystem::CancelGroup(build.m_TaskID).IgnoreResult();
+    ezTaskSystem::WaitForGroup(build.m_TaskID);
+  }
+
+  m_SectorBuilds.Clear();
 }
 
 ezAiNavMesh* ezAiNavMeshWorldModule::GetNavMesh(ezStringView sName)
@@ -129,26 +131,52 @@ void ezAiNavMeshWorldModule::Update(const UpdateContext& ctxt)
     }
   }
 
-  if (!ezTaskSystem::IsTaskGroupFinished(m_GenerateSectorTaskID))
-    return;
-
   auto pNavGeo = GetWorld()->GetOrCreateModule<ezNavmeshGeoWorldModuleInterface>();
   if (pNavGeo == nullptr)
     return;
 
-  for (auto& nm : m_WorldNavMeshes)
+  const ezUInt32 uiMaxBuilds = cvar_NavMeshMaxParallelSectorBuilds > 0 ? (ezUInt32)cvar_NavMeshMaxParallelSectorBuilds : ezMath::Max(ezTaskSystem::GetWorkerThreadCount(ezWorkerThreadType::LongTasks), 1u);
+
+  while (m_SectorBuilds.GetCount() < uiMaxBuilds)
   {
-    auto sectorID = nm.Value()->RetrieveRequestedSector();
-    if (sectorID == ezInvalidIndex)
-      continue;
+    SectorBuild& build = m_SectorBuilds.ExpandAndGetRef();
+    build.m_pTask = EZ_DEFAULT_NEW(ezNavMeshSectorGenerationTask);
+    build.m_pTask->ConfigureTask("Generate Navmesh Sector", ezTaskNesting::Maybe);
+  }
 
-    m_pGenerateSectorTask->m_pWorldNavMesh = nm.Value();
-    m_pGenerateSectorTask->m_SectorID = sectorID;
-    m_pGenerateSectorTask->m_pNavGeo = pNavGeo;
+  // Each free task takes the next requested sector. The navmeshes take turns, thus one with many requests does not keep
+  // the others waiting. When the CVar was lowered, the tasks above it finish what they build, but get nothing new.
+  ezUInt32 uiNextBuild = 0;
+  bool bAnyRequests = true;
 
-    m_GenerateSectorTaskID = ezTaskSystem::StartSingleTask(m_pGenerateSectorTask, ezTaskPriority::LongRunning);
+  while (bAnyRequests)
+  {
+    bAnyRequests = false;
 
-    break;
+    for (auto& nm : m_WorldNavMeshes)
+    {
+      while (uiNextBuild < uiMaxBuilds && !ezTaskSystem::IsTaskGroupFinished(m_SectorBuilds[uiNextBuild].m_TaskID))
+        ++uiNextBuild;
+
+      if (uiNextBuild == uiMaxBuilds)
+        return;
+
+      ezAiNavMeshSector* pSector = nullptr;
+      const ezAiNavMesh::SectorID sectorID = nm.Value()->RetrieveRequestedSector(pSector);
+
+      if (sectorID == ezInvalidIndex)
+        continue;
+
+      bAnyRequests = true;
+
+      SectorBuild& build = m_SectorBuilds[uiNextBuild++];
+      build.m_pTask->m_pWorldNavMesh = nm.Value();
+      build.m_pTask->m_SectorID = sectorID;
+      build.m_pTask->m_pSector = pSector;
+      build.m_pTask->m_pNavGeo = pNavGeo;
+
+      build.m_TaskID = ezTaskSystem::StartSingleTask(build.m_pTask, ezTaskPriority::LongRunning);
+    }
   }
 }
 

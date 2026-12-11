@@ -217,7 +217,7 @@ ezResult BuildDetourNavMeshData(const ezAiNavmeshConfig& config, const rcPolyMes
 
 void ezNavMeshSectorGenerationTask::Execute()
 {
-  m_pWorldNavMesh->BuildSector(m_SectorID, m_pNavGeo);
+  m_pWorldNavMesh->BuildSector(m_SectorID, *m_pSector, m_pNavGeo);
 }
 
 static ezInt8 GetSurfaceGroundType(const ezSurfaceResource* pSurf)
@@ -306,12 +306,11 @@ static void QueryInputGeo(const ezNavmeshGeoWorldModuleInterface* pGeo, ezUInt32
   }
 }
 
-void ezAiNavMesh::BuildSector(SectorID sectorID, const ezNavmeshGeoWorldModuleInterface* pGeo)
+void ezAiNavMesh::BuildSector(SectorID sectorID, ezAiNavMeshSector& ref_sector, const ezNavmeshGeoWorldModuleInterface* pGeo)
 {
+  // Runs in a task, maybe next to other tasks that build other sectors. Thus it does not touch m_Sectors (the main thread
+  // adds to it) nor the flags of the sector (the main thread writes the other bits of the same byte).
   const ezVec2I32 sectorCoord = CalculateSectorCoord(sectorID);
-  auto& sector = m_Sectors[sectorID];
-
-  EZ_ASSERT_DEV(sector.m_FlagUpdateAvailable == 0, "Shouldn't update a sector that is already being updated");
 
   const ezBoundingBox bounds = GetSectorBounds(sectorCoord, -1000, +1000);
 
@@ -335,14 +334,11 @@ void ezAiNavMesh::BuildSector(SectorID sectorID, const ezNavmeshGeoWorldModuleIn
 
     if (polyMesh.nverts > 0 && polyMesh.npolys > 0)
     {
-      BuildDetourNavMeshData(m_NavmeshConfig, polyMesh, sector.m_NavmeshDataNew, sectorCoord).AssertSuccess();
+      BuildDetourNavMeshData(m_NavmeshConfig, polyMesh, ref_sector.m_NavmeshDataNew, sectorCoord).AssertSuccess();
     }
   }
 
   {
-    EZ_ASSERT_DEV(sector.m_FlagUpdateAvailable == 0, "Race condition in navmesh sector update");
-    sector.m_FlagUpdateAvailable = 1;
-
     EZ_LOCK(m_Mutex);
     m_UpdatingSectors.PushBack(sectorID);
   }
