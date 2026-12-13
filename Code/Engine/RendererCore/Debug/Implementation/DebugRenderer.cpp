@@ -743,9 +743,12 @@ void ezDebugRenderer::DrawSolidTriangles(const ezDebugRendererContext& context, 
     {
       const ezColorLinearUB col = triangle.m_color * color;
 
-      auto& v1 = data.m_triangleVertices.ExpandAndGetRef();
-      auto& v2 = data.m_triangleVertices.ExpandAndGetRef();
-      auto& v3 = data.m_triangleVertices.ExpandAndGetRef();
+      // Grow once: another ExpandAndGetRef() can reallocate the array and invalidate the references before it.
+      const ezUInt32 uiFirst = data.m_triangleVertices.GetCount();
+      data.m_triangleVertices.SetCount(uiFirst + 3);
+      auto& v1 = data.m_triangleVertices[uiFirst + 0];
+      auto& v2 = data.m_triangleVertices[uiFirst + 1];
+      auto& v3 = data.m_triangleVertices[uiFirst + 2];
 
       v1.m_position = triangle.m_position[0];
       v1.m_color = col;
@@ -788,9 +791,12 @@ void ezDebugRenderer::DrawTexturedTriangles(const ezDebugRendererContext& contex
     {
       const ezColorLinearUB col = triangle.m_color * color;
 
-      auto& v1 = data.ExpandAndGetRef();
-      auto& v2 = data.ExpandAndGetRef();
-      auto& v3 = data.ExpandAndGetRef();
+      // Grow once: another ExpandAndGetRef() can reallocate the array and invalidate the references before it.
+      const ezUInt32 uiFirst = data.GetCount();
+      data.SetCount(uiFirst + 3);
+      auto& v1 = data[uiFirst + 0];
+      auto& v2 = data[uiFirst + 1];
+      auto& v3 = data[uiFirst + 2];
 
       v1.m_position = triangle.m_position[0];
       v1.m_texCoord = triangle.m_texcoord[0];

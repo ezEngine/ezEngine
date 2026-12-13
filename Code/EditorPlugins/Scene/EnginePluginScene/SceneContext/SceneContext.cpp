@@ -1029,9 +1029,20 @@ void ezSceneContext::ExportExposedParameters(const ezWorldWriter& ww, ezDeferred
 
 void ezSceneContext::OnThumbnailViewContextCreated()
 {
-  // make sure there is ambient light in the thumbnails
-  // TODO: should check whether this is a prefab (info currently not available in ezSceneContext)
   RemoveAmbientLight();
+
+  // a scene has its own lighting, only a prefab needs ambient light in its thumbnail
+  if (GetDocumentType() != "Prefab")
+    return;
+
+  // The document can have been sent again right before this. Its components are initialized only in the next world update,
+  // thus a skylight that comes from a (nested) prefab does not exist yet and AddAmbientLight() would add a second one.
+  // Update once, like ExportDocument() does.
+  {
+    EZ_LOCK(m_pWorld->GetWriteMarker());
+    m_pWorld->Update();
+  }
+
   AddAmbientLight(false, true);
 }
 
