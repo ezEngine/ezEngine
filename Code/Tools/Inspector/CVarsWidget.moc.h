@@ -5,10 +5,10 @@
 #include <Foundation/Containers/Map.h>
 #include <Foundation/Strings/String.h>
 #include <GuiFoundation/Widgets/CVarWidget.moc.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_CVarsWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtCVarsWidget : public ads::CDockWidget, public Ui_CVarsWidget
+class ezQtCVarsWidget : public ezQtInspectorDockWidget, public Ui_CVarsWidget
 {
 public:
   Q_OBJECT

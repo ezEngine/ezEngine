@@ -4,10 +4,10 @@
 #include <Foundation/Communication/GlobalEvent.h>
 #include <Foundation/Containers/Map.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_GlobalEventsWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtGlobalEventsWidget : public ads::CDockWidget, public Ui_GlobalEventsWidget
+class ezQtGlobalEventsWidget : public ezQtInspectorDockWidget, public Ui_GlobalEventsWidget
 {
 public:
   Q_OBJECT

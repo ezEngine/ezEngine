@@ -3,10 +3,10 @@
 #include <Foundation/Basics.h>
 #include <Foundation/Containers/Map.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_PluginsWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtPluginsWidget : public ads::CDockWidget, public Ui_PluginsWidget
+class ezQtPluginsWidget : public ezQtInspectorDockWidget, public Ui_PluginsWidget
 {
 public:
   Q_OBJECT

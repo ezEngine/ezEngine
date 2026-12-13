@@ -14,7 +14,6 @@
 #include <Inspector/RenderGraphWidget.moc.h>
 #include <Inspector/ResourceWidget.moc.h>
 #include <Inspector/SubsystemsWidget.moc.h>
-#include <Inspector/TimeWidget.moc.h>
 
 void ezQtMainWindow::on_ActionShowWindowLog_triggered()
 {
@@ -26,12 +25,6 @@ void ezQtMainWindow::on_ActionShowWindowMemory_triggered()
 {
   ezQtMemoryWidget::s_pWidget->toggleView(ActionShowWindowMemory->isChecked());
   ezQtMemoryWidget::s_pWidget->raise();
-}
-
-void ezQtMainWindow::on_ActionShowWindowTime_triggered()
-{
-  ezQtTimeWidget::s_pWidget->toggleView(ActionShowWindowTime->isChecked());
-  ezQtTimeWidget::s_pWidget->raise();
 }
 
 void ezQtMainWindow::on_ActionShowWindowInput_triggered()

@@ -46,12 +46,14 @@ static void SendAllStatsTelemetry()
   if (!ezTelemetry::IsConnectedToClient())
     return;
 
+  const ezTime now = ezTime::Now();
   for (ezStats::MapType::ConstIterator it = ezStats::GetAllStats().GetIterator(); it.IsValid(); ++it)
   {
     ezTelemetryMessage msg;
     msg.SetMessageID('STAT', ' SET');
     msg.GetWriter() << it.Key().GetData();
     msg.GetWriter() << it.Value();
+    msg.GetWriter() << now;
 
     ezTelemetry::Broadcast(ezTelemetry::Reliable, msg);
   }
@@ -141,9 +143,7 @@ void AddStatsEventHandler()
 
   ezTelemetry::AddEventHandler(TelemetryEventsHandler);
 
-  // We're handling the per frame update by a different event since
-  // using ezTelemetry::TelemetryEventData::PerFrameUpdate can lead
-  // to deadlocks between the ezStats and ezTelemetry system.
+  // We're handling the per frame update by a different event since using ezTelemetry::TelemetryEventData::PerFrameUpdate can lead to deadlocks between the ezStats and ezTelemetry system.
   if (ezGameApplicationBase::GetGameApplicationBaseInstance() != nullptr)
   {
     ezGameApplicationBase::GetGameApplicationBaseInstance()->m_ExecutionEvents.AddEventHandler(PerFrameUpdateHandler);

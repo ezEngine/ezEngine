@@ -5,10 +5,10 @@
 #include <Foundation/Containers/Set.h>
 #include <Foundation/Strings/String.h>
 #include <Foundation/Time/Time.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_ResourceWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtResourceWidget : public ads::CDockWidget, public Ui_ResourceWidget
+class ezQtResourceWidget : public ezQtInspectorDockWidget, public Ui_ResourceWidget
 {
 public:
   Q_OBJECT

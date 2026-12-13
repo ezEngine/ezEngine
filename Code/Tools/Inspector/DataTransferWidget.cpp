@@ -15,14 +15,13 @@
 ezQtDataWidget* ezQtDataWidget::s_pWidget = nullptr;
 
 ezQtDataWidget::ezQtDataWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Data Transfer Widget", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Data Transfer Widget", pParent)
 {
   /// \todo Improve Data Transfer UI
 
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(DataTransferWidgetFrame);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/database_refresh.svg"));
 

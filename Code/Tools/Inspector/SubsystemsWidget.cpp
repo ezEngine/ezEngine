@@ -5,16 +5,16 @@
 #include <GuiFoundation/UIServices/UIServices.moc.h>
 #include <Inspector/MainWindow.moc.h>
 #include <Inspector/SubsystemsWidget.moc.h>
+#include <QLabel>
 
 ezQtSubsystemsWidget* ezQtSubsystemsWidget::s_pWidget = nullptr;
 
 ezQtSubsystemsWidget::ezQtSubsystemsWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Subsystem Widget", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Subsystem Widget", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(TableSubsystems);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/Subsystem.svg"));
 

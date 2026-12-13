@@ -35,34 +35,46 @@ QScreen& ezWidgetUtils::GetClosestScreen(const QPoint& point)
 }
 
 void ezWidgetUtils::AdjustGridDensity(
-  double& ref_fFinestDensity, double& ref_fRoughDensity, ezUInt32 uiWindowWidth, double fViewportSceneWidth, ezUInt32 uiMinPixelsForStep)
+  double& ref_fFinestDensity, double& out_fRoughDensity, ezUInt32 uiWindowWidth, double fViewportSceneWidth, ezUInt32 uiMinPixelsForStep)
 {
-  const double fMaxStepsFitInWindow = (double)uiWindowWidth / (double)uiMinPixelsForStep;
-
-  const double fStartDensity = ref_fFinestDensity;
-
-  ezInt32 iFactor = 1;
-  double fNewDensity = ref_fFinestDensity;
-  ezInt32 iFactors[2] = {5, 2};
-  ezInt32 iLastFactor = 0;
-
-  while (true)
+  struct NiceStep
   {
-    const double fStepsAtDensity = fViewportSceneWidth / fNewDensity;
+    double m_fFactor;
+    double m_fRoughMultiplier; // Rough step = fine step * multiplier, chosen so that it is again a nice step.
+  };
 
-    if (fStepsAtDensity < fMaxStepsFitInWindow)
-      break;
+  // Fine steps are these factors times a power of ten, e.g. 0.1, 0.2, 0.25, 0.5, 1, 2, ...
+  static constexpr NiceStep s_Steps[] = {{1.0, 5.0}, {2.0, 5.0}, {2.5, 4.0}, {5.0, 2.0}, {10.0, 5.0}};
 
-    iFactor *= iFactors[iLastFactor];
-    fNewDensity = fStartDensity * iFactor;
+  // Smallest step in scene units that keeps grid lines uiMinPixelsForStep apart, but at least the given lower bound.
+  const double fMinStep = ezMath::Max(fViewportSceneWidth * uiMinPixelsForStep / ezMath::Max(uiWindowWidth, 1u), ref_fFinestDensity);
 
-    iLastFactor = (iLastFactor + 1) % 2;
+  // No usable step, e.g. an empty viewport without a lower bound. Keep the fine spacing.
+  if (!ezMath::IsFinite(fMinStep) || fMinStep <= 0.0)
+  {
+    out_fRoughDensity = ref_fFinestDensity * 5.0;
+    return;
   }
 
-  ref_fFinestDensity = fStartDensity * iFactor;
+  // Largest power of ten not greater than fMinStep, so that fDecade <= fMinStep < 10 * fDecade.
+  double fDecade = ezMath::Pow(10.0, ezMath::Floor(ezMath::Log10(fMinStep)));
 
-  iFactor *= iFactors[iLastFactor];
-  ref_fRoughDensity = fStartDensity * iFactor;
+  // Log10 may be off by one ULP, which can land in the wrong decade.
+  if (fDecade > fMinStep)
+    fDecade /= 10.0;
+  else if (fDecade * 10.0 <= fMinStep)
+    fDecade *= 10.0;
+
+  // Round up to the first nice step. The factor 10 always fits, so this loop always returns.
+  for (const NiceStep& step : s_Steps)
+  {
+    if (step.m_fFactor * fDecade >= fMinStep)
+    {
+      ref_fFinestDensity = step.m_fFactor * fDecade;
+      out_fRoughDensity = ref_fFinestDensity * step.m_fRoughMultiplier;
+      return;
+    }
+  }
 }
 
 void ezWidgetUtils::ComputeGridExtentsX(const QRectF& viewportSceneRect, double fGridStops, double& out_fMinX, double& out_fMaxX)

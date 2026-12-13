@@ -8,12 +8,11 @@
 ezQtReflectionWidget* ezQtReflectionWidget::s_pWidget = nullptr;
 
 ezQtReflectionWidget::ezQtReflectionWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Reflection Widget", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Reflection Widget", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(ReflectionWidgetFrame);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/Type.svg"));
 

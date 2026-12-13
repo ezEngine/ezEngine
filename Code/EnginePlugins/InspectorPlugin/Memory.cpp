@@ -8,7 +8,6 @@
 
 namespace MemoryDetail
 {
-
   static void BroadcastMemoryStats()
   {
     ezUInt64 uiTotalAllocations = 0;
@@ -18,9 +17,11 @@ namespace MemoryDetail
     {
       ezTelemetryMessage msg;
       msg.SetMessageID(' MEM', 'BGN');
-      ezTelemetry::Broadcast(ezTelemetry::Unreliable, msg);
+      msg.GetWriter() << ezTime::Now();
+      ezTelemetry::Broadcast(ezTelemetry::Reliable, msg);
     }
 
+    ezUInt32 uiAllocatorCount = 0;
     for (auto it = ezMemoryTracker::GetIterator(); it.IsValid(); ++it)
     {
       ezTelemetryMessage msg;
@@ -35,12 +36,14 @@ namespace MemoryDetail
       TotalPerFrameAllocationTime += it.Stats().m_PerFrameAllocationTime;
 
       ezTelemetry::Broadcast(ezTelemetry::Unreliable, msg);
+      ++uiAllocatorCount;
     }
 
     {
       ezTelemetryMessage msg;
       msg.SetMessageID(' MEM', 'END');
-      ezTelemetry::Broadcast(ezTelemetry::Unreliable, msg);
+      msg.GetWriter() << uiAllocatorCount;
+      ezTelemetry::Broadcast(ezTelemetry::Reliable, msg);
     }
 
     static ezUInt64 uiLastTotalAllocations = 0;
@@ -74,9 +77,7 @@ namespace MemoryDetail
 
 void AddMemoryEventHandler()
 {
-  // We're handling the per frame update by a different event since
-  // using ezTelemetry::TelemetryEventData::PerFrameUpdate can lead
-  // to deadlocks between the ezStats and ezTelemetry system.
+  // We're handling the per frame update by a different event since using ezTelemetry::TelemetryEventData::PerFrameUpdate can lead to deadlocks between the ezStats and ezTelemetry system.
   if (ezGameApplicationBase::GetGameApplicationBaseInstance() != nullptr)
   {
     ezGameApplicationBase::GetGameApplicationBaseInstance()->m_ExecutionEvents.AddEventHandler(MemoryDetail::PerframeUpdateHandler);

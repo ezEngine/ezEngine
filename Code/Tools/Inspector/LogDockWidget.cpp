@@ -10,15 +10,13 @@
 ezQtLogDockWidget* ezQtLogDockWidget::s_pWidget = nullptr;
 
 ezQtLogDockWidget::ezQtLogDockWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Log", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Log", pParent)
 {
   s_pWidget = this;
-  setupUi(this);
+  InitializeUi<QFrame>(this);
   LogWidget->GetSearchWidget()->setPlaceholderText(QStringLiteral("Search Log"));
 
   setIcon(QIcon(":/Icons/Icons/Log.svg"));
-
-  this->setWidget(LogWidget);
 }
 
 void ezQtLogDockWidget::ResetStats()

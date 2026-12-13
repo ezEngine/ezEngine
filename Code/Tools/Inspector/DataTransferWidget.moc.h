@@ -5,10 +5,10 @@
 #include <Foundation/Containers/Map.h>
 #include <Foundation/IO/MemoryStream.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_DataTransferWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtDataWidget : public ads::CDockWidget, public Ui_DataTransferWidget
+class ezQtDataWidget : public ezQtInspectorDockWidget, public Ui_DataTransferWidget
 {
 public:
   Q_OBJECT

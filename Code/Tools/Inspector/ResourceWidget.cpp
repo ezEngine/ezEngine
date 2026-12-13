@@ -13,17 +13,14 @@
 /// \todo Refcount ? (Max?)
 /// \todo Select Resource -> send to App for preview
 
-void FormatSize(ezStringBuilder& s, ezStringView sPrefix, ezUInt64 uiSize);
-
 ezQtResourceWidget* ezQtResourceWidget::s_pWidget = nullptr;
 
 ezQtResourceWidget::ezQtResourceWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Resource Widget", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Resource Widget", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(ResourceWidgetFrame);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/Resources.svg"));
 
@@ -304,14 +301,14 @@ void ezQtResourceWidget::UpdateTable()
       pByteItem = (ByteSizeItem*)Table->item(iTableRow, 5);
       sTemp.SetFormat("{0} Bytes", res.m_Memory.m_uiMemoryCPU);
       pByteItem->setToolTip(sTemp.GetData());
-      FormatSize(sTemp, "", res.m_Memory.m_uiMemoryCPU);
+      sTemp.SetFormat("{}", ezArgFileSize(res.m_Memory.m_uiMemoryCPU));
       pByteItem->setText(sTemp.GetData());
       pByteItem->m_uiBytes = static_cast<ezUInt32>(res.m_Memory.m_uiMemoryCPU);
 
       pByteItem = (ByteSizeItem*)Table->item(iTableRow, 6);
       sTemp.SetFormat("{0} Bytes", res.m_Memory.m_uiMemoryGPU);
       pByteItem->setToolTip(sTemp.GetData());
-      FormatSize(sTemp, "", res.m_Memory.m_uiMemoryGPU);
+      sTemp.SetFormat("{}", ezArgFileSize(res.m_Memory.m_uiMemoryGPU));
       pByteItem->setText(sTemp.GetData());
       pByteItem->m_uiBytes = static_cast<ezUInt32>(res.m_Memory.m_uiMemoryGPU);
 
