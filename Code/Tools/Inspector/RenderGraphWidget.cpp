@@ -89,17 +89,18 @@ namespace
 ezQtRenderGraphWidget* ezQtRenderGraphWidget::s_pWidget = nullptr;
 
 ezQtRenderGraphWidget::ezQtRenderGraphWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Render Graph", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Render Graph", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(HorizontalSplitter);
+  InitializeUi(this);
 
-  QPalette overviewScrollPalette = OverviewScroll->viewport()->palette();
-  overviewScrollPalette.setColor(QPalette::Window, palette().color(QPalette::Dark));
+  ListsSplitter->setSizes({450, 150});
+  ListsSplitter->setStretchFactor(0, 1);
+  ListsSplitter->setStretchFactor(1, 0);
+
+  OverviewScroll->viewport()->setBackgroundRole(QPalette::Dark);
   OverviewScroll->viewport()->setAutoFillBackground(true);
-  OverviewScroll->viewport()->setPalette(overviewScrollPalette);
 
   connect(Overview, &ezQtRenderGraphOverviewWidget::AccessSelected, this, &ezQtRenderGraphWidget::SelectAccess);
   connect(Overview, &ezQtRenderGraphOverviewWidget::AccessDeselected, this, &ezQtRenderGraphWidget::ClearAccessSelection);
@@ -367,8 +368,7 @@ void ezQtRenderGraphWidget::UpdateSwapChainList()
       iSelectedRow = (ezInt32)i;
   }
 
-  // If the previously selected swap chain is no longer available (or none was selected yet), fall back to
-  // the first one so that there is always a target selected as long as at least one swap chain exists.
+  // If the previously selected swap chain is no longer available (or none was selected yet), fall back to the first one so that there is always a target selected as long as at least one swap chain exists.
   bool bSelectionChanged = false;
   if (iSelectedRow < 0 && SwapChainList->count() > 0)
   {

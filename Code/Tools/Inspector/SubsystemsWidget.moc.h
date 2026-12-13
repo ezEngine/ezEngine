@@ -4,10 +4,10 @@
 #include <Foundation/Configuration/Startup.h>
 #include <Foundation/Containers/Map.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_SubsystemsWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtSubsystemsWidget : public ads::CDockWidget, public Ui_SubsystemsWidget
+class ezQtSubsystemsWidget : public ezQtInspectorDockWidget, public Ui_SubsystemsWidget
 {
 public:
   Q_OBJECT

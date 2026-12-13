@@ -4,10 +4,10 @@
 #include <Foundation/Containers/HashTable.h>
 #include <Foundation/Strings/String.h>
 #include <Foundation/Time/Time.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_FileWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtFileWidget : public ads::CDockWidget, public Ui_FileWidget
+class ezQtFileWidget : public ezQtInspectorDockWidget, public Ui_FileWidget
 {
 public:
   Q_OBJECT

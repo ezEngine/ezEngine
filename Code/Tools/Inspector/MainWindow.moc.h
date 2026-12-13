@@ -38,7 +38,6 @@ public Q_SLOTS:
 private Q_SLOTS:
   void on_ActionShowWindowLog_triggered();
   void on_ActionShowWindowMemory_triggered();
-  void on_ActionShowWindowTime_triggered();
   void on_ActionShowWindowInput_triggered();
   void on_ActionShowWindowCVar_triggered();
   void on_ActionShowWindowReflection_triggered();
@@ -63,7 +62,7 @@ private:
 
 private:
   OnTopMode m_OnTopMode;
-  QTimer* m_pNetworkTimer;
+  QTimer* m_pNetworkTimer = nullptr;
   QString m_sConnectionTarget;
   ezString m_sLastServerName;
   bool m_bConnectedToServer = false;

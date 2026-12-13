@@ -6,6 +6,7 @@
 #include <Inspector/RenderGraphHistogramWidget.moc.h>
 #include <Inspector/RenderGraphOverviewWidget.moc.h>
 #include <Inspector/RenderGraphPreviewWidget.moc.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_RenderGraphWidget.h>
 #include <RendererCore/RenderGraph/RenderGraphInspectionInfo.h>
 #include <RendererCore/RenderGraph/RenderGraphPassObserver.h>
@@ -15,7 +16,7 @@ class QHideEvent;
 class QShowEvent;
 
 /// Dock widget that coordinates render graph inspection telemetry and preview controls.
-class ezQtRenderGraphWidget : public ads::CDockWidget, public Ui_RenderGraphWidget
+class ezQtRenderGraphWidget : public ezQtInspectorDockWidget, public Ui_RenderGraphWidget
 {
   Q_OBJECT
 

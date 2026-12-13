@@ -5,16 +5,16 @@
 #include <GuiFoundation/UIServices/UIServices.moc.h>
 #include <Inspector/MainWindow.moc.h>
 #include <Inspector/PluginsWidget.moc.h>
+#include <QLabel>
 
 ezQtPluginsWidget* ezQtPluginsWidget::s_pWidget = nullptr;
 
 ezQtPluginsWidget::ezQtPluginsWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Plugins Widget", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Plugins Widget", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(TablePlugins);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/Plugin.svg"));
 

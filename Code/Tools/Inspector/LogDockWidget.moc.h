@@ -4,10 +4,10 @@
 #include <Foundation/Containers/Deque.h>
 #include <Foundation/Logging/Log.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_LogDockWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtLogDockWidget : public ads::CDockWidget, public Ui_LogDockWidget
+class ezQtLogDockWidget : public ezQtInspectorDockWidget, public Ui_LogDockWidget
 {
 public:
   Q_OBJECT

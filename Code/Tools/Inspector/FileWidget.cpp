@@ -10,14 +10,13 @@
 ezQtFileWidget* ezQtFileWidget::s_pWidget = nullptr;
 
 ezQtFileWidget::ezQtFileWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "File Operations", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "File Operations", pParent)
 {
   s_pWidget = this;
 
   setIcon(QIcon(":/Icons/Icons/File.svg"));
 
-  setupUi(this);
-  setWidget(Frame);
+  InitializeUi(this);
 
   ResetStats();
 }

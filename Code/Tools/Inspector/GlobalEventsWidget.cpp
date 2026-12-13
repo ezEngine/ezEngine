@@ -5,17 +5,17 @@
 #include <GuiFoundation/UIServices/UIServices.moc.h>
 #include <Inspector/GlobalEventsWidget.moc.h>
 #include <Inspector/MainWindow.moc.h>
+#include <QLabel>
 #include <qlistwidget.h>
 
 ezQtGlobalEventsWidget* ezQtGlobalEventsWidget::s_pWidget = nullptr;
 
 ezQtGlobalEventsWidget::ezQtGlobalEventsWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "Global Events", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "Global Events", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(GlobalEventsFrame);
+  InitializeUi(this);
 
   setIcon(QIcon(":/Icons/Icons/GlobalEvent.svg"));
 

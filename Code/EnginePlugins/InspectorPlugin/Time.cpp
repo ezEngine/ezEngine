@@ -2,20 +2,20 @@
 
 #include <Foundation/Communication/Telemetry.h>
 #include <Foundation/Time/Clock.h>
+#include <Foundation/Utilities/Stats.h>
 
 static void TimeEventHandler(const ezClock::EventData& e)
 {
   if (!ezTelemetry::IsConnectedToClient())
     return;
 
-  ezTelemetryMessage Msg;
-  Msg.SetMessageID('TIME', 'UPDT');
-  Msg.GetWriter() << e.m_sClockName;
-  Msg.GetWriter() << ezTime::Now();
-  Msg.GetWriter() << e.m_RawTimeStep;
-  Msg.GetWriter() << e.m_SmoothedTimeStep;
+  ezStringBuilder sStatName;
 
-  ezTelemetry::Broadcast(ezTelemetry::Unreliable, Msg);
+  sStatName.SetFormat("Time/{0}/Raw[ms]", e.m_sClockName);
+  ezStats::SetStat(sStatName, e.m_RawTimeStep.GetMilliseconds());
+
+  sStatName.SetFormat("Time/{0}/Smoothed[ms]", e.m_sClockName);
+  ezStats::SetStat(sStatName, e.m_SmoothedTimeStep.GetMilliseconds());
 }
 
 void AddTimeEventHandler()

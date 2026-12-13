@@ -4,10 +4,10 @@
 #include <Foundation/Basics.h>
 #include <Foundation/Containers/Map.h>
 #include <Foundation/Strings/String.h>
+#include <Inspector/Widgets/InspectorDockWidget.h>
 #include <Inspector/ui_InputWidget.h>
-#include <ads/DockWidget.h>
 
-class ezQtInputWidget : public ads::CDockWidget, public Ui_InputWidget
+class ezQtInputWidget : public ezQtInspectorDockWidget, public Ui_InputWidget
 {
 public:
   Q_OBJECT

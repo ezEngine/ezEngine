@@ -32,12 +32,11 @@ public:
 ezQtCVarsWidget* ezQtCVarsWidget::s_pWidget = nullptr;
 
 ezQtCVarsWidget::ezQtCVarsWidget(ads::CDockManager* pDockManager, QWidget* pParent)
-  : ads::CDockWidget(pDockManager, "CVars", pParent)
+  : ezQtInspectorDockWidget(pDockManager, "CVars", pParent)
 {
   s_pWidget = this;
 
-  setupUi(this);
-  setWidget(CVarWidget);
+  InitializeUi(this);
 
   setIcon(QIcon(":/GuiFoundation/Icons/CVar.svg"));
 
