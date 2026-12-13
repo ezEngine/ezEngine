@@ -11,7 +11,7 @@ ezAiNavMeshSector::ezAiNavMeshSector()
 {
   m_FlagRequested = 0;
   m_FlagInvalidate = 0;
-  m_FlagUpdateAvailable = 0;
+  m_FlagBuilding = 0;
   m_FlagUsable = 0;
 }
 
@@ -142,7 +142,7 @@ void ezAiNavMesh::InvalidateSector(SectorID sectorID, bool bRebuildAsSoonAsPossi
 
   auto& sector = it.Value();
 
-  if (sector.m_FlagInvalidate == 0 && (sector.m_FlagUsable == 1 || sector.m_FlagUpdateAvailable == 1))
+  if (sector.m_FlagInvalidate == 0 && (sector.m_FlagUsable == 1 || sector.m_FlagBuilding == 1))
   {
     if (bRebuildAsSoonAsPossible)
     {
@@ -159,15 +159,20 @@ void ezAiNavMesh::InvalidateSector(SectorID sectorID, bool bRebuildAsSoonAsPossi
 
 void ezAiNavMesh::FinalizeSectorUpdates()
 {
-  EZ_LOCK(m_Mutex);
+  ezHybridArray<SectorID, 16> finishedSectors;
+  {
+    EZ_LOCK(m_Mutex);
+    finishedSectors = m_UpdatingSectors;
+    m_UpdatingSectors.Clear();
+  }
 
-  for (auto sectorID : m_UpdatingSectors)
+  for (auto sectorID : finishedSectors)
   {
     const auto coord = CalculateSectorCoord(sectorID);
 
     auto& sector = m_Sectors[sectorID];
 
-    EZ_ASSERT_DEV(sector.m_FlagUpdateAvailable == 1, "Invalid sector update state");
+    EZ_ASSERT_DEV(sector.m_FlagBuilding == 1, "Invalid sector update state");
 
     if (!sector.m_NavmeshDataCur.IsEmpty())
     {
@@ -206,11 +211,11 @@ void ezAiNavMesh::FinalizeSectorUpdates()
     }
 
     sector.m_FlagInvalidate = 0;
-    sector.m_FlagUpdateAvailable = 0;
+    sector.m_FlagBuilding = 0;
     // sector.m_FlagRequested = 0; // do not reset the requested flag
   }
 
-  m_UpdatingSectors.Clear();
+  ezHybridArray<SectorID, 16> stillBuilding;
 
   for (auto sectorID : m_UnloadingSectors)
   {
@@ -219,6 +224,13 @@ void ezAiNavMesh::FinalizeSectorUpdates()
     // Sector has been requested since then, don't unload it.
     if (sector.m_FlagRequested == 1)
       continue;
+
+    // a task writes the sector now: unload it after the task is done
+    if (sector.m_FlagBuilding == 1)
+    {
+      stillBuilding.PushBack(sectorID);
+      continue;
+    }
 
     if (!sector.m_NavmeshDataCur.IsEmpty())
     {
@@ -235,22 +247,33 @@ void ezAiNavMesh::FinalizeSectorUpdates()
 
     sector.m_FlagRequested = 0;
     sector.m_FlagInvalidate = 0;
-    sector.m_FlagUpdateAvailable = 0;
     sector.m_FlagUsable = 0;
   }
 
-  m_UnloadingSectors.Clear();
+  m_UnloadingSectors = stillBuilding;
 }
 
-ezAiNavMesh::SectorID ezAiNavMesh::RetrieveRequestedSector()
+ezAiNavMesh::SectorID ezAiNavMesh::RetrieveRequestedSector(ezAiNavMeshSector*& out_pSector)
 {
-  if (m_RequestedSectors.IsEmpty())
-    return ezInvalidIndex;
+  out_pSector = nullptr;
 
-  ezAiNavMesh::SectorID id = m_RequestedSectors.PeekFront();
-  m_RequestedSectors.PopFront();
+  for (ezUInt32 i = 0; i < m_RequestedSectors.GetCount(); ++i)
+  {
+    const SectorID id = m_RequestedSectors[i];
+    ezAiNavMeshSector& sector = m_Sectors[id];
 
-  return id;
+    // A sector that was invalidated while a task builds it stays requested: it is built again after that task is done.
+    if (sector.m_FlagBuilding == 1)
+      continue;
+
+    m_RequestedSectors.RemoveAtAndCopy(i);
+
+    sector.m_FlagBuilding = 1;
+    out_pSector = &sector; // ezMap does not move its elements, thus the pointer stays valid while other sectors are added
+    return id;
+  }
+
+  return ezInvalidIndex;
 }
 
 ezVec2 ezAiNavMesh::GetSectorPositionOffset(ezVec2I32 vCoord) const

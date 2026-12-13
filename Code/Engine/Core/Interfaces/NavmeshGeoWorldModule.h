@@ -32,6 +32,9 @@ protected:
 public:
   /// Retrieves triangles within a specified area for navmesh generation.
   ///
+  /// Called from tasks that build navmesh sectors, also from several of them at the same time (see the CVar
+  /// AI.Navmesh.MaxParallelSectorBuilds). Thus an implementation must allow concurrent calls, and must not change the world.
+  ///
   /// \param uiCollisionLayer The collision layer to query for geometry
   /// \param box The bounding box defining the area to retrieve geometry from
   /// \param out_triangles Array to fill with triangles found in the specified area

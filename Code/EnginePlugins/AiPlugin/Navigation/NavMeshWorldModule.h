@@ -38,8 +38,15 @@ private:
 
   // TODO: this is a hacky solution to delay the navmesh generation until after Physics has been set up.
   ezUInt32 m_uiUpdateDelay = 10;
-  ezTaskGroupID m_GenerateSectorTaskID;
-  ezSharedPtr<ezNavMeshSectorGenerationTask> m_pGenerateSectorTask;
+
+  /// One sector that a task builds. Several at the same time, see the CVar AI.Navmesh.MaxParallelSectorBuilds.
+  struct SectorBuild
+  {
+    ezTaskGroupID m_TaskID;
+    ezSharedPtr<ezNavMeshSectorGenerationTask> m_pTask;
+  };
+
+  ezDynamicArray<SectorBuild> m_SectorBuilds;
 
   ezAiNavigationConfig m_Config;
 

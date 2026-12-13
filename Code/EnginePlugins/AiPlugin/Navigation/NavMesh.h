@@ -43,6 +43,8 @@ struct ezAiNavMeshInputGeo final
 };
 
 /// State about a single sector (tile / cell) of an ezAiNavMesh
+///
+/// The flags are only read and written on the main thread. A task that builds the sector only writes m_NavmeshDataNew.
 struct ezAiNavMeshSector final
 {
   ezAiNavMeshSector();
@@ -50,7 +52,7 @@ struct ezAiNavMeshSector final
 
   ezUInt8 m_FlagRequested : 1;
   ezUInt8 m_FlagInvalidate : 1;
-  ezUInt8 m_FlagUpdateAvailable : 1;
+  ezUInt8 m_FlagBuilding : 1; ///< A task builds the sector now, see ezAiNavMesh::RetrieveRequestedSector().
   ezUInt8 m_FlagUsable : 1;
 
   ezDataBuffer m_NavmeshDataCur;
@@ -110,10 +112,17 @@ public:
   /// Otherwise, it will be unloaded and will not be rebuilt until it is requested again.
   void InvalidateSector(const ezVec2& vCenter, const ezVec2& vHalfExtents, bool bRebuildAsSoonAsPossible);
 
+  /// Main thread. Adds the sectors that tasks finished building to the navmesh, and unloads the sectors that were
+  /// invalidated without a rebuild.
   void FinalizeSectorUpdates();
 
-  SectorID RetrieveRequestedSector();
-  void BuildSector(SectorID sectorID, const ezNavmeshGeoWorldModuleInterface* pGeo);
+  /// Main thread. Takes the oldest requested sector that is not being built already and marks it as being built.
+  /// Returns ezInvalidIndex when there is none. Pass the sector to BuildSector().
+  SectorID RetrieveRequestedSector(ezAiNavMeshSector*& out_pSector);
+
+  /// Any thread. Builds the data of a sector from RetrieveRequestedSector(). Several sectors can be built at the same
+  /// time, thus pGeo must allow calls from several threads at once. FinalizeSectorUpdates() then adds the sector.
+  void BuildSector(SectorID sectorID, ezAiNavMeshSector& ref_sector, const ezNavmeshGeoWorldModuleInterface* pGeo);
 
   const dtNavMesh* GetDetourNavMesh() const { return m_pNavMesh; }
 
@@ -136,7 +145,7 @@ private:
   ezDeque<SectorID> m_RequestedSectors;
 
   ezMutex m_Mutex;
-  ezDynamicArray<SectorID> m_UpdatingSectors;
+  ezDynamicArray<SectorID> m_UpdatingSectors; ///< built by a task, not added yet. Protected by m_Mutex.
 
   ezDynamicArray<SectorID> m_UnloadingSectors;
 };

@@ -9,6 +9,7 @@ class ezNavMeshSectorGenerationTask : public ezTask
 {
 public:
   ezAiNavMesh::SectorID m_SectorID = ezInvalidIndex;
+  ezAiNavMeshSector* m_pSector = nullptr;
   ezAiNavMesh* m_pWorldNavMesh = nullptr;
   const ezNavmeshGeoWorldModuleInterface* m_pNavGeo = nullptr;
 
