@@ -1,10 +1,7 @@
 #include <RendererCore/RendererCorePCH.h>
 
 #include <Core/Graphics/Geometry.h>
-#include <Foundation/SimdMath/SimdVec4f.h>
 #include <RendererCore/Rasterizer/RasterizerObject.h>
-#include <RendererCore/Rasterizer/Thirdparty/Occluder.h>
-#include <RendererCore/Rasterizer/Thirdparty/VectorMath.h>
 
 ezMutex ezRasterizerObject::s_Mutex;
 ezMap<ezString, ezSharedPtr<ezRasterizerObject>> ezRasterizerObject::s_Objects;
@@ -12,75 +9,34 @@ ezMap<ezString, ezSharedPtr<ezRasterizerObject>> ezRasterizerObject::s_Objects;
 ezRasterizerObject::ezRasterizerObject() = default;
 ezRasterizerObject::~ezRasterizerObject() = default;
 
-#if EZ_ENABLED(EZ_RASTERIZER_SUPPORTED)
-
-// needed for ezHybridArray below
-EZ_DEFINE_AS_POD_TYPE(__m128);
-
 void ezRasterizerObject::CreateMesh(const ezGeometry& geo)
 {
-  ezTempHybridArray<__m128, 64> vertices;
-  vertices.Reserve(geo.GetPolygons().GetCount() * 4);
+  const auto& vertices = geo.GetVertices();
 
-  Aabb bounds;
+  m_Vertices.SetCountUninitialized(vertices.GetCount());
+  m_LocalBounds = ezBoundingBox::MakeInvalid();
 
-  auto addVtx = [&](ezVec3 vtxPos)
+  for (ezUInt32 i = 0; i < vertices.GetCount(); ++i)
   {
-    ezSimdVec4f v;
-    v.Load<4>(vtxPos.GetAsPositionVec4().GetData());
-    vertices.PushBack(v.m_v);
-  };
+    const ezVec3& vPos = vertices[i].m_vPosition;
+    // z goes into the fourth component: with the vertex layout (stride 16, y at 4, z at 12) MOC loads each vertex
+    // as one 16 byte vector and uses its fast gather path. It ignores the third component.
+    m_Vertices[i].Set(vPos.x, vPos.y, 0.0f, vPos.z);
+    m_LocalBounds.ExpandToInclude(vPos);
+  }
 
+  m_Indices.Clear();
+
+  // Triangle fan, polygons are expected to be convex.
   for (const auto& poly : geo.GetPolygons())
   {
-    const ezUInt32 uiNumVertices = poly.m_Vertices.GetCount();
-    ezUInt32 uiQuadVtx = 0;
-
-    // ignore complex polygons entirely
-    if (uiNumVertices > 4)
-      continue;
-
-    for (ezUInt32 i = 0; i < uiNumVertices; ++i)
+    for (ezUInt32 i = 2; i < poly.m_Vertices.GetCount(); ++i)
     {
-      if (uiQuadVtx == 4)
-      {
-        // TODO: restart next quad (also flip this one's front face)
-        break;
-      }
-
-      const ezUInt32 vtxIdx = poly.m_Vertices[i];
-
-      addVtx(geo.GetVertices()[vtxIdx].m_vPosition);
-
-      bounds.include(vertices.PeekBack());
-      ++uiQuadVtx;
+      m_Indices.PushBack(poly.m_Vertices[0]);
+      m_Indices.PushBack(poly.m_Vertices[i - 1]);
+      m_Indices.PushBack(poly.m_Vertices[i]);
     }
-
-    // if the polygon is a triangle, duplicate the last vertex to make it a degenerate quad
-    if (uiQuadVtx == 3)
-    {
-      vertices.PushBack(vertices.PeekBack());
-      ++uiQuadVtx;
-    }
-
-    if (uiQuadVtx == 4)
-    {
-      const ezUInt32 n = vertices.GetCount();
-
-      // swap two vertices in the quad to flip the front face (different convention between EZ and the rasterizer)
-      ezMath::Swap(vertices[n - 1], vertices[n - 3]);
-    }
-
-    EZ_ASSERT_DEV(uiQuadVtx == 4, "Degenerate polygon encountered");
   }
-
-  // pad vertices to 32 for proper alignment during baking
-  while (vertices.GetCount() % 32 != 0)
-  {
-    vertices.PushBack(vertices[0]);
-  }
-
-  m_Occluder.bake(vertices.GetData(), vertices.GetCount(), bounds.m_min, bounds.m_max);
 }
 
 ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::GetObject(ezStringView sUniqueName)
@@ -95,54 +51,7 @@ ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::GetObject(ezStringView
   return nullptr;
 }
 
-ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateBox(const ezVec3& vFullExtents)
-{
-  EZ_LOCK(s_Mutex);
-
-  ezStringBuilder sName;
-  sName.SetFormat("Box-{}-{}-{}", vFullExtents.x, vFullExtents.y, vFullExtents.z);
-
-  ezSharedPtr<ezRasterizerObject>& pObj = s_Objects[sName];
-
-  if (pObj == nullptr)
-  {
-    pObj = EZ_NEW(ezFoundation::GetAlignedAllocator(), ezRasterizerObject);
-
-    ezGeometry geometry;
-    geometry.AddBox(vFullExtents, false, {});
-
-    pObj->CreateMesh(geometry);
-  }
-
-  return pObj;
-}
-
-ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateQuadX(const ezVec2& vYZExtents)
-{
-  EZ_LOCK(s_Mutex);
-
-  ezStringBuilder sName;
-  sName.SetFormat("Quad-{}-{}", vYZExtents.x, vYZExtents.y);
-
-  ezSharedPtr<ezRasterizerObject>& pObj = s_Objects[sName];
-
-  if (pObj == nullptr)
-  {
-    pObj = EZ_NEW(ezFoundation::GetAlignedAllocator(), ezRasterizerObject);
-
-    ezGeometry::GeoOptions opt;
-    opt.m_MainAxis = ezBasisAxis::PositiveX;
-
-    ezGeometry geometry;
-    geometry.AddRect(vYZExtents, 1, 1, opt);
-
-    pObj->CreateMesh(geometry);
-  }
-
-  return pObj;
-}
-
-ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateMesh(ezStringView sUniqueName, const ezGeometry& geometry)
+ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::GetOrCreate(ezStringView sUniqueName, ezDelegate<void(ezRasterizerObject&)> init)
 {
   EZ_LOCK(s_Mutex);
 
@@ -152,36 +61,41 @@ ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateMesh(ezStringVie
   {
     pObj = EZ_NEW(ezFoundation::GetAlignedAllocator(), ezRasterizerObject);
 
-    pObj->CreateMesh(geometry);
+    init(*pObj);
   }
 
   return pObj;
 }
 
-#else
-
-void ezRasterizerObject::CreateMesh(const ezGeometry& geo)
-{
-}
-
-ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::GetObject(ezStringView sUniqueName)
-{
-  return nullptr;
-}
-
 ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateBox(const ezVec3& vFullExtents)
 {
-  return nullptr;
+  ezStringBuilder sName;
+  sName.SetFormat("Box-{}-{}-{}", vFullExtents.x, vFullExtents.y, vFullExtents.z);
+
+  return GetOrCreate(sName, [&](ezRasterizerObject& ref_obj)
+    {
+      ezGeometry geometry;
+      geometry.AddBox(vFullExtents, false, {});
+      ref_obj.CreateMesh(geometry); });
 }
 
 ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateQuadX(const ezVec2& vYZExtents)
 {
-  return nullptr;
+  ezStringBuilder sName;
+  sName.SetFormat("Quad-{}-{}", vYZExtents.x, vYZExtents.y);
+
+  return GetOrCreate(sName, [&](ezRasterizerObject& ref_obj)
+    {
+      ezGeometry::GeoOptions opt;
+      opt.m_MainAxis = ezBasisAxis::PositiveX;
+
+      ezGeometry geometry;
+      geometry.AddRect(vYZExtents, 1, 1, opt);
+      ref_obj.CreateMesh(geometry); });
 }
 
 ezSharedPtr<const ezRasterizerObject> ezRasterizerObject::CreateMesh(ezStringView sUniqueName, const ezGeometry& geometry)
 {
-  return nullptr;
+  return GetOrCreate(sUniqueName, [&](ezRasterizerObject& ref_obj)
+    { ref_obj.CreateMesh(geometry); });
 }
-
-#endif
