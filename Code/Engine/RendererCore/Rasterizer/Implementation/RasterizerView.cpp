@@ -38,8 +38,8 @@ namespace
   {
     EZ_ASSERT_RELEASE((ezUInt32)impl < (ezUInt32)ezRasterizerImplementation::Auto, "Invalid rasterizer implementation: {0}", (ezInt32)impl);
 
-    // The native implementations are only compiled for x86.
-#if EZ_DISABLED(EZ_PLATFORM_ARCH_X86)
+    // The native implementations are only compiled for non-macOS x86.
+#if EZ_DISABLED(EZ_PLATFORM_ARCH_X86) || EZ_ENABLED(EZ_PLATFORM_OSX)
     impl = ezRasterizerImplementation::Generic;
 #endif
 
@@ -66,7 +66,7 @@ namespace
     return ezRasterizerImplementation::Generic;
   }
 
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
   void* MOCAlignedAlloc(size_t uiAlignment, size_t uiSize)
   {
     return ezFoundation::GetAlignedAllocator()->Allocate(uiSize, static_cast<ezUInt32>(uiAlignment));
@@ -111,7 +111,7 @@ bool ezRasterizerView::IsImplementationSupported(ezRasterizerImplementation impl
 {
   switch (impl)
   {
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
     case ezRasterizerImplementation::SSE2:
       return ezSystemInformation::Get().GetCpuFeatures().HW_SSE2;
     case ezRasterizerImplementation::SSE41:
@@ -287,7 +287,7 @@ void ezRasterizerView::CreateRasterizer()
   {
     if (m_Implementation == ezRasterizerImplementation::Generic)
       m_pMOC = ezCreateGenericMOC();
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
     else
     {
       // A requested instruction set that the CPU doesn't support is downgraded by the library.
@@ -307,8 +307,8 @@ void ezRasterizerView::DestroyRasterizer()
   if (m_pMOC == nullptr)
     return;
 
-    // MaskedOcclusionCulling::Destroy() frees any instance with the callbacks it was created with, but it is only compiled for x86.
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
+  // The native implementation is only compiled for non-macOS x86.
+#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
   MaskedOcclusionCulling::Destroy(m_pMOC);
 #else
   ezDestroyGenericMOC(m_pMOC);
