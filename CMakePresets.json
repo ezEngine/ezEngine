@@ -52,8 +52,8 @@
       "inherits" : ["linux-base"],
       "hidden": true,
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER" : "clang++-14",
-        "CMAKE_C_COMPILER" : "clang-14"
+        "CMAKE_CXX_COMPILER" : "clang++",
+        "CMAKE_C_COMPILER" : "clang"
       }
     },
     {

@@ -195,6 +195,8 @@ protected:
   virtual ezUniquePtr<ezWindowOutputTargetGAL> CreateMainOutputTarget(ezWindowPlatformShared* pMainWindow);
 
   /// Creates a default render view. Unless overridden, OnActivation() will do this for the main window.
+  ///
+  /// When a swapchain is set, viewportSize is its actual size, which may differ from the window's client area size.
   virtual void SetupMainView(ezGALSwapChainHandle hSwapChain, ezSizeU32 viewportSize);
 
   /// Configures available input devices, e.g. sets mouse speed, cursor clipping, etc.
