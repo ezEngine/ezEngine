@@ -38,7 +38,7 @@ ezResult ezRasterizerTest::InitializeSubTest(ezInt32 iIdentifier)
   constexpr ezUInt32 uiHeight = 480;
   EZ_SUCCEED_OR_RETURN(CreateWindow(uiWidth, uiHeight));
 
-  m_pView = EZ_DEFAULT_NEW(ezRasterizerView, static_cast<ezRasterizerImplementation>(iIdentifier));
+  m_pView = EZ_NEW(ezFoundation::GetAlignedAllocator(), ezRasterizerView, static_cast<ezRasterizerImplementation>(iIdentifier));
   m_pView->SetResolution(uiWidth, uiHeight, 0.0f);
   m_Camera.SetCameraMode(ezCameraMode::PerspectiveFixedFovX, 70.0f, 0.1f, 200.0f);
   m_pView->SetCamera(&m_Camera);

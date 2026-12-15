@@ -127,7 +127,7 @@ private:
   };
 
   ezRasterizerImplementation m_Implementation = ezRasterizerImplementation::Generic;
-  ezEventSubscriptionID m_uiImplementationSubscription = 0;
+  ezEventSubscriptionID m_ImplementationSubscription = 0;
   MaskedOcclusionCulling* m_pMOC = nullptr;
 
   ezUInt32 m_uiResolutionX = 0;

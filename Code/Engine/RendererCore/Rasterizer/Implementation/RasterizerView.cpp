@@ -145,14 +145,14 @@ ezRasterizerView::ezRasterizerView(ezRasterizerImplementation impl)
 
   if (bResolveFromCVar)
   {
-    m_uiImplementationSubscription = cvar_SpatialCullingOcclusionImplementation.m_CVarEvents.AddEventHandler(
+    m_ImplementationSubscription = cvar_SpatialCullingOcclusionImplementation.m_CVarEvents.AddEventHandler(
       ezDelegate<void(const ezCVarEvent&)>(&ezRasterizerView::OnOcclusionImplementationChanged, this));
   }
 }
 
 ezRasterizerView::~ezRasterizerView()
 {
-  cvar_SpatialCullingOcclusionImplementation.m_CVarEvents.RemoveEventHandler(m_uiImplementationSubscription);
+  cvar_SpatialCullingOcclusionImplementation.m_CVarEvents.RemoveEventHandler(m_ImplementationSubscription);
 
   DestroyRasterizer();
 }

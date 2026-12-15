@@ -36,31 +36,31 @@
 
 #define FORCE_INLINE EZ_ALWAYS_INLINE
 
-static FORCE_INLINE unsigned long find_clear_lsb(unsigned int* mask)
+static FORCE_INLINE unsigned long find_clear_lsb(unsigned int* pMask)
 {
-  const ezUInt32 uiValue = *mask;
+  const ezUInt32 uiValue = *pMask;
   const ezUInt32 uiIndex = ezMath::FirstBitLow(uiValue);
-  *mask = uiValue & (uiValue - 1);
+  *pMask = uiValue & (uiValue - 1);
   return uiIndex;
 }
 
-static FORCE_INLINE void* moc_aligned_alloc(size_t alignment, size_t size)
+static FORCE_INLINE void* moc_aligned_alloc(size_t uiAlignment, size_t uiSize)
 {
-  return ezFoundation::GetAlignedAllocator()->Allocate(size, static_cast<ezUInt32>(alignment));
+  return ezFoundation::GetAlignedAllocator()->Allocate(uiSize, static_cast<ezUInt32>(uiAlignment));
 }
 
-static FORCE_INLINE void moc_aligned_free(void* ptr)
+static FORCE_INLINE void moc_aligned_free(void* pPtr)
 {
-  ezFoundation::GetAlignedAllocator()->Deallocate(ptr);
+  ezFoundation::GetAlignedAllocator()->Deallocate(pPtr);
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Typedefs and forward declarations
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-typedef MaskedOcclusionCulling::pfnAlignedAlloc pfnAlignedAlloc;
-typedef MaskedOcclusionCulling::pfnAlignedFree pfnAlignedFree;
-typedef MaskedOcclusionCulling::VertexLayout VertexLayout;
+using pfnAlignedAlloc = MaskedOcclusionCulling::pfnAlignedAlloc;
+using pfnAlignedFree = MaskedOcclusionCulling::pfnAlignedFree;
+using VertexLayout = MaskedOcclusionCulling::VertexLayout;
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // SIMD configuration for 4-lane generic implementation
@@ -73,13 +73,13 @@ typedef MaskedOcclusionCulling::VertexLayout VertexLayout;
 // Types: map __mw/__mwi to ezSimd types, __m128/__m128i also to the same types
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-typedef ezSimdVec4f __mw;
-typedef ezSimdVec4i __mwi;
+using __mw = ezSimdVec4f;
+using __mwi = ezSimdVec4i;
 
 // The Common.inl also uses raw __m128/__m128i for 128-bit operations (frustum planes, etc.)
 // In the generic copy these have been renamed to __mocm128/__mocm128i.
-typedef ezSimdVec4f __mocm128;
-typedef ezSimdVec4i __mocm128i;
+using __mocm128 = ezSimdVec4f;
+using __mocm128i = ezSimdVec4i;
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // Lane index and tile layout constants
@@ -188,9 +188,9 @@ static FORCE_INLINE ezSimdVec4f _mmw_fmsub_ps(const ezSimdVec4f& a, const ezSimd
 }
 
 // blendv: select b where mask sign bit is set, else a
-static FORCE_INLINE ezSimdVec4f _mmw_blendv_ps(const ezSimdVec4f& a, const ezSimdVec4f& b, const ezSimdVec4f& mask)
+static FORCE_INLINE ezSimdVec4f _mmw_blendv_ps(const ezSimdVec4f& a, const ezSimdVec4f& b, const ezSimdVec4f& vMask)
 {
-  ezSimdVec4b cmp = mask.ReinterpretAsInt() < ezSimdVec4i(0); // sign bit test
+  ezSimdVec4b cmp = vMask.ReinterpretAsInt() < ezSimdVec4i(0); // sign bit test
   return ezSimdVec4f::Select(cmp, b, a);
 }
 
@@ -211,15 +211,15 @@ static FORCE_INLINE ezSimdVec4f _mmw_ceil_ps(const ezSimdVec4f& a)
 }
 
 // Shuffle: _mm_shuffle_ps(a, b, imm8) - pick 2 from a, 2 from b based on immediate
-static FORCE_INLINE ezSimdVec4f _mmw_shuffle_ps(const ezSimdVec4f& a, const ezSimdVec4f& b, int imm)
+static FORCE_INLINE ezSimdVec4f _mmw_shuffle_ps(const ezSimdVec4f& a, const ezSimdVec4f& b, int iImm)
 {
   float va[4], vb[4], result[4];
   a.Store<4>(va);
   b.Store<4>(vb);
-  result[0] = va[(imm >> 0) & 3];
-  result[1] = va[(imm >> 2) & 3];
-  result[2] = vb[(imm >> 4) & 3];
-  result[3] = vb[(imm >> 6) & 3];
+  result[0] = va[(iImm >> 0) & 3];
+  result[1] = va[(iImm >> 2) & 3];
+  result[2] = vb[(iImm >> 4) & 3];
+  result[3] = vb[(iImm >> 6) & 3];
   ezSimdVec4f r;
   r.Load<4>(result);
   return r;
@@ -230,9 +230,9 @@ static FORCE_INLINE ezSimdVec4f _mmw_shuffle_ps(const ezSimdVec4f& a, const ezSi
 
 #define _mmw_cvtepi32_ps(v) ((v).ToFloat())
 
-static FORCE_INLINE ezSimdVec4i _mmw_blendv_epi32(const ezSimdVec4i& a, const ezSimdVec4i& b, const ezSimdVec4i& mask)
+static FORCE_INLINE ezSimdVec4i _mmw_blendv_epi32(const ezSimdVec4i& a, const ezSimdVec4i& b, const ezSimdVec4i& vMask)
 {
-  ezSimdVec4b cmp = mask < ezSimdVec4i(0);
+  ezSimdVec4b cmp = vMask < ezSimdVec4i(0);
   return ezSimdVec4i::Select(cmp, b, a);
 }
 
@@ -278,24 +278,24 @@ static FORCE_INLINE ezSimdVec4i _mmw_sub_epi32(const ezSimdVec4i& a, const ezSim
   return a - b;
 }
 
-static FORCE_INLINE ezSimdVec4i _mmw_srai_epi32(const ezSimdVec4i& v, int imm)
+static FORCE_INLINE ezSimdVec4i _mmw_srai_epi32(const ezSimdVec4i& v, int iImm)
 {
-  return v >> (ezUInt32)imm;
+  return v >> (ezUInt32)iImm;
 }
-static FORCE_INLINE ezSimdVec4i _mmw_srli_epi32(const ezSimdVec4i& v, int imm)
+static FORCE_INLINE ezSimdVec4i _mmw_srli_epi32(const ezSimdVec4i& v, int iImm)
 {
   // Logical right shift: use unsigned cast
   ezSimdVec4u u;
   u.m_v = (ezInternal::QuadUInt)v.m_v;
-  u = u >> (ezUInt32)imm;
+  u = u >> (ezUInt32)iImm;
   ezSimdVec4i r;
   r.m_v = (ezInternal::QuadInt)u.m_v;
   return r;
 }
 
-static FORCE_INLINE ezSimdVec4i _mmw_slli_epi32(const ezSimdVec4i& v, int imm)
+static FORCE_INLINE ezSimdVec4i _mmw_slli_epi32(const ezSimdVec4i& v, int iImm)
 {
-  return v << (ezUInt32)imm;
+  return v << (ezUInt32)iImm;
 }
 
 static FORCE_INLINE ezSimdVec4i _mmw_cmpeq_epi32(const ezSimdVec4i& a, const ezSimdVec4i& b)
@@ -358,9 +358,9 @@ static FORCE_INLINE ezSimdVec4i _mmw_transpose_epi8(const ezSimdVec4i& a)
 }
 
 // Dynamic per-lane left shift of all-ones mask
-static FORCE_INLINE ezSimdVec4i _mmw_sllv_ones(const ezSimdVec4i& ishift)
+static FORCE_INLINE ezSimdVec4i _mmw_sllv_ones(const ezSimdVec4i& vIshift)
 {
-  return ezSimdVec4i(ezSimdVec4u(0xFFFFFFFFu) << ezSimdVec4u(ishift));
+  return ezSimdVec4i(ezSimdVec4u(0xFFFFFFFFu) << ezSimdVec4u(vIshift));
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -455,42 +455,42 @@ static FORCE_INLINE ezSimdVec4f _mmx_dp4_ps(const ezSimdVec4f& a, const ezSimdVe
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 template <typename T, typename Y>
-static FORCE_INLINE T simd_cast(Y A);
+static FORCE_INLINE T simd_cast(Y a);
 
 template <>
-FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(float A)
+FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(float a)
 {
-  return ezSimdVec4f(A);
+  return ezSimdVec4f(a);
 }
 
 template <>
-FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(ezSimdVec4i A)
+FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(ezSimdVec4i a)
 {
-  return A.ReinterpretAsFloat();
+  return a.ReinterpretAsFloat();
 }
 
 template <>
-FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(ezSimdVec4f A)
+FORCE_INLINE ezSimdVec4f simd_cast<ezSimdVec4f>(ezSimdVec4f a)
 {
-  return A;
+  return a;
 }
 
 template <>
-FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(int A)
+FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(int a)
 {
-  return ezSimdVec4i(A);
+  return ezSimdVec4i(a);
 }
 
 template <>
-FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(ezSimdVec4f A)
+FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(ezSimdVec4f a)
 {
-  return A.ReinterpretAsInt();
+  return a.ReinterpretAsInt();
 }
 
 template <>
-FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(ezSimdVec4i A)
+FORCE_INLINE ezSimdVec4i simd_cast<ezSimdVec4i>(ezSimdVec4i a)
 {
-  return A;
+  return a;
 }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -527,20 +527,20 @@ static FORCE_INLINE const MocAliasedInt* simd_i32(const ezSimdVec4i& a)
 // Specialized vertex gather function for generic implementation
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-static FORCE_INLINE void GatherVertices(ezSimdVec4f* vtxX, ezSimdVec4f* vtxY, ezSimdVec4f* vtxW,
-  const float* inVtx, const unsigned int* inTrisPtr, int numLanes, const VertexLayout& vtxLayout)
+static FORCE_INLINE void GatherVertices(ezSimdVec4f* pVtxX, ezSimdVec4f* pVtxY, ezSimdVec4f* pVtxW,
+  const float* pInVtx, const unsigned int* pInTrisPtr, int iNumLanes, const VertexLayout& vtxLayout)
 {
-  for (int lane = 0; lane < numLanes; lane++)
+  for (int lane = 0; lane < iNumLanes; lane++)
   {
     for (int i = 0; i < 3; i++)
     {
-      const char* vPtrX = (const char*)inVtx + inTrisPtr[lane * 3 + i] * vtxLayout.mStride;
+      const char* vPtrX = (const char*)pInVtx + pInTrisPtr[lane * 3 + i] * vtxLayout.mStride;
       const char* vPtrY = vPtrX + vtxLayout.mOffsetY;
       const char* vPtrW = vPtrX + vtxLayout.mOffsetW;
 
-      simd_f32(vtxX[i])[lane] = *((const float*)vPtrX);
-      simd_f32(vtxY[i])[lane] = *((const float*)vPtrY);
-      simd_f32(vtxW[i])[lane] = *((const float*)vPtrW);
+      simd_f32(pVtxX[i])[lane] = *((const float*)vPtrX);
+      simd_f32(pVtxY[i])[lane] = *((const float*)vPtrY);
+      simd_f32(pVtxW[i])[lane] = *((const float*)vPtrW);
     }
   }
 }

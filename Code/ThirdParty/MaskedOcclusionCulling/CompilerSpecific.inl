@@ -87,14 +87,14 @@
 		free(ptr);
 	}
 
-// ezEngine: GCC 12+ and Clang 16+ already define __cpuidex and _xgetbv in their headers. Defining them again
-// fails to compile with these compilers.
+// ezEngine: GCC 12+ and Clang 16+ already define __cpuidex in their headers. Defining it again fails to compile
+// with these compilers.
 #if !(defined(__GNUC__) && __GNUC__ >= 12) && !(defined(__clang_major__) && __clang_major__ >= 16)
 	FORCE_INLINE void __cpuidex(int* cpuinfo, int function, int subfunction)
 	{
 		__cpuid_count(function, subfunction, cpuinfo[0], cpuinfo[1], cpuinfo[2], cpuinfo[3]);
 	}
-
+#ifndef _xgetbv
 	FORCE_INLINE unsigned long long _xgetbv(unsigned int index)
 	{
 		unsigned int eax, edx;
@@ -105,6 +105,7 @@
 		);
 		return ((unsigned long long)edx << 32) | eax;
 	}
+#endif
 #endif
 
 #else
