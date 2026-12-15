@@ -307,7 +307,7 @@ void ezRasterizerView::DestroyRasterizer()
   if (m_pMOC == nullptr)
     return;
 
-  // The native implementation is only compiled for non-macOS x86.
+    // The native implementation is only compiled for non-macOS x86.
 #if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
   MaskedOcclusionCulling::Destroy(m_pMOC);
 #else
