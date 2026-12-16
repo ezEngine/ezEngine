@@ -148,14 +148,15 @@ ezResult ezWindowGLFW::InitializeWindow()
         m_CreationDescription.m_Resolution.height = pVideoMode->height;
         m_CreationDescription.m_Position.x = 0;
         m_CreationDescription.m_Position.y = 0;
-
-        glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
-        EZ_GLFW_RETURN_FAILURE_ON_ERROR();
       }
 
       break;
   }
 
+
+  // Window hints persist across window creations.
+  glfwWindowHint(GLFW_DECORATED, m_CreationDescription.m_WindowMode == ezWindowMode::FullscreenBorderlessNativeResolution ? GLFW_FALSE : GLFW_TRUE);
+  EZ_GLFW_RETURN_FAILURE_ON_ERROR();
 
   glfwWindowHint(GLFW_FOCUS_ON_SHOW, m_CreationDescription.m_bSetForegroundOnInit ? GLFW_TRUE : GLFW_FALSE);
   EZ_GLFW_RETURN_FAILURE_ON_ERROR();

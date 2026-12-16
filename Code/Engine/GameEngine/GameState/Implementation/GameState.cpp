@@ -201,7 +201,7 @@ ezRegisteredWndHandle ezGameState::CreateXRWindow()
     pOutput = CreateMainOutputTarget(pMainWindow.Borrow());
     ConfigureMainWindowInputDevices(pMainWindow.Borrow());
     CreateMainView();
-    SetupMainView(pOutput->m_hSwapChain, pMainWindow->GetClientAreaSize());
+    SetupMainView(pOutput->m_hSwapChain, ezGALDevice::GetDefaultDevice()->GetSwapChain(pOutput->m_hSwapChain)->GetCurrentSize());
   }
   else
   {
@@ -238,7 +238,7 @@ void ezGameState::CreateWindows()
   ezUniquePtr<ezWindowOutputTargetGAL> pOutput = CreateMainOutputTarget(pMainWindow.Borrow());
   ConfigureMainWindowInputDevices(pMainWindow.Borrow());
   CreateMainView();
-  SetupMainView(pOutput->m_hSwapChain, pMainWindow->GetClientAreaSize());
+  SetupMainView(pOutput->m_hSwapChain, ezGALDevice::GetDefaultDevice()->GetSwapChain(pOutput->m_hSwapChain)->GetCurrentSize());
 
 
   // Default flat window

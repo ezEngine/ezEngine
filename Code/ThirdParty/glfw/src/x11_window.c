@@ -700,25 +700,36 @@ static GLFWbool createNativeWindow(_GLFWwindow* window,
     if (!wndconfig->decorated)
         _glfwPlatformSetWindowDecorated(window, GLFW_FALSE);
 
-    if (_glfw.x11.NET_WM_STATE && !window->monitor)
+    // Start ezEngine edit
+    if (_glfw.x11.NET_WM_STATE)
     {
         Atom states[3];
         int count = 0;
 
-        if (wndconfig->floating)
+        if (window->monitor)
         {
-            if (_glfw.x11.NET_WM_STATE_ABOVE)
-                states[count++] = _glfw.x11.NET_WM_STATE_ABOVE;
+            // Declare fullscreen before mapping so the WM does not first
+            // constrain the window to the desktop work area.
+            if (_glfw.x11.NET_WM_STATE_FULLSCREEN)
+                states[count++] = _glfw.x11.NET_WM_STATE_FULLSCREEN;
         }
-
-        if (wndconfig->maximized)
+        else
         {
-            if (_glfw.x11.NET_WM_STATE_MAXIMIZED_VERT &&
-                _glfw.x11.NET_WM_STATE_MAXIMIZED_HORZ)
+            if (wndconfig->floating)
             {
-                states[count++] = _glfw.x11.NET_WM_STATE_MAXIMIZED_VERT;
-                states[count++] = _glfw.x11.NET_WM_STATE_MAXIMIZED_HORZ;
-                window->x11.maximized = GLFW_TRUE;
+                if (_glfw.x11.NET_WM_STATE_ABOVE)
+                    states[count++] = _glfw.x11.NET_WM_STATE_ABOVE;
+            }
+
+            if (wndconfig->maximized)
+            {
+                if (_glfw.x11.NET_WM_STATE_MAXIMIZED_VERT &&
+                    _glfw.x11.NET_WM_STATE_MAXIMIZED_HORZ)
+                {
+                    states[count++] = _glfw.x11.NET_WM_STATE_MAXIMIZED_VERT;
+                    states[count++] = _glfw.x11.NET_WM_STATE_MAXIMIZED_HORZ;
+                    window->x11.maximized = GLFW_TRUE;
+                }
             }
         }
 
@@ -729,6 +740,7 @@ static GLFWbool createNativeWindow(_GLFWwindow* window,
                             PropModeReplace, (unsigned char*) states, count);
         }
     }
+    // End ezEngine edit
 
     // Declare the WM protocols supported by GLFW
     {

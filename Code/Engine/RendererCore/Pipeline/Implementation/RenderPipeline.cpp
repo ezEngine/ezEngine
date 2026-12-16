@@ -122,6 +122,9 @@ ezHashedString ezRenderPipeline::GetViewName() const
 
 bool ezRenderPipeline::ShouldRender() const
 {
+  if (m_PipelineState < PipelineState::Initialized)
+    return false;
+
   auto& data = m_Data[ezRenderWorld::GetDataIndexForRendering()];
 
   const ezWorld* pWorld = ezWorld::GetWorld(data.GetWorldHandle());

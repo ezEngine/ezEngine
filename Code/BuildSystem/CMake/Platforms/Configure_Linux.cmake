@@ -30,6 +30,13 @@ endmacro()
 macro(ez_platformhook_set_build_flags_clang TARGET_NAME)
 	target_compile_options(${TARGET_NAME} PRIVATE -fPIC)
 
+	# -Wnontrivial-memcall was added in Clang 20, older versions reject the option.
+	include(CheckCXXCompilerFlag)
+	check_cxx_compiler_flag("-Werror=unknown-warning-option -Wno-nontrivial-memcall" EZ_CLANG_HAS_WNO_NONTRIVIAL_MEMCALL)
+	if(EZ_CLANG_HAS_WNO_NONTRIVIAL_MEMCALL)
+		target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Wno-nontrivial-memcall>)
+	endif()
+
 	# Look for the super fast ld compatible linker called "mold". If present we want to use it.
 	find_program(MOLD_PATH "mold")
 

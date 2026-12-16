@@ -109,22 +109,24 @@ PACKAGE_MANAGER=apt
 INSTALL_COMMAND=install
 FORCE_INSTALL=-y
 if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
-  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
+  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
+
+  # The Jinja2 copy bundled with OpenXR is incompatible with the MarkupSafe version installed on Mint.
+  # A system Jinja2 takes precedence over the bundled copy and matches the installed MarkupSafe.
+  if [ "$Distribution" = "Mint" ]; then
+    packages+=(python3-jinja2)
+  fi
 
   if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a "$Version" = "22" ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
     packages+=(libtinfo6)
   else
     packages+=(libtinfo5)
   fi
-
-  if [ "$Distribution" = "Ubuntu" -a "$Version" = "26" ]; then
-    packages+=(libxxf86vm-dev)
-  fi
 elif [[ $Distribution = "Arch" ]]; then
     PACKAGE_MANAGER=pacman
     INSTALL_COMMAND=-Sy
     FORCE_INSTALL=--noconfirm
-    packages=(ncurses cmake ninja libxrandr libxinerama libxi mold base-devel freetype2 lttng-ust libxkbcommon)
+    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon)
 else
   >&2 echo "Your Distribution or Distribution version is not supported by this script"
   >&2 echo "Currently supported are:"
@@ -152,18 +154,17 @@ if [ "$Setup" = true ]; then
     >&2 echo -e "See https://ezengine.net/pages/docs/build/build-linux.html#automatic-setup for details.\033[0m"
   else
     if [[ $Distribution = "Arch" ]]; then
-      packages+=(qt6-base)
+      packages+=(qt6-base qt6-svg)
     else
       packages+=(qt6-base-dev libqt6svg6-dev qt6-base-private-dev)
     fi
   fi
 
-  # Determine compiler from target for package installation
-  if [[ "$Target" == *"clang"* ]]; then
-    packages+=(clang-14 libomp-14-dev libstdc++-12-dev)
-  elif [[ ! $Distribution = "Arch" ]]; then
-    # Arch already supplies new versions by default
-    packages+=(gcc-12 g++-12)
+  if [[ $PACKAGE_MANAGER = "apt" ]]; then
+    packages+=(clang libomp-dev gcc g++)
+  else
+    # Arch already supplies GCC through base-devel.
+    packages+=(clang openmp)
   fi
 
   git submodule update --init
