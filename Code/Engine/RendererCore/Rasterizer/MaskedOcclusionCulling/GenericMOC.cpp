@@ -285,12 +285,9 @@ static FORCE_INLINE ezSimdVec4i _mmw_srai_epi32(const ezSimdVec4i& v, int iImm)
 static FORCE_INLINE ezSimdVec4i _mmw_srli_epi32(const ezSimdVec4i& v, int iImm)
 {
   // Logical right shift: use unsigned cast
-  ezSimdVec4u u;
-  u.m_v = (ezInternal::QuadUInt)v.m_v;
+  ezSimdVec4u u(v);
   u = u >> (ezUInt32)iImm;
-  ezSimdVec4i r;
-  r.m_v = (ezInternal::QuadInt)u.m_v;
-  return r;
+  return ezSimdVec4i(u);
 }
 
 static FORCE_INLINE ezSimdVec4i _mmw_slli_epi32(const ezSimdVec4i& v, int iImm)

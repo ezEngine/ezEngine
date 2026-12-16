@@ -6,8 +6,9 @@ ez_cmake_init()
 get_filename_component(PROJECT_NAME ${CMAKE_CURRENT_SOURCE_DIR} NAME_WE)
 
 ez_pull_compiler_and_architecture_vars()
-if (APPLE OR NOT EZ_CMAKE_ARCHITECTURE_X86)
-  # GenericMOC only needs the public interface and shared algorithm on macOS and non-x86 platforms.
+ez_pull_platform_vars()
+if (NOT EZ_CMAKE_ARCHITECTURE_X86 OR NOT (EZ_CMAKE_PLATFORM_WINDOWS_DESKTOP OR EZ_CMAKE_PLATFORM_LINUX))
+  # GenericMOC only needs the public interface and shared algorithm on platforms without native MOC support.
   add_library(${PROJECT_NAME} INTERFACE IMPORTED GLOBAL)
   target_include_directories(${PROJECT_NAME} INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
   return()

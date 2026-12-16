@@ -18,6 +18,9 @@
 #include <MaskedOcclusionCulling.h>
 #include <RendererCore/Rasterizer/MaskedOcclusionCulling/GenericMOC.h>
 
+#define EZ_RASTERIZER_NATIVE_MOC_AVAILABLE \
+  EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && (EZ_ENABLED(EZ_PLATFORM_WINDOWS_DESKTOP) || EZ_ENABLED(EZ_PLATFORM_LINUX))
+
 ezCVarInt cvar_SpatialCullingOcclusionMaxResolution("Spatial.Occlusion.MaxResolution", 512, ezCVarFlags::Default, "Max resolution for occlusion buffers.");
 ezCVarInt cvar_SpatialCullingOcclusionMaxOccluders("Spatial.Occlusion.MaxOccluders", 64, ezCVarFlags::Default, "Max number of occluders to rasterize per frame.");
 ezCVarInt cvar_SpatialCullingOcclusionImplementation("Spatial.Occlusion.Implementation", 4, ezCVarFlags::Default, "Actual ezRasterizerImplementation to use for ezRasterizerView set to `Auto`");
@@ -38,8 +41,8 @@ namespace
   {
     EZ_ASSERT_RELEASE((ezUInt32)impl < (ezUInt32)ezRasterizerImplementation::Auto, "Invalid rasterizer implementation: {0}", (ezInt32)impl);
 
-    // The native implementations are only compiled for non-macOS x86.
-#if EZ_DISABLED(EZ_PLATFORM_ARCH_X86) || EZ_ENABLED(EZ_PLATFORM_OSX)
+    // The native implementations are only compiled for desktop x86.
+#if !EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
     impl = ezRasterizerImplementation::Generic;
 #endif
 
@@ -66,7 +69,7 @@ namespace
     return ezRasterizerImplementation::Generic;
   }
 
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
+#if EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
   void* MOCAlignedAlloc(size_t uiAlignment, size_t uiSize)
   {
     return ezFoundation::GetAlignedAllocator()->Allocate(uiSize, static_cast<ezUInt32>(uiAlignment));
@@ -111,7 +114,7 @@ bool ezRasterizerView::IsImplementationSupported(ezRasterizerImplementation impl
 {
   switch (impl)
   {
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
+#if EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
     case ezRasterizerImplementation::SSE2:
       return ezSystemInformation::Get().GetCpuFeatures().HW_SSE2;
     case ezRasterizerImplementation::SSE41:
@@ -287,7 +290,7 @@ void ezRasterizerView::CreateRasterizer()
   {
     if (m_Implementation == ezRasterizerImplementation::Generic)
       m_pMOC = ezCreateGenericMOC();
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
+#if EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
     else
     {
       // A requested instruction set that the CPU doesn't support is downgraded by the library.
@@ -307,8 +310,8 @@ void ezRasterizerView::DestroyRasterizer()
   if (m_pMOC == nullptr)
     return;
 
-    // The native implementation is only compiled for non-macOS x86.
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86) && EZ_DISABLED(EZ_PLATFORM_OSX)
+    // The native implementation is only compiled for desktop x86.
+#if EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
   MaskedOcclusionCulling::Destroy(m_pMOC);
 #else
   ezDestroyGenericMOC(m_pMOC);
@@ -534,5 +537,6 @@ void ezRasterizerViewPool::ReturnRasterizerView(ezRasterizerView* pView)
   EZ_ASSERT_NOT_IMPLEMENTED;
 }
 
+#undef EZ_RASTERIZER_NATIVE_MOC_AVAILABLE
 
 EZ_STATICLINK_FILE(RendererCore, RendererCore_Rasterizer_Implementation_RasterizerView);
