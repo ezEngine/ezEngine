@@ -160,17 +160,11 @@ if [ "$Setup" = true ]; then
     fi
   fi
 
-  # Determine compiler from target for package installation
-  if [[ "$Target" == *"clang"* ]]; then
-    packages+=(clang)
-    if [[ $PACKAGE_MANAGER = "apt" ]]; then
-      packages+=(libomp-dev)
-    else
-      packages+=(openmp)
-    fi
-  elif [[ ! $Distribution = "Arch" ]]; then
-    # Arch already supplies new versions by default
-    packages+=(gcc g++)
+  if [[ $PACKAGE_MANAGER = "apt" ]]; then
+    packages+=(clang libomp-dev gcc g++)
+  else
+    # Arch already supplies GCC through base-devel.
+    packages+=(clang openmp)
   fi
 
   git submodule update --init
