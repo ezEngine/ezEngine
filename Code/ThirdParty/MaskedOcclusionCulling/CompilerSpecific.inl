@@ -51,6 +51,16 @@
 		_aligned_free(ptr);
 	}
 
+	FORCE_INLINE void moc_cpuidex(int* cpuinfo, int function, int subfunction)
+	{
+		__cpuidex(cpuinfo, function, subfunction);
+	}
+
+	FORCE_INLINE unsigned long long moc_xgetbv(unsigned int index)
+	{
+		return _xgetbv(index);
+	}
+
 #elif defined(__GNUG__)	|| defined(__clang__) // G++ or clang
 	#include <cpuid.h>
 #if defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
@@ -87,15 +97,12 @@
 		free(ptr);
 	}
 
-// ezEngine: GCC 12+ and Clang 16+ already define __cpuidex in their headers. Defining it again fails to compile
-// with these compilers.
-#if !(defined(__GNUC__) && __GNUC__ >= 12) && !(defined(__clang_major__) && __clang_major__ >= 16)
-	FORCE_INLINE void __cpuidex(int* cpuinfo, int function, int subfunction)
+	FORCE_INLINE void moc_cpuidex(int* cpuinfo, int function, int subfunction)
 	{
 		__cpuid_count(function, subfunction, cpuinfo[0], cpuinfo[1], cpuinfo[2], cpuinfo[3]);
 	}
-#ifndef _xgetbv
-	FORCE_INLINE unsigned long long _xgetbv(unsigned int index)
+
+	FORCE_INLINE unsigned long long moc_xgetbv(unsigned int index)
 	{
 		unsigned int eax, edx;
 		__asm__ __volatile__(
@@ -105,8 +112,6 @@
 		);
 		return ((unsigned long long)edx << 32) | eax;
 	}
-#endif
-#endif
 
 #else
 	#error Unsupported compiler
