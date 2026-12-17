@@ -11,6 +11,7 @@
 #include <Foundation/Types/UniquePtr.h>
 
 class ezConsole;
+class ezBenchmarkRunner;
 
 /// Which input actions the ezGameApplication may register and execute (see ezGameApplication::RegisterGameApplicationInputActions())
 struct ezGameApplicationInputFlags
@@ -132,6 +133,7 @@ public:
   /// ('-runframes', '-timeout'), writes a screenshot ('-screenshot') and a log ('-logfile'), and reports
   /// logged errors through the return code ('-failonerror'). '-fixedtimestep' and '-seed' additionally make
   /// consecutive runs produce the same frames, so that a screenshot can be compared against a reference.
+  /// '-benchmark' runs the scene deterministically and records profiling data and stats, see ezBenchmark.
   ///
   /// The options only exist in development builds.
   bool IsUnattended() const { return m_bUnattended; }
@@ -143,6 +145,7 @@ public:
 protected:
   virtual ezResult BeforeCoreSystemsStartup() override;
   virtual void AfterCoreSystemsStartup() override;
+  virtual void BeforeHighLevelSystemsShutdown() override;
   virtual void BeforeCoreSystemsShutdown() override;
   virtual void OnScreenshotFileFinished(ezStringView sFilePath, ezResult result) override;
 
@@ -183,8 +186,15 @@ protected:
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
 protected:
+  friend class ezBenchmarkRunner;
+
   /// Reads the unattended options and starts writing the log file. Called before anything else may log.
   void Unattended_Setup();
+
+  /// Makes the world's clock advance by a fixed time step and seeds its random number generator.
+  ///
+  /// Does nothing if iSeed is negative. A zero time step makes the clock use the real elapsed time.
+  static void Unattended_MakeWorldDeterministic(ezWorld& ref_world, ezTime fixedTimeStep, ezInt64 iSeed);
 
   /// Starts the frame counting, the timeout and the deterministic mode. Called once the game state is active.
   void Unattended_Start();
@@ -221,5 +231,9 @@ protected:
   ezEventSubscriptionID m_UnattendedExecutionEventsID = 0;
   ezEventSubscriptionID m_UnattendedLogToFileID = 0;
   ezEventSubscriptionID m_UnattendedLogErrorCounterID = 0;
+
+  ezString m_sBenchmarkFolder; ///< empty = no benchmark
+  ezUInt32 m_uiBenchmarkFrames = 0;
+  ezUniquePtr<ezBenchmarkRunner> m_pBenchmarkRunner;
 #endif
 };

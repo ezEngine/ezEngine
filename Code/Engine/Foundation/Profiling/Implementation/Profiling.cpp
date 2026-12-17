@@ -5,7 +5,6 @@
 #include <Foundation/Configuration/CVar.h>
 #include <Foundation/Configuration/Startup.h>
 #include <Foundation/Containers/IdTable.h>
-#include <Foundation/Containers/StaticRingBuffer.h>
 #include <Foundation/IO/JSONWriter.h>
 #include <Foundation/Memory/CommonAllocators.h>
 #include <Foundation/Profiling/Profiling.h>
@@ -72,48 +71,151 @@ namespace
 {
   enum
   {
-    BUFFER_SIZE_OTHER_THREAD = 1024 * 1024,
-    BUFFER_SIZE_MAIN_THREAD = BUFFER_SIZE_OTHER_THREAD * 4 ///< Typically the main thread allocated a lot more profiling events than other threads
+    RING_CAPACITY_OTHER_THREAD = 16 * 1024,
+    RING_CAPACITY_MAIN_THREAD = RING_CAPACITY_OTHER_THREAD * 4, ///< Typically the main thread allocates a lot more profiling events than other threads
+    RING_CAPACITY_GPU = 16 * 1024,
+    RING_CAPACITY_FRAMES = 120 * 60,
+    CHUNK_SIZE = 4096,
   };
 
-  enum
+  static ezAtomicBool s_bUnboundedRecording;
+
+  /// Ring buffer that stores its elements in fixed size chunks.
+  ///
+  /// Chunks are only allocated once they are needed. In ring mode the buffer holds at most m_uiRingCapacity elements and the oldest
+  /// element is overwritten when it is full. In unbounded mode (see ezProfilingSystem::SetUnboundedRecording) nothing is overwritten
+  /// and more chunks are allocated instead.
+  /// All functions have to be called with m_Mutex locked.
+  template <typename T>
+  class ChunkedRingBuffer
   {
-    BUFFER_SIZE_FRAMES = 120 * 60,
+  public:
+    explicit ChunkedRingBuffer(ezUInt32 uiRingCapacity)
+      : m_uiRingCapacity(uiRingCapacity)
+    {
+    }
+
+    ~ChunkedRingBuffer() { FreeChunks(m_Chunks); }
+
+    ezUInt32 GetCount() const { return m_uiCount; }
+
+    const T& operator[](ezUInt32 uiIndex) const
+    {
+      const ezUInt32 uiPos = (m_uiFirst + uiIndex) % GetPhysicalCapacity();
+      return m_Chunks[uiPos / CHUNK_SIZE][uiPos % CHUNK_SIZE];
+    }
+
+    void PushBack(const T& value, bool bUnbounded)
+    {
+      if (!bUnbounded && m_uiCount >= m_uiRingCapacity)
+      {
+        m_uiFirst = (m_uiFirst + 1) % GetPhysicalCapacity();
+        --m_uiCount;
+      }
+
+      if (m_uiCount == GetPhysicalCapacity())
+      {
+        if (m_uiFirst == 0)
+        {
+          m_Chunks.PushBack(EZ_DEFAULT_NEW_RAW_BUFFER(T, CHUNK_SIZE));
+        }
+        else
+        {
+          // the data wraps around, so a new chunk can't just be appended
+          Reallocate(m_uiCount, m_Chunks.GetCount() + 1);
+        }
+      }
+
+      const ezUInt32 uiPos = (m_uiFirst + m_uiCount) % GetPhysicalCapacity();
+      m_Chunks[uiPos / CHUNK_SIZE][uiPos % CHUNK_SIZE] = value;
+      ++m_uiCount;
+    }
+
+    void Clear()
+    {
+      m_uiFirst = 0;
+      m_uiCount = 0;
+    }
+
+    /// Drops the oldest elements beyond the ring capacity and releases chunks that the ring doesn't need.
+    void ShrinkToRingCapacity()
+    {
+      const ezUInt32 uiNumChunks = (m_uiRingCapacity + CHUNK_SIZE - 1) / CHUNK_SIZE;
+      if (m_Chunks.GetCount() > uiNumChunks)
+      {
+        Reallocate(ezMath::Min(m_uiCount, m_uiRingCapacity), uiNumChunks);
+      }
+    }
+
+    void CopyTo(ezDynamicArray<T>& out_data) const
+    {
+      out_data.SetCountUninitialized(m_uiCount);
+      for (ezUInt32 i = 0; i < m_uiCount; ++i)
+      {
+        out_data[i] = (*this)[i];
+      }
+    }
+
+    ezMutex m_Mutex;
+
+  private:
+    ezUInt32 GetPhysicalCapacity() const { return m_Chunks.GetCount() * CHUNK_SIZE; }
+
+    static void FreeChunks(ezDynamicArray<T*>& ref_chunks)
+    {
+      for (T* pChunk : ref_chunks)
+      {
+        EZ_DEFAULT_DELETE_RAW_BUFFER(pChunk);
+      }
+      ref_chunks.Clear();
+    }
+
+    /// Copies the newest uiKeepCount elements into uiNumChunks new chunks, starting at index 0.
+    void Reallocate(ezUInt32 uiKeepCount, ezUInt32 uiNumChunks)
+    {
+      ezDynamicArray<T*> newChunks;
+      newChunks.SetCount(uiNumChunks);
+      for (ezUInt32 i = 0; i < uiNumChunks; ++i)
+      {
+        newChunks[i] = EZ_DEFAULT_NEW_RAW_BUFFER(T, CHUNK_SIZE);
+      }
+
+      const ezUInt32 uiSkip = m_uiCount - uiKeepCount;
+      for (ezUInt32 i = 0; i < uiKeepCount; ++i)
+      {
+        newChunks[i / CHUNK_SIZE][i % CHUNK_SIZE] = (*this)[uiSkip + i];
+      }
+
+      FreeChunks(m_Chunks);
+      m_Chunks = std::move(newChunks);
+      m_uiFirst = 0;
+      m_uiCount = uiKeepCount;
+    }
+
+    ezDynamicArray<T*> m_Chunks;
+    ezUInt32 m_uiFirst = 0;
+    ezUInt32 m_uiCount = 0;
+    ezUInt32 m_uiRingCapacity = 0;
   };
 
-  using GPUScopesBuffer = ezStaticRingBuffer<ezProfilingSystem::GPUScope, BUFFER_SIZE_OTHER_THREAD / sizeof(ezProfilingSystem::GPUScope)>;
+  using GPUScopesBuffer = ChunkedRingBuffer<ezProfilingSystem::GPUScope>;
 
   static ezUInt64 s_MainThreadId = 0;
 
-  struct CpuScopesBufferBase
+  struct CpuScopesBuffer
   {
-    virtual ~CpuScopesBufferBase() = default;
+    explicit CpuScopesBuffer(ezUInt32 uiRingCapacity)
+      : m_Data(uiRingCapacity)
+    {
+    }
 
     ezUInt64 m_uiThreadId = 0;
-    bool IsMainThread() const { return m_uiThreadId == s_MainThreadId; }
+    ChunkedRingBuffer<ezProfilingSystem::CPUScope> m_Data;
   };
-
-  template <ezUInt32 SizeInBytes>
-  struct CpuScopesBuffer : public CpuScopesBufferBase
-  {
-    ezStaticRingBuffer<ezProfilingSystem::CPUScope, SizeInBytes / sizeof(ezProfilingSystem::CPUScope)> m_Data;
-  };
-
-  CpuScopesBuffer<BUFFER_SIZE_MAIN_THREAD>* CastToMainThreadEventBuffer(CpuScopesBufferBase* pEventBuffer)
-  {
-    EZ_ASSERT_DEV(pEventBuffer->IsMainThread(), "Implementation error");
-    return static_cast<CpuScopesBuffer<BUFFER_SIZE_MAIN_THREAD>*>(pEventBuffer);
-  }
-
-  CpuScopesBuffer<BUFFER_SIZE_OTHER_THREAD>* CastToOtherThreadEventBuffer(CpuScopesBufferBase* pEventBuffer)
-  {
-    EZ_ASSERT_DEV(!pEventBuffer->IsMainThread(), "Implementation error");
-    return static_cast<CpuScopesBuffer<BUFFER_SIZE_OTHER_THREAD>*>(pEventBuffer);
-  }
 
   ezCVarFloat cvar_ProfilingDiscardThresholdMS("Profiling.DiscardThresholdMS", 0.1f, ezCVarFlags::Default, "Discard profiling scopes if their duration is shorter than this in milliseconds.");
 
-  ezStaticRingBuffer<ezTime, BUFFER_SIZE_FRAMES> s_FrameStartTimes;
+  ChunkedRingBuffer<ezTime> s_FrameStartTimes(RING_CAPACITY_FRAMES);
   ezUInt64 s_uiFrameCount = 0;
 
   static ezHybridArray<ezProfilingSystem::ThreadInfo, 16> s_ThreadInfos;
@@ -125,8 +227,8 @@ namespace
   static_assert(sizeof(ezProfilingSystem::GPUScope) == 64);
 #  endif
 
-  static thread_local CpuScopesBufferBase* s_CpuScopes = nullptr;
-  static ezDynamicArray<CpuScopesBufferBase*> s_AllCpuScopes;
+  static thread_local CpuScopesBuffer* s_CpuScopes = nullptr;
+  static ezDynamicArray<CpuScopesBuffer*> s_AllCpuScopes;
   static ezMutex s_AllCpuScopesMutex;
   static ezProfilingSystem::ScopeTimeoutDelegate s_ScopeTimeoutCallback;
 
@@ -547,26 +649,58 @@ void ezProfilingSystem::Clear()
     EZ_LOCK(s_AllCpuScopesMutex);
     for (auto pEventBuffer : s_AllCpuScopes)
     {
-      if (pEventBuffer->IsMainThread())
-      {
-        CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear();
-      }
-      else
-      {
-        CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear();
-      }
+      EZ_LOCK(pEventBuffer->m_Data.m_Mutex);
+      pEventBuffer->m_Data.Clear();
     }
   }
 
-  s_FrameStartTimes.Clear();
+  {
+    EZ_LOCK(s_FrameStartTimes.m_Mutex);
+    s_FrameStartTimes.Clear();
+  }
 
   for (auto& gpuScopes : s_GPUScopes)
   {
     if (gpuScopes != nullptr)
     {
+      EZ_LOCK(gpuScopes->m_Mutex);
       gpuScopes->Clear();
     }
   }
+}
+
+// static
+void ezProfilingSystem::SetUnboundedRecording(bool bEnable)
+{
+  if (s_bUnboundedRecording.Set(bEnable) == bEnable || bEnable)
+    return;
+
+  EZ_LOCK(s_AllCpuScopesMutex);
+  for (auto pEventBuffer : s_AllCpuScopes)
+  {
+    EZ_LOCK(pEventBuffer->m_Data.m_Mutex);
+    pEventBuffer->m_Data.ShrinkToRingCapacity();
+  }
+
+  {
+    EZ_LOCK(s_FrameStartTimes.m_Mutex);
+    s_FrameStartTimes.ShrinkToRingCapacity();
+  }
+
+  for (auto& gpuScopes : s_GPUScopes)
+  {
+    if (gpuScopes != nullptr)
+    {
+      EZ_LOCK(gpuScopes->m_Mutex);
+      gpuScopes->ShrinkToRingCapacity();
+    }
+  }
+}
+
+// static
+bool ezProfilingSystem::GetUnboundedRecording()
+{
+  return s_bUnboundedRecording;
 }
 
 // static
@@ -605,47 +739,24 @@ void ezProfilingSystem::Capture(ezProfilingSystem::ProfilingData& ref_profilingD
 
       targetEventBuffer.m_uiThreadId = sourceEventBuffer->m_uiThreadId;
 
-      ezUInt32 uiSourceCount = sourceEventBuffer->IsMainThread() ? CastToMainThreadEventBuffer(sourceEventBuffer)->m_Data.GetCount() : CastToOtherThreadEventBuffer(sourceEventBuffer)->m_Data.GetCount();
-      targetEventBuffer.m_Data.SetCountUninitialized(uiSourceCount);
-      for (ezUInt32 j = 0; j < uiSourceCount; ++j)
-      {
-        const CPUScope& sourceEvent = sourceEventBuffer->IsMainThread() ? CastToMainThreadEventBuffer(sourceEventBuffer)->m_Data[j] : CastToOtherThreadEventBuffer(sourceEventBuffer)->m_Data[j];
-
-        CPUScope& copiedEvent = targetEventBuffer.m_Data[j];
-        copiedEvent.m_szFunctionName = sourceEvent.m_szFunctionName;
-        copiedEvent.m_BeginTime = sourceEvent.m_BeginTime;
-        copiedEvent.m_EndTime = sourceEvent.m_EndTime;
-        ezStringUtils::Copy(copiedEvent.m_szName, CPUScope::NAME_SIZE, sourceEvent.m_szName);
-      }
+      EZ_LOCK(sourceEventBuffer->m_Data.m_Mutex);
+      sourceEventBuffer->m_Data.CopyTo(targetEventBuffer.m_Data);
     }
   }
 
   ref_profilingData.m_uiFrameCount = s_uiFrameCount;
 
-  ref_profilingData.m_FrameStartTimes.SetCountUninitialized(s_FrameStartTimes.GetCount());
-  for (ezUInt32 i = 0; i < s_FrameStartTimes.GetCount(); ++i)
   {
-    ref_profilingData.m_FrameStartTimes[i] = s_FrameStartTimes[i];
+    EZ_LOCK(s_FrameStartTimes.m_Mutex);
+    s_FrameStartTimes.CopyTo(ref_profilingData.m_FrameStartTimes);
   }
 
-  if (!s_GPUScopes.IsEmpty())
+  for (const auto& gpuScopes : s_GPUScopes)
   {
-    for (const auto& gpuScopes : s_GPUScopes)
+    if (gpuScopes != nullptr)
     {
-      if (gpuScopes != nullptr)
-      {
-        ezDynamicArray<GPUScope>& gpuScopesCopy = ref_profilingData.m_GPUScopes.ExpandAndGetRef();
-        gpuScopesCopy.SetCountUninitialized(gpuScopes->GetCount());
-        for (ezUInt32 i = 0; i < gpuScopes->GetCount(); ++i)
-        {
-          const GPUScope& sourceGpuDat = (*gpuScopes)[i];
-
-          GPUScope& copiedGpuData = gpuScopesCopy[i];
-          copiedGpuData.m_BeginTime = sourceGpuDat.m_BeginTime;
-          copiedGpuData.m_EndTime = sourceGpuDat.m_EndTime;
-          ezStringUtils::Copy(copiedGpuData.m_szName, GPUScope::NAME_SIZE, sourceGpuDat.m_szName);
-        }
-      }
+      EZ_LOCK(gpuScopes->m_Mutex);
+      gpuScopes->CopyTo(ref_profilingData.m_GPUScopes.ExpandAndGetRef());
     }
   }
 
@@ -677,12 +788,10 @@ void ezProfilingSystem::StartNewFrame()
 {
   ++s_uiFrameCount;
 
-  if (!s_FrameStartTimes.CanAppend())
   {
-    s_FrameStartTimes.PopFront();
+    EZ_LOCK(s_FrameStartTimes.m_Mutex);
+    s_FrameStartTimes.PushBack(ezTime::Now(), s_bUnboundedRecording);
   }
-
-  s_FrameStartTimes.PushBack(ezTime::Now());
 
   EZ_PROFILER_FRAME_MARKER();
 }
@@ -696,19 +805,11 @@ void ezProfilingSystem::AddCPUScope(ezStringView sName, const char* szFunctionNa
   if (duration < ezTime::MakeFromMilliseconds(cvar_ProfilingDiscardThresholdMS))
     return;
 
-  ::CpuScopesBufferBase* pScopes = s_CpuScopes;
+  CpuScopesBuffer* pScopes = s_CpuScopes;
 
   if (pScopes == nullptr)
   {
-    if (ezThreadUtils::IsMainThread())
-    {
-      pScopes = EZ_DEFAULT_NEW(::CpuScopesBuffer<BUFFER_SIZE_MAIN_THREAD>);
-    }
-    else
-    {
-      pScopes = EZ_DEFAULT_NEW(::CpuScopesBuffer<BUFFER_SIZE_OTHER_THREAD>);
-    }
-
+    pScopes = EZ_DEFAULT_NEW(CpuScopesBuffer, ezThreadUtils::IsMainThread() ? RING_CAPACITY_MAIN_THREAD : RING_CAPACITY_OTHER_THREAD);
     pScopes->m_uiThreadId = (ezUInt64)ezThreadUtils::GetCurrentThreadID();
     s_CpuScopes = pScopes;
 
@@ -724,25 +825,9 @@ void ezProfilingSystem::AddCPUScope(ezStringView sName, const char* szFunctionNa
   scope.m_EndTime = endTime;
   ezStringUtils::Copy(scope.m_szName, EZ_ARRAY_SIZE(scope.m_szName), sName.GetStartPointer(), sName.GetEndPointer());
 
-  if (ezThreadUtils::IsMainThread())
   {
-    auto pMainThreadBuffer = CastToMainThreadEventBuffer(pScopes);
-    if (!pMainThreadBuffer->m_Data.CanAppend())
-    {
-      pMainThreadBuffer->m_Data.PopFront();
-    }
-
-    pMainThreadBuffer->m_Data.PushBack(scope);
-  }
-  else
-  {
-    auto pOtherThreadBuffer = CastToOtherThreadEventBuffer(pScopes);
-    if (!pOtherThreadBuffer->m_Data.CanAppend())
-    {
-      pOtherThreadBuffer->m_Data.PopFront();
-    }
-
-    pOtherThreadBuffer->m_Data.PushBack(scope);
+    EZ_LOCK(pScopes->m_Data.m_Mutex);
+    pScopes->m_Data.PushBack(scope, s_bUnboundedRecording);
   }
 
   if (scopeTimeout.IsPositive() && duration > scopeTimeout && s_ScopeTimeoutCallback.IsValid())
@@ -780,7 +865,7 @@ void ezProfilingSystem::Reset()
     }
     for (ezUInt32 k = 0; k < s_AllCpuScopes.GetCount(); k++)
     {
-      CpuScopesBufferBase* pEventBuffer = s_AllCpuScopes[k];
+      CpuScopesBuffer* pEventBuffer = s_AllCpuScopes[k];
       if (pEventBuffer->m_uiThreadId == uiThreadId)
       {
         EZ_DEFAULT_DELETE(pEventBuffer);
@@ -822,7 +907,7 @@ void ezProfilingSystem::InitializeGPUData(ezUInt32 uiGpuCount)
   {
     if (gpuScopes == nullptr)
     {
-      gpuScopes = EZ_DEFAULT_NEW(GPUScopesBuffer);
+      gpuScopes = EZ_DEFAULT_NEW(GPUScopesBuffer, RING_CAPACITY_GPU);
     }
   }
 }
@@ -833,17 +918,13 @@ void ezProfilingSystem::AddGPUScope(ezStringView sName, ezTime beginTime, ezTime
   if (endTime - beginTime < ezTime::MakeFromMilliseconds(cvar_ProfilingDiscardThresholdMS))
     return;
 
-  if (!s_GPUScopes[uiGpuIndex]->CanAppend())
-  {
-    s_GPUScopes[uiGpuIndex]->PopFront();
-  }
-
   GPUScope scope;
   scope.m_BeginTime = beginTime;
   scope.m_EndTime = endTime;
   ezStringUtils::Copy(scope.m_szName, EZ_ARRAY_SIZE(scope.m_szName), sName.GetStartPointer(), sName.GetEndPointer());
 
-  s_GPUScopes[uiGpuIndex]->PushBack(scope);
+  EZ_LOCK(s_GPUScopes[uiGpuIndex]->m_Mutex);
+  s_GPUScopes[uiGpuIndex]->PushBack(scope, s_bUnboundedRecording);
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -917,6 +998,16 @@ void ezProfilingSystem::Capture(ezProfilingSystem::ProfilingData& out_Capture, b
 void ezProfilingSystem::SetDiscardThreshold(ezTime threshold)
 {
   EZ_IGNORE_UNUSED(threshold);
+}
+
+void ezProfilingSystem::SetUnboundedRecording(bool bEnable)
+{
+  EZ_IGNORE_UNUSED(bEnable);
+}
+
+bool ezProfilingSystem::GetUnboundedRecording()
+{
+  return false;
 }
 
 void ezProfilingSystem::StartNewFrame() {}
