@@ -136,13 +136,35 @@ bool ezAiNavmeshQuery::FindClosestPointOnNavmesh(const ezVec3& vPos, ezVec3& out
 
   if (out_pNormal != nullptr)
   {
-    // Query from the original (possibly off-mesh) position, not closestPt: closestPt sits exactly on the wall,
-    // which would make hitDist ~0 and the normal (a near-zero vector, normalized) NaN.
+    // Compare horizontally only, vPos may be above or below the navmesh surface.
+    ezVec3 vInwards = out_vPoint - vPos;
+    vInwards.z = 0.0f;
+
+    if (vInwards.GetLengthSquared() > ezMath::Square(0.001f))
+    {
+      // vPos is outside of the navmesh, so the way to the closest point leads inwards.
+      // The normal of findDistanceToWall can't be used for this, it points from the wall to the query position, so for a position
+      // outside of the navmesh it points outwards. It may also belong to a different wall than the one that closestPt is on.
+      vInwards.Normalize();
+      *out_pNormal = vInwards;
+      return true;
+    }
+
+    // vPos is inside the navmesh, so the direction from the closest wall to it points inwards.
+    // If there is no wall within the search radius, findDistanceToWall still succeeds and returns the radius as the distance,
+    // but the hit position is never written and the normal is computed from uninitialized data.
     float hitDist, hitPos[3], hitNormal[3];
     if (dtStatusSucceed(m_Query.findDistanceToWall(ref, ezRcPos(vPos), m_fSearchExtentsXY, m_pFilter, &hitDist, hitPos, hitNormal)) &&
-        hitDist > 0.001f)
+        hitDist > 0.001f && hitDist < m_fSearchExtentsXY * 0.999f)
     {
-      *out_pNormal = ezRcPos(hitNormal);
+      // The distance is horizontal, but the normal also contains the height difference between vPos and the wall.
+      ezVec3 vNormal = ezRcPos(hitNormal);
+      vNormal.z = 0.0f;
+
+      if (vNormal.NormalizeIfNotZero(ezVec3::MakeZero()).Succeeded())
+      {
+        *out_pNormal = vNormal;
+      }
     }
   }
 

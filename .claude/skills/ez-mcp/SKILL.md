@@ -28,7 +28,7 @@ Binaries are in `Workspace/<workspace>-output/Bin/WinVs2026Dev64/`.
 
 - **`-unattended` is required for the editor, and should be passed to games as well.** Otherwise a modal dialog during startup (e.g. "compile the C++ plugin?") hangs it before it serves anything. Tool calls suppress dialogs themselves; startup does not.
 - Launch detached (`start ""` / `Start-Process`); it runs until told to quit.
-- Startup takes seconds - **poll the port**, do not sleep a fixed time.
+- Startup takes seconds - let `ezmcp.py --wait 120` poll the port, do not sleep a fixed time.
 - Pick a port other than the default 7391 so a user's own editor keeps working.
 - Without `-mcpport` the game starts **no** server at all.
 - `-editor-mcpport` and `-mcpport` are separate names on purpose: the editor forwards its whole command
@@ -38,13 +38,24 @@ Binaries are in `Workspace/<workspace>-output/Bin/WinVs2026Dev64/`.
 
 ## Calling tools
 
+Use `Utilities/Scripts/ezmcp.py` (in the ezEngine repo; from another project, use its absolute path), do not write your own helper:
+
 ```shell
-curl -s -X POST http://127.0.0.1:7399/mcp -H "Content-Type: application/json" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"project_info","arguments":{}}}'
+python Utilities/Scripts/ezmcp.py --wait 120 7399 project_info
+python Utilities/Scripts/ezmcp.py 7399 --list object_modify document_open
+python Utilities/Scripts/ezmcp.py 7401 input_sequence '{...}' game_wait '{"seconds":2}' app_screenshot log_read
 ```
 
-`{"jsonrpc":"2.0","id":1,"method":"tools/list"}` returns every tool with its full description and input
-schema. **Read that list before guessing** - the descriptions carry the argument semantics and the
+**Each command costs a full round trip, so put all calls that you already know into one.** Calls run in
+order and stop at the first failure. Split only when a call needs a value from an earlier result.
+
+- Launch, wait and the first queries: one command.
+- Change, save, transform and check: one command.
+- Read the schemas of all tools that you need at once, not the full list.
+- Results are cut at 6000 characters. Use filter arguments before you raise `--max`.
+
+`--list` alone returns all tool names, with names also description and input schema.
+**Read the schema before guessing** - the descriptions carry the argument semantics and the
 warnings, plugins can add tools, and the two hosts do not have the same list. Results are JSON in
 `content[0].text`; failures carry `"isError":true` and a sentence saying what to do instead.
 
@@ -209,7 +220,7 @@ afterwards.
 
 - **Every call blocks its host.** One at a time, on the main thread. No progress, no cancel.
 - **Some calls run for minutes**: `asset_transform` over a project, `project_export`, `cpp_build`,
-  `cpp_generate`. Give curl a timeout in tens of minutes.
+  `cpp_generate`. `ezmcp.py` gives up after 60 seconds, thus pass `--timeout 1800` for these, and only for these.
 - **`app_ping` tells "busy" from "hung".** It answers only when the main thread is free, so silence
   during a long call is expected and silence afterwards is not. Take the process id from `app_info` up
   front - a hung host must be killed by pid, and `app_quit` will not get through either.

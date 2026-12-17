@@ -19,6 +19,8 @@ public:
   ezUInt32 m_uiFirstPrimitive = 0;
   ezUInt32 m_uiNumPrimitives = 0xFFFFFFFF;
 
+  ezGALDynamicBufferHandle m_hCustomInstanceDataBuffer;
+
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   ezBoundingBox m_FallbackGlobalBBox = ezBoundingBox::MakeInvalid();
 #endif
@@ -115,6 +117,13 @@ public:
   void OnMsgSetColor(ezMsgSetColor& ref_msg);                           // [ msg handler ]
   void OnMsgSetCustomData(ezMsgSetCustomData& ref_msg);                 // [ msg handler ]
 
+  /// Sets custom instance data for this component, for when the custom data vector is not sufficient.
+  ///
+  /// See ezMeshComponentBase::SetCustomInstanceData() for how to create the data and how to access it in a shader.
+  void SetCustomInstanceData(ezCustomInstanceDataOffset offset, ezGALDynamicBufferHandle hBuffer);
+  ezCustomInstanceDataOffset GetCustomInstanceDataOffset() const { return m_CustomInstanceDataOffset; }
+  ezGALDynamicBufferHandle GetCustomInstanceDataBuffer() const { return m_hCustomInstanceDataBuffer; }
+
 protected:
   void OnMsgExtractRenderData(ezMsgExtractRenderData& msg) const;
 
@@ -125,6 +134,9 @@ protected:
   ezBoundingBoxSphere m_Bounds = ezBoundingBoxSphere::MakeInvalid();
 
   mutable ezInstanceDataOffset m_InstanceDataOffset;
+
+  ezCustomInstanceDataOffset m_CustomInstanceDataOffset;
+  ezGALDynamicBufferHandle m_hCustomInstanceDataBuffer;
 
   ezUInt32 m_uiFirstPrimitive = 0;
   ezUInt32 m_uiNumPrimitives = 0xFFFFFFFF;

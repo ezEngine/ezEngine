@@ -217,6 +217,7 @@ private:
     EZ_DECLARE_POD_TYPE();
     ezUInt64 m_uiNameHash;
     float m_fValue;
+    bool m_bIsDefault; ///< Comes from the effect resource, SetParameter() was not called for it.
   };
 
   struct ColorParameter
@@ -224,6 +225,7 @@ private:
     EZ_DECLARE_POD_TYPE();
     ezUInt64 m_uiNameHash;
     ezColor m_Value;
+    bool m_bIsDefault; ///< Comes from the effect resource, SetParameter() was not called for it.
   };
 
   ezSmallArray<FloatParameter, 2> m_FloatParameters;
@@ -233,7 +235,9 @@ private:
 
 
 private:
+  /// Sets up the effect from its resource. If this is not the first time, all parameters that were set on this instance keep their value.
   void Reconfigure(bool bFirstTime, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams);
+  void ApplyDefaultParameters(const ezParticleEffectDescriptor& desc);
   void ClearParticleSystem(ezUInt32 index);
   void ProcessEventQueues();
 

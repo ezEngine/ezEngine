@@ -66,7 +66,12 @@ public:
   ///
   /// out_pNormal, if provided, is filled with the direction from the navmesh border back towards the mesh interior
   /// (i.e. "inwards"), so that the caller can nudge the clamped point away from the border to counteract floating
-  /// point imprecision. It is only set if a border could be determined; check the return value regardless.
+  /// point imprecision. The normal is always horizontal. If vPos is outside of the navmesh, it is the direction from vPos to
+  /// out_vPoint. If it is inside, it is the direction from the closest border to vPos.
+  ///
+  /// out_pNormal is left unmodified, if vPos is inside the navmesh and there is no border within the search extents, or if vPos
+  /// is (nearly) exactly on a border, e.g. because it was already clamped before. The return value does not tell whether the
+  /// normal was set, so initialize it to zero to be able to detect this.
   ///
   /// Returns false, if no navmesh polygon could be found near vPos at all.
   bool FindClosestPointOnNavmesh(const ezVec3& vPos, ezVec3& out_vPoint, ezVec3* out_pNormal = nullptr);

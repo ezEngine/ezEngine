@@ -34,11 +34,13 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
   ezUInt32 uiPrimitiveCount = 0;
   ezUInt32 uiFirstPrimitive = 0;
   bool bUseSkinning = false;
+  ezGALDynamicBufferHandle hCustomInstanceDataBuffer;
   if (pRenderData->IsInstanceOf<ezCustomMeshRenderData>())
   {
     const auto* pCustomMeshRenderData = static_cast<const ezCustomMeshRenderData*>(pRenderData);
     uiPrimitiveCount = pCustomMeshRenderData->m_uiNumPrimitives;
     uiFirstPrimitive = pCustomMeshRenderData->m_uiFirstPrimitive;
+    hCustomInstanceDataBuffer = pCustomMeshRenderData->m_hCustomInstanceDataBuffer;
 
     pContext->BindMeshBuffer(pCustomMeshRenderData->m_hDynamicMeshBuffer, batch.GetDataOffsetsBuffer(), batch.GetFirstDataOffsetIndex());
     pContext->BindMaterial(pCustomMeshRenderData->m_hMaterial);
@@ -60,14 +62,10 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
     const ezMeshResourceDescriptor::SubMesh& meshPart = subMeshes[uiPartIndex];
     uiPrimitiveCount = meshPart.m_uiPrimitiveCount;
     uiFirstPrimitive = meshPart.m_uiFirstPrimitive;
+    hCustomInstanceDataBuffer = pMeshRenderData->m_hCustomInstanceDataBuffer;
 
     pContext->BindMeshBuffer(pMesh->GetMeshBuffer(), batch.GetDataOffsetsBuffer(), batch.GetFirstDataOffsetIndex());
     pContext->BindMaterial(pMeshRenderData->m_hMaterial);
-
-    if (auto pCustomInstanceDataBuffer = pDevice->GetDynamicBuffer(pMeshRenderData->m_hCustomInstanceDataBuffer))
-    {
-      bg.BindBuffer("perInstanceDataCustom", pCustomInstanceDataBuffer->GetBufferForRendering());
-    }
 
     if (auto pSkinnedMeshRenderData = ezDynamicCast<const ezSkinnedMeshRenderData*>(pRenderData))
     {
@@ -90,6 +88,12 @@ void ezMeshRenderer::RenderBatch(const ezRenderViewContext& renderViewContext, c
   if (auto pInstanceDataBuffer = pDevice->GetDynamicBuffer(pRenderData->m_hInstanceDataBuffer))
   {
     bg.BindBuffer("perInstanceData", pInstanceDataBuffer->GetBufferForRendering());
+  }
+
+  {
+    // Without custom instance data the binding is removed, otherwise the shader would read the data of a previously rendered batch.
+    const ezGALDynamicBuffer* pCustomInstanceDataBuffer = pDevice->GetDynamicBuffer(hCustomInstanceDataBuffer);
+    bg.BindBuffer("perInstanceDataCustom", pCustomInstanceDataBuffer != nullptr ? pCustomInstanceDataBuffer->GetBufferForRendering() : ezGALBufferHandle());
   }
 
   if (pContext->DrawMeshBuffer(uiPrimitiveCount, uiFirstPrimitive, batch.GetInstanceCount()).Failed())

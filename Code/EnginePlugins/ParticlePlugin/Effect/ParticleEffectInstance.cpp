@@ -303,18 +303,13 @@ void ezParticleEffectInstance::Reconfigure(bool bFirstTime, ezArrayPtr<ezParticl
 
   // parameters
   {
-    m_FloatParameters.Clear();
-    m_ColorParameters.Clear();
-
-    for (auto it = desc.m_FloatParameters.GetIterator(); it.IsValid(); ++it)
+    if (bFirstTime)
     {
-      SetParameter(ezTempHashedString(it.Key().GetData()), it.Value());
+      m_FloatParameters.Clear();
+      m_ColorParameters.Clear();
     }
 
-    for (auto it = desc.m_ColorParameters.GetIterator(); it.IsValid(); ++it)
-    {
-      SetParameter(ezTempHashedString(it.Key().GetData()), it.Value());
-    }
+    ApplyDefaultParameters(desc);
 
     // shared effects do not support per-instance parameters
     if (m_bIsSharedEffect)
@@ -744,6 +739,53 @@ void ezParticleEffectUpdateTask::Execute()
   }
 }
 
+void ezParticleEffectInstance::ApplyDefaultParameters(const ezParticleEffectDescriptor& desc)
+{
+  // shared effects do not support parameters
+  if (m_bIsSharedEffect)
+    return;
+
+  // The defaults may have changed, if the resource was reloaded. Values that were set through SetParameter() must stay, though,
+  // because the owner of the effect only sets them again when they change.
+  for (ezUInt32 i = m_FloatParameters.GetCount(); i > 0; --i)
+  {
+    if (m_FloatParameters[i - 1].m_bIsDefault)
+      m_FloatParameters.RemoveAtAndCopy(i - 1);
+  }
+
+  for (ezUInt32 i = m_ColorParameters.GetCount(); i > 0; --i)
+  {
+    if (m_ColorParameters[i - 1].m_bIsDefault)
+      m_ColorParameters.RemoveAtAndCopy(i - 1);
+  }
+
+  for (auto it = desc.m_FloatParameters.GetIterator(); it.IsValid(); ++it)
+  {
+    const ezTempHashedString sName(it.Key().GetData());
+
+    if (FindFloatParameter(sName) < 0)
+    {
+      auto& ref = m_FloatParameters.ExpandAndGetRef();
+      ref.m_uiNameHash = sName.GetHash();
+      ref.m_fValue = it.Value();
+      ref.m_bIsDefault = true;
+    }
+  }
+
+  for (auto it = desc.m_ColorParameters.GetIterator(); it.IsValid(); ++it)
+  {
+    const ezTempHashedString sName(it.Key().GetData());
+
+    if (FindColorParameter(sName) < 0)
+    {
+      auto& ref = m_ColorParameters.ExpandAndGetRef();
+      ref.m_uiNameHash = sName.GetHash();
+      ref.m_Value = it.Value();
+      ref.m_bIsDefault = true;
+    }
+  }
+}
+
 void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, float value)
 {
   // shared effects do not support parameters
@@ -755,6 +797,7 @@ void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, flo
     if (m_FloatParameters[i].m_uiNameHash == sName.GetHash())
     {
       m_FloatParameters[i].m_fValue = value;
+      m_FloatParameters[i].m_bIsDefault = false;
       return;
     }
   }
@@ -762,6 +805,7 @@ void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, flo
   auto& ref = m_FloatParameters.ExpandAndGetRef();
   ref.m_uiNameHash = sName.GetHash();
   ref.m_fValue = value;
+  ref.m_bIsDefault = false;
 }
 
 void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, const ezColor& value)
@@ -775,6 +819,7 @@ void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, con
     if (m_ColorParameters[i].m_uiNameHash == sName.GetHash())
     {
       m_ColorParameters[i].m_Value = value;
+      m_ColorParameters[i].m_bIsDefault = false;
       return;
     }
   }
@@ -782,6 +827,7 @@ void ezParticleEffectInstance::SetParameter(const ezTempHashedString& sName, con
   auto& ref = m_ColorParameters.ExpandAndGetRef();
   ref.m_uiNameHash = sName.GetHash();
   ref.m_Value = value;
+  ref.m_bIsDefault = false;
 }
 
 ezInt32 ezParticleEffectInstance::FindFloatParameter(const ezTempHashedString& sName) const

@@ -29,7 +29,8 @@ bool ezCustomMeshRenderData::CanBatch(const ezRenderData& other0) const
 {
   const auto& other = ezStaticCast<const ezCustomMeshRenderData&>(other0);
 
-  return m_hDynamicMeshBuffer == other.m_hDynamicMeshBuffer &&
+  return m_hCustomInstanceDataBuffer == other.m_hCustomInstanceDataBuffer &&
+         m_hDynamicMeshBuffer == other.m_hDynamicMeshBuffer &&
          m_hMaterial == other.m_hMaterial &&
          CanBatchByBaseValues(other);
 }
@@ -264,6 +265,17 @@ void ezCustomMeshComponent::OnMsgSetCustomData(ezMsgSetCustomData& ref_msg)
   InvalidateCachedRenderData();
 }
 
+void ezCustomMeshComponent::SetCustomInstanceData(ezCustomInstanceDataOffset offset, ezGALDynamicBufferHandle hBuffer)
+{
+  if (m_CustomInstanceDataOffset.m_uiOffset != offset.m_uiOffset || m_hCustomInstanceDataBuffer != hBuffer)
+  {
+    m_CustomInstanceDataOffset = offset;
+    m_hCustomInstanceDataBuffer = hBuffer;
+
+    InvalidateCachedRenderData();
+  }
+}
+
 void ezCustomMeshComponent::SetUsePrimitiveRange(ezUInt32 uiFirstPrimitive /*= 0*/, ezUInt32 uiNumPrimitives /*= ezMath::MaxValue<ezUInt32>()*/)
 {
   m_uiFirstPrimitive = uiFirstPrimitive;
@@ -286,7 +298,9 @@ void ezCustomMeshComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) 
   {
     pRenderData->m_uiNumInstances = 1;
     pRenderData->m_DataOffsets.m_uiInstance = m_InstanceDataOffset.m_uiOffset;
+    pRenderData->m_DataOffsets.m_uiCustomInstance = m_CustomInstanceDataOffset.m_uiOffset;
     pRenderData->m_hInstanceDataBuffer = hInstanceDataBuffer;
+    pRenderData->m_hCustomInstanceDataBuffer = m_hCustomInstanceDataBuffer;
     pRenderData->m_fSortingDepthOffset = m_fSortingDepthOffset;
 
     pRenderData->m_hMaterial = m_hMaterial;

@@ -304,7 +304,7 @@ namespace ezMath
 
     if (divider == (Type)0)
     {
-      return (x >= edge2) ? 1 : 0;
+      return (x >= edge2) ? (Type)1 : (Type)0;
     }
 
     x = Saturate((x - edge1) / divider);
@@ -319,7 +319,7 @@ namespace ezMath
 
     if (divider == (Type)0)
     {
-      return (x >= edge2) ? 1 : 0;
+      return (x >= edge2) ? (Type)1 : (Type)0;
     }
 
     x = Saturate((x - edge1) / divider);
