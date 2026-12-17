@@ -506,7 +506,7 @@ ezRasterizerView* ezRasterizerViewPool::GetRasterizerView(ezUInt32 uiWidth, ezUI
   }
 
   auto& ne = m_Entries.ExpandAndGetRef();
-  ne.m_pRasterizerView = EZ_DEFAULT_NEW(ezRasterizerView, ezRasterizerImplementation::Auto);
+  ne.m_pRasterizerView = EZ_NEW(ezFoundation::GetAlignedAllocator(), ezRasterizerView, ezRasterizerImplementation::Auto);
   ne.m_pRasterizerView->SetResolution(uiWidth, uiHeight, fAspectRatio);
   ne.m_bInUse = true;
 
