@@ -1,12 +1,14 @@
 #pragma once
 
+#include <Foundation/Containers/DynamicArray.h>
 #include <Foundation/Containers/Map.h>
-#include <Foundation/Math/Mat4.h>
+#include <Foundation/Math/BoundingBox.h>
+#include <Foundation/Math/Vec4.h>
 #include <Foundation/Strings/String.h>
 #include <Foundation/Threading/Mutex.h>
+#include <Foundation/Types/Delegate.h>
 #include <Foundation/Types/RefCounted.h>
 #include <Foundation/Types/SharedPtr.h>
-#include <RendererCore/Rasterizer/Thirdparty/Occluder.h>
 #include <RendererCore/RendererCoreDLL.h>
 
 class ezGeometry;
@@ -14,7 +16,6 @@ class ezGeometry;
 /// Represents a mesh for CPU-based software rasterization and occlusion culling.
 ///
 /// Used for occlusion testing in ezRasterizerView. Objects are cached by name and shared across users.
-/// Internally uses a software rasterizer to determine if objects are occluded by other geometry.
 class EZ_RENDERERCORE_DLL ezRasterizerObject : public ezRefCounted
 {
   EZ_DISALLOW_COPY_AND_ASSIGN(ezRasterizerObject);
@@ -40,10 +41,22 @@ public:
   static ezSharedPtr<const ezRasterizerObject> CreateMesh(ezStringView sUniqueName, const ezGeometry& geometry);
 
 private:
+  static ezSharedPtr<const ezRasterizerObject> GetOrCreate(ezStringView sUniqueName, ezDelegate<void(ezRasterizerObject&)> init);
   void CreateMesh(const ezGeometry& geometry);
 
   friend class ezRasterizerView;
-  Occluder m_Occluder;
+
+  /// Object space positions stored as (x, y, unused, z).
+  ///
+  /// MaskedOcclusionCulling only reads x, y and one depth input per vertex. Placing that input in the fourth component
+  /// matches its default vertex layout, for which it uses a faster vertex fetch.
+  ezDynamicArray<ezVec4, ezAlignedAllocatorWrapper> m_Vertices;
+
+  /// Three indices per triangle into m_Vertices.
+  ezDynamicArray<ezUInt32, ezAlignedAllocatorWrapper> m_Indices;
+
+  /// Object space bounds of all vertices, used for sorting and for skipping hidden occluders.
+  ezBoundingBox m_LocalBounds = ezBoundingBox::MakeInvalid();
 
   static ezMutex s_Mutex;
   static ezMap<ezString, ezSharedPtr<ezRasterizerObject>> s_Objects;

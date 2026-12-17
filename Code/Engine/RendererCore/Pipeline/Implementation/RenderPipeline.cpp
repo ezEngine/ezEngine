@@ -758,12 +758,7 @@ void ezRenderPipeline::CreateDgmlGraph(ezDGMLGraph& ref_graph)
 
 ezRasterizerView* ezRenderPipeline::PrepareOcclusionCulling(const ezFrustum& frustum, const ezView& view)
 {
-#if EZ_ENABLED(EZ_PLATFORM_ARCH_X86)
   if (!cvar_SpatialCullingOcclusionEnable)
-    return nullptr;
-
-  auto& cpuFeatures = ezSystemInformation::Get().GetCpuFeatures();
-  if (!cpuFeatures.IsAvx1Available() || !cpuFeatures.HW_FMA3)
     return nullptr;
 
   ezRasterizerView* pRasterizer = nullptr;
@@ -806,9 +801,6 @@ ezRasterizerView* ezRenderPipeline::PrepareOcclusionCulling(const ezFrustum& fru
   pRasterizer->EndScene();
 
   return pRasterizer;
-#else
-  return nullptr;
-#endif
 }
 
 void ezRenderPipeline::PreviewOcclusionBuffer(const ezRasterizerView& rasterizer, const ezView& view)
@@ -868,7 +860,7 @@ void ezRenderPipeline::PreviewOcclusionBuffer(const ezRasterizerView& rasterizer
     pDevice->UpdateTextureForNextFrame(m_hOcclusionDebugViewTexture, sourceData);
   }
 
-  ezDebugRenderer::Draw2DRectangle(view.GetHandle(), rectInPixel2, 0.0f, ezColor::White, m_hOcclusionDebugViewTexture, ezVec2(1, -1));
+  ezDebugRenderer::Draw2DRectangle(view.GetHandle(), rectInPixel2, 0.0f, ezColor::White, m_hOcclusionDebugViewTexture);
 }
 
 EZ_STATICLINK_FILE(RendererCore, RendererCore_Pipeline_Implementation_RenderPipeline);
