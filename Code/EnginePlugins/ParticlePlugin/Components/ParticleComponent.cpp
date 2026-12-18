@@ -237,6 +237,7 @@ bool ezParticleComponent::StartEffect()
     m_EffectController.Create(m_hEffectResource, pModule, m_uiRandomSeed, m_sSharedInstanceName, this, m_FloatParams, m_ColorParams);
 
     m_EffectController.SetOwnerObject(GetOwner()->GetHandle());
+    m_EffectController.SetAttachedToOwner(ezBasisAxis::GetBasisRotation(ezBasisAxis::PositiveZ, m_SpawnDirection), m_bIgnoreOwnerRotation);
     UpdatePfxTransformAndBounds();
 
     m_bFloatParamsChanged = false;

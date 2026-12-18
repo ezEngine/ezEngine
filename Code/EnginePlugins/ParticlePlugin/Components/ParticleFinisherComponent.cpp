@@ -87,6 +87,21 @@ void ezParticleFinisherComponent::UpdateBounds()
 {
   if (m_EffectController.IsAlive())
   {
+    if (m_bFollowEffectOwner)
+    {
+      ezTransform transform;
+      if (m_EffectController.GetAttachedTransform(transform).Succeeded())
+      {
+        GetOwner()->SetGlobalTransform(transform);
+        m_EffectController.SetTransform(transform, ezVec3::MakeZero());
+      }
+      else
+      {
+        // the object was deleted, finish the effect at its last position
+        m_bFollowEffectOwner = false;
+      }
+    }
+
     m_EffectController.CombineSystemBoundingVolumes();
 
     // This function is called in the post-transform phase so the global bounds and transform have already been calculated at this point.
