@@ -405,6 +405,31 @@ ezResult ezShaderCompilerDXC::ModifyShaderSource(ezShaderProgramData& inout_data
   return EZ_SUCCESS;
 }
 
+namespace
+{
+  /// Checks whether any stage uses the resource beyond declaring it. Expects that the shader source is already preprocessed.
+  bool IsResourceReferenced(const ezShaderProgramData& data, const ezHashedString& sResource)
+  {
+    for (ezUInt32 stage = ezGALShaderStage::VertexShader; stage < ezGALShaderStage::ENUM_COUNT; ++stage)
+    {
+      const ezStringView sSource = data.m_sShaderSource[stage];
+      if (sSource.IsEmpty())
+        continue;
+
+      // The first occurrence is the declaration.
+      const char* szFound = sSource.FindWholeWord(sResource.GetData(), ezStringUtils::IsIdentifierDelimiter_C_Code);
+      if (szFound == nullptr)
+        continue;
+
+      szFound += sResource.GetString().GetElementCount();
+      if (sSource.FindWholeWord(sResource.GetData(), ezStringUtils::IsIdentifierDelimiter_C_Code, szFound) != nullptr)
+        return true;
+    }
+
+    return false;
+  }
+} // namespace
+
 ezResult ezShaderCompilerDXC::DefineShaderResourceBindings(const ezShaderProgramData& data, ezHashTable<ezHashedString, ezShaderResourceBinding>& inout_resourceBinding, ezLogInterface* pLog)
 {
   // Force material parameter into the material bind group
@@ -474,6 +499,11 @@ ezResult ezShaderCompilerDXC::DefineShaderResourceBindings(const ezShaderProgram
         continue;
 
       if (itSampler.Value().m_iBindGroup != itTexture.Value().m_iBindGroup || itSampler.Value().m_iSlot != itTexture.Value().m_iSlot)
+        continue;
+
+      // If the texture is only sampled through other samplers, combining them would force DXC to extract the image from the combined
+      // descriptor (OpImage) and to pair it with the other sampler (OpSampledImage). AMD's Windows driver crashes on that during pipeline creation.
+      if (!IsResourceReferenced(data, itSampler.Key()))
         continue;
 
       itSampler.Value().m_ResourceType = ezGALShaderResourceType::TextureAndSampler;
