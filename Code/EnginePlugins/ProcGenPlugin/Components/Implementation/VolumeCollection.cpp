@@ -116,7 +116,6 @@ float ezVolumeCollection::EvaluateAtGlobalPosition(const ezSimdVec4f& vPosition,
         const ezColor col = ezImageUtils::NearestSample(image.m_pPixelData, image.m_uiImageWidth, image.m_uiImageHeight, ezImageAddressMode::Clamp, uv);
 
         float fValueToUse = image.m_fValue;
-        EZ_IGNORE_UNUSED(fValueToUse);
 
         switch (imgMode)
         {
@@ -144,7 +143,7 @@ float ezVolumeCollection::EvaluateAtGlobalPosition(const ezSimdVec4f& vPosition,
           vAlpha = vAlpha.CompMin(ezSimdVec4f(1.0f)).CompMax(ezSimdVec4f::MakeZero());
           const float fAlpha = vAlpha.x() * vAlpha.y() * vAlpha.z();
 
-          const float fNewValue = ApplyValue(image.m_BlendMode, fValue, image.m_fValue);
+          const float fNewValue = ApplyValue(image.m_BlendMode, fValue, fValueToUse);
           fValue = ezMath::Lerp(fValue, fNewValue, fAlpha);
         }
       }
