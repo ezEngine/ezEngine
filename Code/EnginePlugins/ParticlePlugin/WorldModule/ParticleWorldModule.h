@@ -35,6 +35,9 @@ public:
   ezParticleEffectHandle CreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, const char* szSharedName /*= nullptr*/, const void*& inout_pSharedInstanceOwner, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams);
 
   /// This does not actually the effect, it first stops it from emitting and destroys it once all particles have actually died of old age.
+  ///
+  /// With bInterruptImmediately all particles are removed as well. If the simulation tasks are running, that happens once they are finished,
+  /// which is still before the effect would be rendered again. Thread-safe.
   void DestroyEffectInstance(const ezParticleEffectHandle& hEffect, bool bInterruptImmediately, const void* pSharedInstanceOwner);
 
   /// Thread-safe. The returned pointer stays valid until the next PreAsync update, effects are only destroyed there.
@@ -82,6 +85,7 @@ private:
   void EnsureUpdatesFinished(const ezWorldModule::UpdateContext& context);
 
   void DestroyFinishedEffects();
+  void InterruptEffects();
   void CreateFinisherComponent(ezParticleEffectInstance* pEffect);
   void ResourceEventHandler(const ezResourceEvent& e);
   void ReconfigureEffects();
@@ -96,6 +100,7 @@ private:
   ezDeque<ezParticleEffectInstance> m_ParticleEffects;
   ezDynamicArray<ezParticleEffectInstance*> m_FinishingEffects;
   ezDynamicArray<ezParticleEffectInstance*> m_NeedFinisherComponent;
+  ezDynamicArray<ezParticleEffectInstance*> m_EffectsToInterrupt;
   ezDynamicArray<ezParticleEffectInstance*> m_EffectsToReconfigure;
   ezDynamicArray<ezParticleEffectInstance*> m_ParticleEffectsFreeList;
   ezMap<ezString, ezParticleEffectHandle> m_SharedEffects;

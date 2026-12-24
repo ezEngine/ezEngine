@@ -1,6 +1,7 @@
 #include <ParticlePlugin/ParticlePluginPCH.h>
 
 #include <Core/World/World.h>
+#include <Foundation/Threading/TaskSystem.h>
 #include <ParticlePlugin/Resources/ParticleEffectResource.h>
 #include <ParticlePlugin/WorldModule/ParticleWorldModule.h>
 #include <RendererCore/RenderWorld/RenderWorld.h>
@@ -109,7 +110,15 @@ void ezParticleWorldModule::DestroyEffectInstance(const ezParticleEffectHandle& 
 
     if (bInterruptImmediately)
     {
-      pInstance->Interrupt();
+      if (ezTaskSystem::IsTaskGroupFinished(m_EffectUpdateTaskGroup))
+      {
+        pInstance->Interrupt();
+      }
+      else
+      {
+        // the update task of this effect may be using its particle systems right now
+        m_EffectsToInterrupt.PushBack(pInstance);
+      }
     }
   }
 }
@@ -184,6 +193,7 @@ void ezParticleWorldModule::UpdateEffects(const ezWorldModule::UpdateContext& co
 {
   EZ_LOCK(m_Mutex);
 
+  InterruptEffects();
   DestroyFinishedEffects();
   ReconfigureEffects();
   ReleaseUnusedSharedData();
@@ -215,6 +225,20 @@ void ezParticleWorldModule::UpdateEffects(const ezWorldModule::UpdateContext& co
   }
 
   ezTaskSystem::StartTaskGroup(m_EffectUpdateTaskGroup);
+}
+
+void ezParticleWorldModule::InterruptEffects()
+{
+  EZ_ASSERT_DEBUG(ezTaskSystem::IsTaskGroupFinished(m_EffectUpdateTaskGroup), "Particle effects can't be interrupted while they are updated");
+
+  EZ_LOCK(m_Mutex);
+
+  for (ezParticleEffectInstance* pEffect : m_EffectsToInterrupt)
+  {
+    pEffect->Interrupt();
+  }
+
+  m_EffectsToInterrupt.Clear();
 }
 
 void ezParticleWorldModule::DestroyFinishedEffects()
