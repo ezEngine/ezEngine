@@ -117,6 +117,8 @@ ezResult ezTexConv::DetectOutputFormat()
   }
   if (sExt == "EZBINIMAGEDATA")
   {
+    m_Processor.m_Descriptor.m_bPreserveHighPrecision = true;
+
     m_bOutputSupports2D = true;
     m_bOutputSupports3D = false;
     m_bOutputSupportsCube = false;
@@ -183,8 +185,23 @@ ezResult ezTexConv::WriteOutputFile(ezStringView sFile, const ezImage& image)
     ezUInt8 uiVersion = 1;
     file << uiVersion;
 
-    ezUInt8 uiFormat = 1; // 1 == PNG
+    // PNGs are written with 8 bits per channel, images with a higher precision are stored as DDS
+    const bool bHighPrecision = ezImageFormat::GetBitsPerChannel(image.GetImageFormat(), ezImageFormatChannel::R) > 8;
+
+    ezUInt8 uiFormat = bHighPrecision ? 2 : 1; // 1 == PNG, 2 == DDS
     file << uiFormat;
+
+    if (bHighPrecision)
+    {
+      ezDdsFileFormat ddsWriter;
+      if (ddsWriter.WriteImage(file, image, "dds").Failed())
+      {
+        ezLog::Error("Failed to write data as DDS to ezImageData file.");
+        return EZ_FAILURE;
+      }
+
+      return file.Close();
+    }
 
     ezStbImageFileFormats pngWriter;
     if (pngWriter.WriteImage(file, image, "png").Failed())

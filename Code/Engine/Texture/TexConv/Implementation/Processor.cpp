@@ -37,6 +37,10 @@ ezResult ezTexConvProcessor::Process()
 
     const ezUInt32 uiRefInput = GetReferenceInputIndex();
 
+    // has to be checked first, the input images are converted below
+    const ezImageFormat::Enum refInputFormat = m_Descriptor.m_InputImages[uiRefInput].GetImageFormat();
+    const bool bOutputHighPrecision = m_Descriptor.m_bPreserveHighPrecision && ezImageFormat::GetBitsPerChannel(refInputFormat, ezImageFormatChannel::R) > 8;
+
     EZ_SUCCEED_OR_RETURN(AdjustUsage(m_Descriptor.m_InputFiles[uiRefInput], m_Descriptor.m_InputImages[uiRefInput], m_Descriptor.m_Usage));
 
     ezLog::Info("-usage is '{}'", ezArgEnum(m_Descriptor.m_Usage));
@@ -62,7 +66,14 @@ ezResult ezTexConvProcessor::Process()
 
     ezEnum<ezImageFormat> OutputImageFormat;
 
-    EZ_SUCCEED_OR_RETURN(ChooseOutputFormat(OutputImageFormat, m_Descriptor.m_Usage, uiNumChannelsUsed));
+    if (bOutputHighPrecision)
+    {
+      OutputImageFormat = ezImageFormat::GetNumChannels(refInputFormat) == 1 ? ezImageFormat::R32_FLOAT : ezImageFormat::R32G32B32A32_FLOAT;
+    }
+    else
+    {
+      EZ_SUCCEED_OR_RETURN(ChooseOutputFormat(OutputImageFormat, m_Descriptor.m_Usage, uiNumChannelsUsed));
+    }
 
     ezLog::Info("Output image format is '{}'", ezImageFormat::GetName(OutputImageFormat));
 

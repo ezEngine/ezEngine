@@ -74,6 +74,7 @@ public:
   // Format and compression
   ezEnum<ezTexConvUsage> m_Usage;                     ///< Intended usage (Color, Normal, Linear, etc.) affects format selection
   ezEnum<ezTexConvCompressionMode> m_CompressionMode; ///< Quality vs file size trade-off
+  bool m_bPreserveHighPrecision = false;              ///< Output 32 bit float, if the reference input has more than 8 bits per channel
 
   // Resolution control
   ezUInt16 m_uiMinResolution = 16;       ///< Minimum texture dimension (prevents over-downscaling)
