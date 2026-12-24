@@ -68,7 +68,7 @@ ezResourceLoadDesc ezImageDataResource::UpdateContent(ezStreamReader* Stream)
     *Stream >> uiVersion;
     *Stream >> uiDataFormat;
 
-    if (uiVersion != 1 || uiDataFormat != 1)
+    if (uiVersion != 1 || (uiDataFormat != 1 && uiDataFormat != 2)) // 1 == PNG, 2 == DDS
     {
       ezLog::Error("Unsupported ezImageData file format or version");
 
@@ -76,8 +76,11 @@ ezResourceLoadDesc ezImageDataResource::UpdateContent(ezStreamReader* Stream)
       return res;
     }
 
-    ezStbImageFileFormats fmt;
-    if (fmt.ReadImage(*Stream, desc.m_Image, "png").Failed())
+    ezStbImageFileFormats pngReader;
+    ezDdsFileFormat ddsReader;
+    const ezResult readResult = uiDataFormat == 2 ? ddsReader.ReadImage(*Stream, desc.m_Image, "dds") : pngReader.ReadImage(*Stream, desc.m_Image, "png");
+
+    if (readResult.Failed())
     {
       res.m_State = ezResourceState::LoadedResourceMissing;
       return res;
