@@ -81,7 +81,7 @@ void ezFmod::Startup()
     }
 
     EZ_LOG_BLOCK("FMOD Configuration");
-    ezLog::Dev("Platform = '{0}', Mode = {1}, Channels = {2}, SamplerRate = {3}", m_pData->m_sPlatform, sMode, config.m_uiVirtualChannels, config.m_uiSamplerRate);
+    ezLog::Dev("Platform = '{0}', Mode = {1}, Virtual Channels = {2}, Software Channels = {3}, SamplerRate = {4}", m_pData->m_sPlatform, sMode, config.m_uiVirtualChannels, config.m_uiSoftwareChannels, config.m_uiSamplerRate);
     ezLog::Dev("Master Bank = '{0}'", config.m_sMasterSoundBank);
   }
 
@@ -90,6 +90,7 @@ void ezFmod::Startup()
   // The example Studio project is authored for 5.1 sound, so set up the system output mode to match
   EZ_FMOD_ASSERT(m_pStudioSystem->getCoreSystem(&m_pLowLevelSystem));
   EZ_FMOD_ASSERT(m_pLowLevelSystem->setSoftwareFormat(config.m_uiSamplerRate, fmodMode, 0));
+  EZ_FMOD_ASSERT(m_pLowLevelSystem->setSoftwareChannels(config.m_uiSoftwareChannels));
 
   void* extraDriverData = nullptr;
   FMOD_STUDIO_INITFLAGS studioflags = FMOD_STUDIO_INIT_NORMAL;
@@ -122,7 +123,15 @@ void ezFmod::Startup()
   }
 #endif
 
-  EZ_FMOD_ASSERT(m_pStudioSystem->initialize(config.m_uiVirtualChannels, studioflags, FMOD_INIT_NORMAL, extraDriverData));
+  // Used by FMOD_INIT_VOL0_BECOMES_VIRTUAL: channels that are quieter than this are not mixed. All fields that are zero keep their default.
+  {
+    FMOD_ADVANCEDSETTINGS advancedSettings = {};
+    advancedSettings.cbSize = sizeof(FMOD_ADVANCEDSETTINGS);
+    advancedSettings.vol0virtualvol = 0.001f;
+    EZ_FMOD_ASSERT(m_pLowLevelSystem->setAdvancedSettings(&advancedSettings));
+  }
+
+  EZ_FMOD_ASSERT(m_pStudioSystem->initialize(config.m_uiVirtualChannels, studioflags, FMOD_INIT_VOL0_BECOMES_VIRTUAL, extraDriverData));
 
   if ((studioflags & FMOD_STUDIO_INIT_LIVEUPDATE) != 0)
   {

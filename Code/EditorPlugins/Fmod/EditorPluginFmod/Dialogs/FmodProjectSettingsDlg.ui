@@ -148,13 +148,33 @@
        <item>
         <widget class="QSpinBox" name="SpinChannels">
          <property name="toolTip">
-          <string>The maximum number of sounds that are audible simultaneously.</string>
+          <string>The maximum number of sounds that can play at the same time, including inaudible ones. FMOD stops sounds beyond this limit.</string>
          </property>
          <property name="minimum">
           <number>8</number>
          </property>
          <property name="maximum">
-          <number>512</number>
+          <number>4095</number>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="label_6">
+         <property name="text">
+          <string>Software Channels:</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QSpinBox" name="SpinSoftwareChannels">
+         <property name="toolTip">
+          <string>The maximum number of sounds that are mixed at the same time. The least important sounds beyond this limit become virtual and are not audible. Lower values reduce the CPU cost.</string>
+         </property>
+         <property name="minimum">
+          <number>8</number>
+         </property>
+         <property name="maximum">
+          <number>256</number>
          </property>
         </widget>
        </item>
