@@ -63,6 +63,7 @@ void ezQtFmodProjectSettingsDlg::SetCurrentPlatform(const char* szPlatform)
     ButtonMB->setEnabled(enable);
     ComboMode->setEnabled(enable);
     SpinChannels->setEnabled(enable);
+    SpinSoftwareChannels->setEnabled(enable);
     SpinSamplerRate->setEnabled(enable);
     ButtonRemove->setEnabled(enable);
   }
@@ -86,6 +87,7 @@ void ezQtFmodProjectSettingsDlg::SetCurrentPlatform(const char* szPlatform)
 
   EditMasterBank->setText(cfg.m_sMasterSoundBank.GetData());
   SpinChannels->setValue(cfg.m_uiVirtualChannels);
+  SpinSoftwareChannels->setValue(cfg.m_uiSoftwareChannels);
   SpinSamplerRate->setValue(cfg.m_uiSamplerRate);
 
   switch (cfg.m_SpeakerMode)
@@ -95,6 +97,7 @@ void ezQtFmodProjectSettingsDlg::SetCurrentPlatform(const char* szPlatform)
       break;
     case ezFmodSpeakerMode::Mode7Point1:
       ComboMode->setCurrentIndex(2);
+      break;
     case ezFmodSpeakerMode::Mode5Point1:
     default:
       ComboMode->setCurrentIndex(1);
@@ -111,6 +114,7 @@ void ezQtFmodProjectSettingsDlg::StoreCurrentPlatform()
 
   cfg.m_sMasterSoundBank = EditMasterBank->text().toUtf8().data();
   cfg.m_uiVirtualChannels = SpinChannels->value();
+  cfg.m_uiSoftwareChannels = SpinSoftwareChannels->value();
   cfg.m_uiSamplerRate = SpinSamplerRate->value();
 
   if (cfg.m_uiSamplerRate < 8000)

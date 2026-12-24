@@ -28,7 +28,10 @@ struct EZ_FMODPLUGIN_DLL ezFmodConfiguration
   ezString m_sMasterSoundBank;
   ezFmodSpeakerMode m_SpeakerMode = ezFmodSpeakerMode::Mode5Point1; ///< This must be set to what is configured in FMOD Studio for the
                                                                     ///< target platform. Using anything else is incorrect.
-  ezUInt16 m_uiVirtualChannels = 32;                                ///< See FMOD::Studio::System::initialize
+  ezUInt16 m_uiVirtualChannels = 256;                               ///< See FMOD::Studio::System::initialize. Must be larger than the number of sounds that
+                                                                    ///< play at the same time, including inaudible ones. FMOD stops sounds beyond this limit.
+  ezUInt16 m_uiSoftwareChannels = 64;                               ///< See FMOD::System::setSoftwareChannels. The maximum number of sounds that are mixed at
+                                                                    ///< the same time. The least important sounds beyond this limit become virtual.
   ezUInt32 m_uiSamplerRate = 0;                                     ///< See FMOD::System::setSoftwareFormat
 
   void Save(ezOpenDdlWriter& ref_ddl) const;

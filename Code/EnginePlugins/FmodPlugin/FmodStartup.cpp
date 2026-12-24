@@ -75,6 +75,7 @@ void ezFmodConfiguration::Save(ezOpenDdlWriter& ref_ddl) const
 {
   ezOpenDdlUtils::StoreString(ref_ddl, m_sMasterSoundBank, "MasterBank");
   ezOpenDdlUtils::StoreUInt16(ref_ddl, m_uiVirtualChannels, "VirtualChannels");
+  ezOpenDdlUtils::StoreUInt16(ref_ddl, m_uiSoftwareChannels, "SoftwareChannels");
   ezOpenDdlUtils::StoreUInt32(ref_ddl, m_uiSamplerRate, "SamplerRate");
 
   switch (m_SpeakerMode)
@@ -103,6 +104,11 @@ void ezFmodConfiguration::Load(const ezOpenDdlReaderElement& ddl)
     m_uiVirtualChannels = pElement->GetPrimitivesUInt16()[0];
   }
 
+  if (const ezOpenDdlReaderElement* pElement = ddl.FindChildOfType(ezOpenDdlPrimitiveType::UInt16, "SoftwareChannels"))
+  {
+    m_uiSoftwareChannels = pElement->GetPrimitivesUInt16()[0];
+  }
+
   if (const ezOpenDdlReaderElement* pElement = ddl.FindChildOfType(ezOpenDdlPrimitiveType::UInt32, "SamplerRate"))
   {
     m_uiSamplerRate = pElement->GetPrimitivesUInt32()[0];
@@ -126,6 +132,8 @@ bool ezFmodConfiguration::operator==(const ezFmodConfiguration& rhs) const
   if (m_sMasterSoundBank != rhs.m_sMasterSoundBank)
     return false;
   if (m_uiVirtualChannels != rhs.m_uiVirtualChannels)
+    return false;
+  if (m_uiSoftwareChannels != rhs.m_uiSoftwareChannels)
     return false;
   if (m_uiSamplerRate != rhs.m_uiSamplerRate)
     return false;
