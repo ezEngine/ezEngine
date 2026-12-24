@@ -75,6 +75,18 @@ public:
   void SetOwnerObject(ezGameObjectHandle hOwner) { m_hOwnerObject = hOwner; }
   ezGameObjectHandle GetOwnerObject() const { return m_hOwnerObject; }
 
+  /// Declares that the effect's transform is always the one of the owner object, with a different rotation.
+  ///
+  /// This allows an effect that is simulated in local space to keep following its owner, while its last particles fade out after it was stopped.
+  /// Not set for effects that have an owner object, but a transform of their own, such as effects that are spawned by particles.
+  /// If bIgnoreOwnerRotation is set, qRotation is the global rotation of the effect, otherwise it is relative to the owner.
+  void SetAttachedToOwner(const ezQuat& qRotation, bool bIgnoreOwnerRotation);
+
+  /// Computes the transform that the effect should have to follow its owner object.
+  ///
+  /// Fails if the effect isn't attached to its owner (see SetAttachedToOwner()) or if the owner doesn't exist anymore.
+  ezResult GetAttachedTransform(ezTransform& out_transform) const;
+
   /// Passes a message that the owner object received on to all modules that opted in through ezParticleModule::GetReceiveOwnerMessages().
   ///
   /// Typically called by the particle component for the message types that it forwards (e.g. ezMsgAnimationPoseUpdated).
@@ -275,6 +287,9 @@ private:
   ezStaticArray<ezParticleEvent, 8> m_EventQueue;
 
   ezGameObjectHandle m_hOwnerObject;
+  ezQuat m_qAttachedRotation = ezQuat::MakeIdentity();
+  bool m_bAttachedToOwner = false;
+  bool m_bIgnoreOwnerRotation = false;
 
   /// The update task destroys finished particle systems, while OnOwnerMessage() may be called at the same time.
   ezMutex m_SystemsMutex;

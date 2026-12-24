@@ -93,6 +93,28 @@ void ezParticleEffectController::SetOwnerObject(ezGameObjectHandle hOwner) const
   }
 }
 
+void ezParticleEffectController::SetAttachedToOwner(const ezQuat& qRotation, bool bIgnoreOwnerRotation) const
+{
+  ezParticleEffectInstance* pEffect = GetInstance();
+
+  if (pEffect && m_pSharedInstanceOwner == nullptr)
+  {
+    pEffect->SetAttachedToOwner(qRotation, bIgnoreOwnerRotation);
+  }
+}
+
+ezResult ezParticleEffectController::GetAttachedTransform(ezTransform& out_transform) const
+{
+  const ezParticleEffectInstance* pEffect = GetInstance();
+
+  if (pEffect && m_pSharedInstanceOwner == nullptr)
+  {
+    return pEffect->GetAttachedTransform(out_transform);
+  }
+
+  return EZ_FAILURE;
+}
+
 void ezParticleEffectController::ForwardOwnerMessage(const ezMessage& msg) const
 {
   ezParticleEffectInstance* pEffect = GetInstance();

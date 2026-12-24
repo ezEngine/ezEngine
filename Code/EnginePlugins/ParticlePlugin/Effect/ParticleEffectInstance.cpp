@@ -51,6 +51,7 @@ void ezParticleEffectInstance::Construct(ezParticleEffectHandle hEffectHandle, c
   m_pVisibleIf = nullptr;
   m_uiRandomSeed = uiRandomSeed;
   m_hOwnerObject.Invalidate();
+  m_bAttachedToOwner = false;
 
   if (uiRandomSeed == 0)
     m_Random.InitializeFromCurrentTime();
@@ -589,6 +590,27 @@ void ezParticleEffectInstance::SetTransformForNextFrame(const ezTransform& trans
 {
   m_TransformForNextFrame = transform;
   m_vVelocityForNextFrame = vParticleStartVelocity;
+}
+
+void ezParticleEffectInstance::SetAttachedToOwner(const ezQuat& qRotation, bool bIgnoreOwnerRotation)
+{
+  m_bAttachedToOwner = true;
+  m_qAttachedRotation = qRotation;
+  m_bIgnoreOwnerRotation = bIgnoreOwnerRotation;
+}
+
+ezResult ezParticleEffectInstance::GetAttachedTransform(ezTransform& out_transform) const
+{
+  if (!m_bAttachedToOwner)
+    return EZ_FAILURE;
+
+  const ezGameObject* pOwner = nullptr;
+  if (!m_pWorld->TryGetObject(m_hOwnerObject, pOwner))
+    return EZ_FAILURE;
+
+  out_transform = pOwner->GetGlobalTransform();
+  out_transform.m_qRotation = m_bIgnoreOwnerRotation ? m_qAttachedRotation : (out_transform.m_qRotation * m_qAttachedRotation);
+  return EZ_SUCCESS;
 }
 
 void ezParticleEffectInstance::PassTransformToSystems()

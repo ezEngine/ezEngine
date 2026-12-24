@@ -197,15 +197,21 @@ void ezParticleWorldModule::CacheWorldModule(const ezRTTI* pRtti)
 
 void ezParticleWorldModule::CreateFinisherComponent(ezParticleEffectInstance* pEffect)
 {
-  if (pEffect && !pEffect->IsSharedEffect())
+  // an effect that had no particles when it was stopped, was already destroyed
+  if (pEffect && !pEffect->GetHandle().IsInvalidated() && !pEffect->IsSharedEffect())
   {
     pEffect->SetVisibleIf(nullptr);
 
     ezWorld* pWorld = GetWorld();
 
-    const ezTransform transform = pEffect->GetTransform();
+    ezTransform transform = pEffect->GetTransform();
+
+    // Particles in local space move with the object that the effect is attached to, and have to do so until the last one is gone.
+    // The finisher is not a child of that object, because it has to outlive it.
+    const bool bFollowOwner = pEffect->IsSimulatedInLocalSpace() && pEffect->GetAttachedTransform(transform).Succeeded();
 
     ezGameObjectDesc go;
+    go.m_bDynamic = bFollowOwner;
     go.m_LocalPosition = transform.m_vPosition;
     go.m_LocalRotation = transform.m_qRotation;
     go.m_LocalScaling = transform.m_vScale;
@@ -217,6 +223,7 @@ void ezParticleWorldModule::CreateFinisherComponent(ezParticleEffectInstance* pE
     ezParticleFinisherComponent* pFinisherComp;
     ezParticleFinisherComponent::CreateComponent(pFinisher, pFinisherComp);
 
+    pFinisherComp->m_bFollowEffectOwner = bFollowOwner;
     pFinisherComp->m_EffectController = ezParticleEffectController(this, pEffect->GetHandle());
     pFinisherComp->m_EffectController.SetTransform(transform, ezVec3::MakeZero()); // clear the velocity
   }

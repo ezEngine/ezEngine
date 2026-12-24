@@ -27,6 +27,12 @@ public:
   /// See ezParticleEffectInstance::SetOwnerObject(). Ignored for shared effect instances, since they have no single owner.
   void SetOwnerObject(ezGameObjectHandle hOwner) const;
 
+  /// See ezParticleEffectInstance::SetAttachedToOwner(). Ignored for shared effect instances.
+  void SetAttachedToOwner(const ezQuat& qRotation, bool bIgnoreOwnerRotation) const;
+
+  /// See ezParticleEffectInstance::GetAttachedTransform(). Fails for shared effect instances.
+  ezResult GetAttachedTransform(ezTransform& out_transform) const;
+
   /// See ezParticleEffectInstance::OnOwnerMessage(). Ignored for shared effect instances.
   void ForwardOwnerMessage(const ezMessage& msg) const;
 
