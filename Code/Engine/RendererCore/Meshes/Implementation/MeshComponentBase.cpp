@@ -62,8 +62,8 @@ void ezMeshRenderData::FillSortingKey()
   const ezUInt32 uiMaterialIDHash = m_hMaterial.IsValid() ? ezHashingUtils::StringHashTo32(m_hMaterial.GetResourceIDHash()) : 0;
   const ezUInt32 uiFlipWinding = m_Flags.IsSet(Flags::FlipWinding) ? 1 : 0;
 
-  // Sort by material and then by mesh
-  m_uiSortingKey = (uiMaterialIDHash << 16) | ((uiMeshIDHash + m_uiSubMeshIndex) & 0xFFFE) | uiFlipWinding;
+  // Sort by material and then by mesh and sub-mesh. Shifted, since the lowest bit holds the winding: otherwise neighboring sub-meshes get the same key and do not batch
+  m_uiSortingKey = (uiMaterialIDHash << 16) | (((uiMeshIDHash + m_uiSubMeshIndex) << 1) & 0xFFFE) | uiFlipWinding;
 }
 
 bool ezMeshRenderData::CanBatch(const ezRenderData& other0) const
