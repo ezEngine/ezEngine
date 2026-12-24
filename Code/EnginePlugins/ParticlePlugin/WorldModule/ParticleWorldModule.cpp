@@ -83,6 +83,8 @@ void ezParticleWorldModule::EnsureUpdatesFinished(const ezWorldModule::UpdateCon
   {
     EZ_LOCK(m_Mutex);
 
+    InterruptEffects();
+
     // The simulation tasks are done and the game objects have their global transform updated at this point, so we can push the transform
     // to the particle effects for the next simulation step and also ensure that the bounding volumes are correct for culling and rendering.
     if (ezParticleComponentManager* pManager = GetWorld()->GetComponentManager<ezParticleComponentManager>())
@@ -231,6 +233,7 @@ void ezParticleWorldModule::WorldClear()
 
   m_FinishingEffects.Clear();
   m_NeedFinisherComponent.Clear();
+  m_EffectsToInterrupt.Clear();
   m_EffectsToReconfigure.Clear();
 
   m_ActiveEffects.Clear();
