@@ -585,6 +585,9 @@ ezTransform ezParticleComponent::GetPfxTransform() const
 
 void ezParticleComponent::UpdatePfxTransformAndBounds()
 {
+  // the properties may change while the effect is running, a finisher has to continue with the latest values
+  m_EffectController.SetAttachedToOwner(ezBasisAxis::GetBasisRotation(ezBasisAxis::PositiveZ, m_SpawnDirection), m_bIgnoreOwnerRotation);
+
   m_EffectController.SetTransform(GetPfxTransform(), GetOwner()->GetLinearVelocity());
   m_EffectController.CombineSystemBoundingVolumes();
 }
