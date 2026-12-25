@@ -18,6 +18,10 @@
 #include <ToolsFoundation/Project/ToolsProject.h>
 #include <ToolsFoundation/Utilities/PathPatternFilter.h>
 
+#ifdef BUILDSYSTEM_ENABLE_ZSTD_SUPPORT
+#  include <zstd/zstd.h>
+#endif
+
 namespace
 {
   class ExportLogCollector : public ezLogSystemToBuffer
@@ -47,6 +51,182 @@ namespace
     ezUInt32 m_uiNumErrors = 0;
     ezUInt32 m_uiNumWarnings = 0;
   };
+
+  /// All GUIDs that were found so far, and which of those still have to be followed.
+  struct ReferencedGuids
+  {
+    void Add(const ezUuid& guid)
+    {
+      if (!m_Found.Contains(guid))
+      {
+        m_Found.Insert(guid);
+        m_ToVisit.PushBack(guid);
+      }
+    }
+
+    ezSet<ezUuid> m_Found;
+    ezDynamicArray<ezUuid> m_ToVisit;
+  };
+
+  /// Finds everything that looks like '{ xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx }'. Works on text and on binary data.
+  void FindGuids(ezArrayPtr<const ezUInt8> content, ReferencedGuids& inout_guids)
+  {
+    constexpr ezUInt32 uiGuidLength = 40;
+
+    const char* szPos = reinterpret_cast<const char*>(content.GetPtr());
+    const char* szEnd = szPos + content.GetCount();
+
+    // memchr, because this has to go through all textures as well
+    while (szEnd - szPos >= uiGuidLength && (szPos = static_cast<const char*>(memchr(szPos, '{', szEnd - szPos - uiGuidLength + 1))) != nullptr)
+    {
+      const char* szStart = szPos;
+      const ezStringView sGuid(szStart, uiGuidLength);
+      ++szPos;
+
+      if (!ezConversionUtils::IsStringUuid(sGuid))
+        continue;
+
+      // IsStringUuid() only checks the separators
+      bool bIsGuid = true;
+      for (ezUInt32 c = 2; c < uiGuidLength - 2 && bIsGuid; ++c)
+      {
+        const bool bSeparator = c == 10 || c == 15 || c == 20 || c == 25;
+        bIsGuid = bSeparator || ezConversionUtils::HexCharacterToIntValue(static_cast<ezUInt8>(szStart[c])) >= 0;
+      }
+
+      if (bIsGuid)
+      {
+        inout_guids.Add(ezConversionUtils::ConvertStringToUuid(sGuid));
+        szPos = szStart + uiGuidLength;
+      }
+    }
+  }
+
+#ifdef BUILDSYSTEM_ENABLE_ZSTD_SUPPORT
+  /// Decompresses data that was written with ezCompressedStreamWriterZstd.
+  ///
+  /// Unlike ezCompressedStreamReaderZstd this doesn't assert on invalid data, but returns EZ_FAILURE.
+  ezResult DecompressZstdChunks(ZSTD_DStream* pZstdStream, ezArrayPtr<const ezUInt8> chunks, ezDynamicArray<ezUInt8>& out_decompressed)
+  {
+    out_decompressed.Clear();
+    ZSTD_initDStream(pZstdStream);
+
+    ezUInt8 buffer[1024 * 16];
+
+    // each chunk is stored as [ezUInt16 size][data], a size of zero marks the end
+    while (chunks.GetCount() >= sizeof(ezUInt16))
+    {
+      ezUInt16 uiChunkSize = 0;
+      memcpy(&uiChunkSize, chunks.GetPtr(), sizeof(ezUInt16));
+      chunks = chunks.GetSubArray(sizeof(ezUInt16));
+
+      if (uiChunkSize == 0)
+        return EZ_SUCCESS;
+
+      if (uiChunkSize > chunks.GetCount())
+        return EZ_FAILURE;
+
+      ZSTD_inBuffer input = {chunks.GetPtr(), uiChunkSize, 0};
+      ZSTD_outBuffer output = {buffer, sizeof(buffer), 0};
+
+      // a full output buffer means that there may be more output, even if all input was consumed
+      do
+      {
+        output.pos = 0;
+
+        if (ZSTD_isError(ZSTD_decompressStream(pZstdStream, &output, &input)))
+          return EZ_FAILURE;
+
+        out_decompressed.PushBackRange(ezMakeArrayPtr(buffer, static_cast<ezUInt32>(output.pos)));
+      } while (input.pos < input.size || output.pos == output.size);
+
+      chunks = chunks.GetSubArray(uiChunkSize);
+    }
+
+    return EZ_FAILURE;
+  }
+
+  /// Finds the GUIDs inside all data that was written with ezCompressedStreamWriterZstd.
+  ///
+  /// Asset outputs store an uncompressed header with a varying size in front of the compressed data,
+  /// therefore this searches for the start of the compressed data.
+  void FindGuidsInCompressedStreams(ezArrayPtr<const ezUInt8> content, ReferencedGuids& inout_guids)
+  {
+    constexpr ezUInt8 zstdMagic[4] = {0x28, 0xB5, 0x2F, 0xFD};
+
+    ZSTD_DStream* pZstdStream = nullptr;
+    EZ_SCOPE_EXIT(ZSTD_freeDStream(pZstdStream));
+
+    ezDynamicArray<ezUInt8> decompressed;
+
+    // the size of the first chunk is stored in front of the magic number
+    ezUInt32 uiPos = sizeof(ezUInt16);
+
+    while (uiPos + sizeof(zstdMagic) <= content.GetCount())
+    {
+      const void* pFound = memchr(content.GetPtr() + uiPos, zstdMagic[0], content.GetCount() - uiPos - sizeof(zstdMagic) + 1);
+      if (pFound == nullptr)
+        return;
+
+      uiPos = static_cast<ezUInt32>(static_cast<const ezUInt8*>(pFound) - content.GetPtr());
+
+      if (memcmp(pFound, zstdMagic, sizeof(zstdMagic)) == 0)
+      {
+        if (pZstdStream == nullptr)
+        {
+          pZstdStream = ZSTD_createDStream();
+        }
+
+        // other files, such as DLLs, can contain the magic number as well, so failure is not an error
+        if (DecompressZstdChunks(pZstdStream, content.GetSubArray(uiPos - sizeof(ezUInt16)), decompressed).Succeeded())
+        {
+          FindGuids(decompressed, inout_guids);
+        }
+      }
+
+      ++uiPos;
+    }
+  }
+#endif
+
+  ezResult FindGuidsInFile(ezStringView sAbsPath, ReferencedGuids& inout_guids)
+  {
+    ezOSFile file;
+    if (file.Open(sAbsPath, ezFileOpenMode::Read).Failed())
+      return EZ_FAILURE;
+
+    ezDynamicArray<ezUInt8> content;
+    file.ReadAll(content);
+
+    FindGuids(content, inout_guids);
+
+#ifdef BUILDSYSTEM_ENABLE_ZSTD_SUPPORT
+    FindGuidsInCompressedStreams(content, inout_guids);
+#endif
+
+    return EZ_SUCCESS;
+  }
+
+  /// Adds the bundle and all bundles that it requires, directly or indirectly.
+  void CollectRequiredBundles(const ezPluginBundleSet& bundles, const ezString& sBundleName, ezSet<ezString, ezCompareString_NoCase>& inout_bundles)
+  {
+    if (inout_bundles.Contains(sBundleName))
+      return;
+
+    auto it = bundles.m_Plugins.Find(sBundleName);
+    if (!it.IsValid())
+    {
+      ezLog::Warning("The required plugin bundle '{}' doesn't exist, the exported project may not work.", sBundleName);
+      return;
+    }
+
+    inout_bundles.Insert(sBundleName);
+
+    for (const ezString& sRequired : it.Value().m_RequiredBundles)
+    {
+      CollectRequiredBundles(bundles, sRequired, inout_bundles);
+    }
+  }
 } // namespace
 
 ezResult ezProjectExport::ClearTargetFolder(const char* szAbsFolderPath)
@@ -66,7 +246,7 @@ ezResult ezProjectExport::ClearTargetFolder(const char* szAbsFolderPath)
   return EZ_SUCCESS;
 }
 
-ezResult ezProjectExport::ScanFolder(ezSet<ezString>& out_Files, const char* szFolder, const ezPathPatternFilter& filter, ezAssetCurator* pCurator, ezDynamicArray<ezString>* pSceneFiles, const ezPlatformProfile* pPlatformProfile)
+ezResult ezProjectExport::ScanFolder(ezSet<ezString>& out_Files, const char* szFolder, const ezPathPatternFilter& filter, ezAssetCurator* pCurator, ezDynamicArray<ezString>* pSceneFiles, ezMap<ezUuid, ExportedAsset>* pExportedAssets, const ezPlatformProfile* pPlatformProfile)
 {
   ezStringBuilder sRootFolder = szFolder;
   sRootFolder.Trim("/\\");
@@ -119,6 +299,17 @@ ezResult ezProjectExport::ScanFolder(ezSet<ezString>& out_Files, const char* szF
 
       if (asset.isValid() && asset->m_bMainAsset)
       {
+        const bool bIsScene = asset->m_pAssetInfo->m_pDocumentTypeDescriptor->m_sDocumentTypeName == "Scene";
+
+        ExportedAsset* pExportedAsset = nullptr;
+        if (pExportedAssets)
+        {
+          pExportedAsset = &(*pExportedAssets)[asset->m_pAssetInfo->m_Info->m_DocumentID];
+          pExportedAsset->m_sName = sRelFilePath;
+          pExportedAsset->m_sDataDir = sRootFolder;
+          pExportedAsset->m_bIsScene = bIsScene;
+        }
+
         // redirect to asset output
         ezAssetDocumentManager* pAssetMan = ezStaticCast<ezAssetDocumentManager*>(asset->m_pAssetInfo->m_pDocumentTypeDescriptor->m_pManager);
 
@@ -127,7 +318,12 @@ ezResult ezProjectExport::ScanFolder(ezSet<ezString>& out_Files, const char* szF
         sRelFilePath.Prepend("AssetCache/");
         out_Files.Insert(sRelFilePath);
 
-        if (pSceneFiles && asset->m_pAssetInfo->m_pDocumentTypeDescriptor->m_sDocumentTypeName == "Scene")
+        if (pExportedAsset)
+        {
+          pExportedAsset->m_OutputFiles.PushBack(sRelFilePath);
+        }
+
+        if (pSceneFiles && bIsScene)
         {
           pSceneFiles->PushBack(sRelFilePath);
         }
@@ -138,6 +334,11 @@ ezResult ezProjectExport::ScanFolder(ezSet<ezString>& out_Files, const char* szF
 
           sRelFilePath.Prepend("AssetCache/");
           out_Files.Insert(sRelFilePath);
+
+          if (pExportedAsset)
+          {
+            pExportedAsset->m_OutputFiles.PushBack(sRelFilePath);
+          }
         }
 
         it.Next();
@@ -319,7 +520,7 @@ ezResult ezProjectExport::GatherAssetLookupTableFiles(DirectoryMapping& mapping,
   return EZ_SUCCESS;
 }
 
-ezResult ezProjectExport::ScanDataDirectories(DirectoryMapping& mapping, const ezApplicationFileSystemConfig& dirConfig, const ezPathPatternFilter& dataFilter, ezDynamicArray<ezString>* pSceneFiles, const ezPlatformProfile* pPlatformProfile)
+ezResult ezProjectExport::ScanDataDirectories(DirectoryMapping& mapping, const ezApplicationFileSystemConfig& dirConfig, const ezPathPatternFilter& dataFilter, ezDynamicArray<ezString>* pSceneFiles, ezMap<ezUuid, ExportedAsset>* pExportedAssets, const ezPlatformProfile* pPlatformProfile)
 {
   ezProgressRange progress("Scanning data directories", dirConfig.m_DataDirs.GetCount(), true);
 
@@ -356,7 +557,7 @@ ezResult ezProjectExport::ScanDataDirectories(DirectoryMapping& mapping, const e
       ddInfo.m_sTargetDirPath = sDstPath;
     }
 
-    EZ_SUCCEED_OR_RETURN(ezProjectExport::ScanFolder(ddInfo.m_Files, sDataDirPath, dataFilter, ezAssetCurator::GetSingleton(), pSceneFiles, pPlatformProfile));
+    EZ_SUCCEED_OR_RETURN(ezProjectExport::ScanFolder(ddInfo.m_Files, sDataDirPath, dataFilter, ezAssetCurator::GetSingleton(), pSceneFiles, pExportedAssets, pPlatformProfile));
   }
 
   return EZ_SUCCESS;
@@ -397,7 +598,7 @@ ezResult ezProjectExport::GatherBinaries(DirectoryMapping& mapping, const ezPath
   ddInfo.m_sTargetDirPath = "Bin";
   ddInfo.m_sTargetDirRootName = "-"; // don't add to data dir config
 
-  if (ezProjectExport::ScanFolder(ddInfo.m_Files, sAppDir, filter, nullptr, nullptr, nullptr).Failed())
+  if (ezProjectExport::ScanFolder(ddInfo.m_Files, sAppDir, filter, nullptr, nullptr, nullptr, nullptr).Failed())
     return EZ_FAILURE;
 
   return EZ_SUCCESS;
@@ -478,7 +679,7 @@ ezResult ezProjectExport::GatherGeneratedAssetFiles(ezSet<ezString>& out_Files, 
 
   ezPathPatternFilter filter;
   ezSet<ezString> files;
-  EZ_SUCCEED_OR_RETURN(ScanFolder(files, sRoot, filter, nullptr, nullptr, nullptr));
+  EZ_SUCCEED_OR_RETURN(ScanFolder(files, sRoot, filter, nullptr, nullptr, nullptr, nullptr));
 
   ezStringBuilder sFilePath;
 
@@ -491,7 +692,7 @@ ezResult ezProjectExport::GatherGeneratedAssetFiles(ezSet<ezString>& out_Files, 
   return EZ_SUCCESS;
 }
 
-void ezProjectExport::AddPackageDependenciesToFileList(DirectoryMapping& ref_fileList)
+void ezProjectExport::AddPackageDependenciesToFileList(DirectoryMapping& ref_fileList, const ezMap<ezUuid, ExportedAsset>& exportedAssets)
 {
   auto knownAssets = ezAssetCurator::GetSingleton()->GetKnownAssets();
 
@@ -501,6 +702,10 @@ void ezProjectExport::AddPackageDependenciesToFileList(DirectoryMapping& ref_fil
   {
     const ezAssetInfo* pAssetInfo = it.Value();
     if (pAssetInfo->m_Info == nullptr)
+      continue;
+
+    // the export filter excluded this asset, so its dependencies aren't needed either
+    if (!exportedAssets.Contains(it.Key()))
       continue;
 
     for (const ezString& dep : pAssetInfo->m_Info->m_PackageDependencies)
@@ -527,6 +732,224 @@ void ezProjectExport::AddPackageDependenciesToFileList(DirectoryMapping& ref_fil
       }
     }
   }
+}
+
+ezResult ezProjectExport::RemoveUnusedAssets(DirectoryMapping& ref_fileList, ezMap<ezUuid, ExportedAsset>& ref_exportedAssets, const ezPlatformProfile* pPlatformProfile)
+{
+  if (!ezFileSystem::ExistsFile(":project/ProjectRoots.ezExportFilter"))
+  {
+    ezLog::Info("The project has no 'ProjectRoots.ezExportFilter', exporting all assets, whether they are used or not.");
+    return EZ_SUCCESS;
+  }
+
+  ezPathPatternFilter rootFilter;
+  {
+    ezStringBuilder sDefine;
+    sDefine.SetFormat("PLATFORM_PROFILE_{} 1", pPlatformProfile->GetConfigName());
+    sDefine.ToUpper();
+
+    ezTempHybridArray<ezString, 1> ppDefines;
+    ppDefines.PushBack(sDefine);
+
+    if (rootFilter.ReadConfigFile("ProjectRoots.ezExportFilter", ppDefines).Failed())
+    {
+      ezLog::Error("The file 'ProjectRoots.ezExportFilter' could not be read.");
+      return EZ_FAILURE;
+    }
+  }
+
+  // GUIDs of assets and sub-assets that are referenced from anywhere
+  ReferencedGuids referenced;
+
+  auto knownSubAssets = ezAssetCurator::GetSingleton()->GetKnownSubAssets();
+
+  // roots from the manual list
+  for (const ezPathPattern& pattern : rootFilter.m_IncludePatterns)
+  {
+    // the filter puts a slash in front of everything that doesn't start with a wildcard
+    ezStringView sGuid = pattern.m_sString;
+    sGuid.TrimWordStart("/");
+
+    if (ezConversionUtils::IsStringUuid(sGuid))
+    {
+      const ezUuid guid = ezConversionUtils::ConvertStringToUuid(sGuid);
+
+      if (!knownSubAssets->Contains(guid))
+      {
+        ezLog::Warning("'ProjectRoots.ezExportFilter': There is no asset with the GUID '{}'.", sGuid);
+      }
+
+      referenced.Add(guid);
+      continue;
+    }
+
+    bool bAnyMatch = false;
+    for (auto it : ref_exportedAssets)
+    {
+      if (pattern.Matches(it.Value().m_sName))
+      {
+        referenced.Add(it.Key());
+        bAnyMatch = true;
+      }
+    }
+
+    if (!bAnyMatch)
+    {
+      ezLog::Warning("'ProjectRoots.ezExportFilter': No exported asset matches '{}'.", pattern.m_sString);
+    }
+  }
+
+  for (auto it : ref_exportedAssets)
+  {
+    if (it.Value().m_bIsScene)
+    {
+      referenced.Add(it.Key());
+    }
+  }
+
+  // roots from the exported files that are not assets: DLLs, configs, scripts, ...
+  ezSet<ezString> scannedFiles;
+  ezStringBuilder sAbsPath;
+
+  auto ScanFile = [&](ezStringView sPath) -> ezResult
+  {
+    if (ezProgress::GetGlobalProgressbar()->WasCanceled())
+    {
+      ezLog::Warning("Searching for used assets canceled by user");
+      return EZ_FAILURE;
+    }
+
+    if (scannedFiles.Contains(sPath))
+      return EZ_SUCCESS;
+
+    scannedFiles.Insert(sPath);
+
+    if (FindGuidsInFile(sPath, referenced).Failed())
+    {
+      ezLog::Error("Failed to read '{}' to look for used assets.", sPath);
+      return EZ_FAILURE;
+    }
+
+    return EZ_SUCCESS;
+  };
+
+  for (auto itDir : ref_fileList)
+  {
+    for (const ezString& sFile : itDir.Value().m_Files)
+    {
+      ezStringView sRelPath = sFile;
+      sRelPath.Trim("/");
+
+      // The lookup tables contain the GUIDs of all assets, and the outputs of the assets are only scanned once an asset is known to be used.
+      // Generated files don't belong to an asset and are always exported.
+      if (sRelPath.StartsWith_NoCase("AssetCache/") && !sRelPath.StartsWith_NoCase("AssetCache/Generated/"))
+        continue;
+
+      sAbsPath.Set(itDir.Key(), "/", sRelPath);
+      EZ_SUCCEED_OR_RETURN(ScanFile(sAbsPath));
+    }
+  }
+
+  // follow the package dependencies
+  ezSet<ezUuid> usedAssets;
+  {
+    while (!referenced.m_ToVisit.IsEmpty())
+    {
+      const ezUuid guid = referenced.m_ToVisit.PeekBack();
+      referenced.m_ToVisit.PopBack();
+
+      const ezSubAsset* pSubAsset = nullptr;
+      if (!knownSubAssets->TryGetValue(guid, pSubAsset))
+        continue; // some other GUID
+
+      const ezAssetInfo* pAssetInfo = pSubAsset->m_pAssetInfo;
+      if (pAssetInfo == nullptr || pAssetInfo->m_Info == nullptr)
+        continue;
+
+      // a sub-asset is stored in the output of its main asset
+      const ezUuid mainGuid = pAssetInfo->m_Info->m_DocumentID;
+
+      if (usedAssets.Contains(mainGuid))
+        continue;
+
+      if (!ref_exportedAssets.Contains(mainGuid))
+      {
+        ezLog::Info("Asset '{}' is referenced, but the export filter excludes it.", pAssetInfo->m_Path.GetDataDirParentRelativePath());
+        usedAssets.Insert(mainGuid); // only to report it once
+        continue;
+      }
+
+      usedAssets.Insert(mainGuid);
+
+      // The dependencies in the asset header can be outdated, if the document wasn't saved since the code that gathers them has changed.
+      // They also don't include assets that are only mentioned in code, for example in an AngelScript asset.
+      // Therefore also use what the output references.
+      const ExportedAsset& exportedAsset = ref_exportedAssets[mainGuid];
+      for (const ezString& sFile : exportedAsset.m_OutputFiles)
+      {
+        sAbsPath.Set(exportedAsset.m_sDataDir, "/", sFile);
+
+        // copying the file reports an error, if it is missing
+        if (ezOSFile::ExistsFile(sAbsPath))
+        {
+          EZ_SUCCEED_OR_RETURN(ScanFile(sAbsPath));
+        }
+      }
+
+      for (const ezString& dep : pAssetInfo->m_Info->m_PackageDependencies)
+      {
+        if (ezConversionUtils::IsStringUuid(dep))
+        {
+          referenced.Add(ezConversionUtils::ConvertStringToUuid(dep));
+        }
+        else if (ezFileSystem::ResolvePath(dep, &sAbsPath, nullptr).Succeeded() && ezOSFile::ExistsFile(sAbsPath))
+        {
+          // AddPackageDependenciesToFileList() exports this file, even if the filter excludes it
+          sAbsPath.MakeCleanPath();
+          EZ_SUCCEED_OR_RETURN(ScanFile(sAbsPath));
+        }
+      }
+    }
+  }
+
+  // remove everything else
+  ezUInt32 uiNumRemoved = 0;
+  ezUInt64 uiBytesRemoved = 0;
+
+  for (auto it = ref_exportedAssets.GetIterator(); it.IsValid();)
+  {
+    if (usedAssets.Contains(it.Key()))
+    {
+      ++it;
+      continue;
+    }
+
+    const ExportedAsset& asset = it.Value();
+    ezUInt64 uiAssetSize = 0;
+
+    for (const ezString& sFile : asset.m_OutputFiles)
+    {
+      sAbsPath.Set(asset.m_sDataDir, "/", sFile);
+
+      ezFileStats stats;
+      if (ezOSFile::GetFileStats(sAbsPath, stats).Succeeded())
+      {
+        uiAssetSize += stats.m_uiFileSize;
+      }
+
+      ref_fileList[asset.m_sDataDir].m_Files.Remove(sFile);
+    }
+
+    ezLog::Info(" Skipping unused asset '{}' ({}).", asset.m_sName, ezArgFileSize(uiAssetSize));
+
+    ++uiNumRemoved;
+    uiBytesRemoved += uiAssetSize;
+
+    it = ref_exportedAssets.Remove(it);
+  }
+
+  ezLog::Info("Skipped {} unused assets ({}), {} assets are used.", uiNumRemoved, ezArgFileSize(uiBytesRemoved), ref_exportedAssets.GetCount());
+  return EZ_SUCCESS;
 }
 
 ezStatus ezProjectExport::FindPostExportScript(ezString& out_sScriptFile)
@@ -769,17 +1192,19 @@ ezStatus ezProjectExport::ExportProjectComplete(ezStringView sTargetDirectory, c
 
 ezResult ezProjectExport::ExportProject(const char* szTargetDirectory, const ezPlatformProfile* pPlatformProfile, const ezApplicationFileSystemConfig& dataDirs)
 {
-  ezProgressRange mainProgress("Export Project", 7, true);
+  ezProgressRange mainProgress("Export Project", 8, true);
   mainProgress.SetStepWeighting(0, 0.05f); // Preparing output folder
   mainProgress.SetStepWeighting(1, 0.05f); // Generating special files
   mainProgress.SetStepWeighting(2, 0.10f); // Scanning data directories
   mainProgress.SetStepWeighting(3, 0.05f); // Gathering binaries
-  mainProgress.SetStepWeighting(4, 1.0f);  // Copying files
-  mainProgress.SetStepWeighting(5, 0.01f); // Writing data directory config
-  mainProgress.SetStepWeighting(6, 0.01f); // Finish up
+  mainProgress.SetStepWeighting(4, 0.05f); // Removing unused assets
+  mainProgress.SetStepWeighting(5, 1.0f);  // Copying files
+  mainProgress.SetStepWeighting(6, 0.01f); // Writing data directory config
+  mainProgress.SetStepWeighting(7, 0.01f); // Finish up
 
   ezStringBuilder sProjectRootDir;
   ezTempHybridArray<ezString, 16> sceneFiles;
+  ezMap<ezUuid, ExportedAsset> exportedAssets;
   ezProjectExport::DirectoryMapping fileList;
 
   ezPathPatternFilter dataFilter;
@@ -812,8 +1237,7 @@ ezResult ezProjectExport::ExportProject(const char* szTargetDirectory, const ezP
   // 2
   {
     mainProgress.BeginNextStep("Scanning data directories");
-    EZ_SUCCEED_OR_RETURN(ezProjectExport::ScanDataDirectories(fileList, dataDirs, dataFilter, &sceneFiles, pPlatformProfile));
-    ezProjectExport::AddPackageDependenciesToFileList(fileList);
+    EZ_SUCCEED_OR_RETURN(ezProjectExport::ScanDataDirectories(fileList, dataDirs, dataFilter, &sceneFiles, &exportedAssets, pPlatformProfile));
   }
 
   // 3
@@ -822,9 +1246,21 @@ ezResult ezProjectExport::ExportProject(const char* szTargetDirectory, const ezP
     // we want to override this for all the runtime DLLs and indirect DLL dependencies
     // so we add those to the 'include filter'
 
-    for (auto it : ezQtEditorApp::GetSingleton()->GetPluginBundles().m_Plugins)
+    const ezPluginBundleSet& bundles = ezQtEditorApp::GetSingleton()->GetPluginBundles();
+
+    // the project's plugin selection only stores what the user selected, not what those bundles require
+    ezSet<ezString, ezCompareString_NoCase> usedBundles;
+    for (auto it : bundles.m_Plugins)
     {
-      if (!it.Value().m_bSelected)
+      if (it.Value().m_bSelected)
+      {
+        CollectRequiredBundles(bundles, it.Key(), usedBundles);
+      }
+    }
+
+    for (auto it : bundles.m_Plugins)
+    {
+      if (!usedBundles.Contains(it.Key()))
         continue;
 
       for (const auto& dep : it.Value().m_PackageDependencies)
@@ -888,17 +1324,25 @@ ezResult ezProjectExport::ExportProject(const char* szTargetDirectory, const ezP
 
   // 4
   {
+    // needs the final list of binaries, because those reference assets as well
+    mainProgress.BeginNextStep("Removing unused assets");
+    EZ_SUCCEED_OR_RETURN(ezProjectExport::RemoveUnusedAssets(fileList, exportedAssets, pPlatformProfile));
+    ezProjectExport::AddPackageDependenciesToFileList(fileList, exportedAssets);
+  }
+
+  // 5
+  {
     mainProgress.BeginNextStep("Copying files");
     EZ_SUCCEED_OR_RETURN(ezProjectExport::CopyAllFiles(fileList, szTargetDirectory));
   }
 
-  // 5
+  // 6
   {
     mainProgress.BeginNextStep("Writing data directory config");
     EZ_SUCCEED_OR_RETURN(ezProjectExport::CreateDataDirectoryDDL(fileList, szTargetDirectory));
   }
 
-  // 6
+  // 7
   {
     mainProgress.BeginNextStep("Finishing up");
 

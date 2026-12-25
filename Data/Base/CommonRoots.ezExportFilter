@@ -1,0 +1,8 @@
+[INCLUDE]
+
+// Assets that the engine loads by path, thus the export can't detect that they are in use.
+/Materials/BaseMaterials/Fullbright.ezMaterialAsset
+/Materials/BaseMaterials/FullbrightAlphaTest.ezMaterialAsset
+/Materials/BaseMaterials/Lit.ezMaterialAsset
+/Materials/BaseMaterials/LitAlphaTest.ezMaterialAsset
+/Materials/BaseMaterials/Sky.ezMaterialAsset
