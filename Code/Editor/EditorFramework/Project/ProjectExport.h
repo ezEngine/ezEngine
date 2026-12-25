@@ -1,11 +1,14 @@
 #pragma once
 
 #include <EditorFramework/EditorFrameworkDLL.h>
+#include <Foundation/Containers/HybridArray.h>
+#include <Foundation/Containers/Map.h>
 #include <Foundation/Containers/Set.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/IO/Stream.h>
 #include <Foundation/Logging/Log.h>
 #include <Foundation/Types/Status.h>
+#include <Foundation/Types/Uuid.h>
 
 struct ezPathPatternFilter;
 class ezAssetCurator;
@@ -86,6 +89,15 @@ struct EZ_EDITORFRAMEWORK_DLL ezProjectExport
   /// .bat files for launching the exported project are written to the target directory. If the project has a
   /// custom game executable (see FindCustomGameExecutable()), a single script for that executable is created,
   /// otherwise one script per exported scene, which launches the scene in ezPlayer.
+  ///
+  /// By default every asset that passes the export filter is exported. If the project contains the file
+  /// ':project/ProjectRoots.ezExportFilter', only the assets that are in use are exported. In use are:
+  ///   * all scenes that pass the export filter
+  ///   * all assets whose GUID appears as text in an exported file that is not an asset, for example a DLL or a config file
+  ///   * all assets that an [INCLUDE] line in ProjectRoots.ezExportFilter names, either with a path pattern or with a GUID
+  ///   * all package dependencies of these assets, and all assets whose GUID appears in their transformed output
+  ///
+  /// Assets that are only loaded by path, or by a GUID that is put together at runtime, have to be listed in that file.
   static ezResult ExportProject(const char* szTargetDirectory, const ezPlatformProfile* pPlatformProfile, const ezApplicationFileSystemConfig& dataDirs);
 
   /// Returns the file name of the project's own game executable, or an empty string if there is none.
@@ -105,19 +117,38 @@ private:
 
   using DirectoryMapping = ezMap<ezString, DataDirectory>;
 
+  /// An asset whose document passed the export filter.
+  struct ExportedAsset
+  {
+    ezString m_sName;                         ///< Path relative to the data directory, with a slash at the front, as the filters see it.
+    ezString m_sDataDir;                      ///< Key into DirectoryMapping.
+    ezHybridArray<ezString, 1> m_OutputFiles; ///< The entries in DataDirectory::m_Files that belong to this asset.
+    bool m_bIsScene = false;
+  };
+
   static ezResult ClearTargetFolder(const char* szAbsFolderPath);
-  static ezResult ScanFolder(ezSet<ezString>& out_Files, const char* szFolder, const ezPathPatternFilter& filter, ezAssetCurator* pCurator, ezDynamicArray<ezString>* pSceneFiles, const ezPlatformProfile* pPlatformProfile);
+  static ezResult ScanFolder(ezSet<ezString>& out_Files, const char* szFolder, const ezPathPatternFilter& filter, ezAssetCurator* pCurator, ezDynamicArray<ezString>* pSceneFiles, ezMap<ezUuid, ExportedAsset>* pExportedAssets, const ezPlatformProfile* pPlatformProfile);
   static ezResult CopyFiles(const char* szSrcFolder, const char* szDstFolder, const ezSet<ezString>& files, ezProgressRange* pProgressRange);
   static ezResult GatherGeneratedAssetManagerFiles(ezSet<ezString>& out_Files);
   static ezResult CreateExportFilterFile(const char* szExpectedFile, const char* szFallbackFile);
   static ezResult ReadExportFilters(ezPathPatternFilter& out_DataFilter, ezPathPatternFilter& out_BinariesFilter, const ezPlatformProfile* pPlatformProfile);
   static ezResult CreateDataDirectoryDDL(const DirectoryMapping& mapping, const char* szTargetDirectory);
   static ezResult GatherAssetLookupTableFiles(DirectoryMapping& mapping, const ezApplicationFileSystemConfig& dirConfig, const ezPlatformProfile* pPlatformProfile);
-  static ezResult ScanDataDirectories(DirectoryMapping& mapping, const ezApplicationFileSystemConfig& dirConfig, const ezPathPatternFilter& dataFilter, ezDynamicArray<ezString>* pSceneFiles, const ezPlatformProfile* pPlatformProfile);
+  static ezResult ScanDataDirectories(DirectoryMapping& mapping, const ezApplicationFileSystemConfig& dirConfig, const ezPathPatternFilter& dataFilter, ezDynamicArray<ezString>* pSceneFiles, ezMap<ezUuid, ExportedAsset>* pExportedAssets, const ezPlatformProfile* pPlatformProfile);
   static ezResult CopyAllFiles(DirectoryMapping& mapping, const char* szTargetDirectory);
   static ezResult GatherBinaries(DirectoryMapping& mapping, const ezPathPatternFilter& filter);
   static ezResult CreateLaunchConfig(const ezDynamicArray<ezString>& sceneFiles, const char* szTargetDirectory, ezStringView sCustomGameExecutable);
   static ezResult GatherGeneratedAssetFiles(ezSet<ezString>& out_Files, const char* szProjectDirectory);
-  static void AddPackageDependenciesToFileList(DirectoryMapping& ref_fileList);
+
+  /// Adds the files that the exported assets list as package dependencies, even if the export filter excludes them.
+  ///
+  /// Only the assets in exportedAssets are considered, so an asset that was filtered out doesn't pull in its dependencies.
+  static void AddPackageDependenciesToFileList(DirectoryMapping& ref_fileList, const ezMap<ezUuid, ExportedAsset>& exportedAssets);
+
+  /// Removes all assets from the file list and from exportedAssets that nothing uses, see ExportProject().
+  ///
+  /// Does nothing if the project has no ProjectRoots.ezExportFilter.
+  static ezResult RemoveUnusedAssets(DirectoryMapping& ref_fileList, ezMap<ezUuid, ExportedAsset>& ref_exportedAssets, const ezPlatformProfile* pPlatformProfile);
+
   static ezResult RunPostExportScript(ezStringView sScriptFile, ezStringView sTargetDirectory);
 };
