@@ -29,7 +29,14 @@ void ezJoltTriggerComponentManager::UpdateMovingTriggers()
 
     ezSimdTransform trans = pTrigger->GetOwner()->GetGlobalTransformSimd();
 
-    bodyInterface.SetPositionAndRotation(bodyId, ezJoltConversionUtils::ToVec3(trans.m_Position), ezJoltConversionUtils::ToQuat(trans.m_Rotation), JPH::EActivation::Activate);
+    JPH::Quat jRot = ezJoltConversionUtils::ToQuat(trans.m_Rotation);
+
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEBUG)
+    // Jolt is overly strict about normalization
+    jRot = jRot.Normalized();
+#endif
+
+    bodyInterface.SetPositionAndRotation(bodyId, ezJoltConversionUtils::ToVec3(trans.m_Position), jRot, JPH::EActivation::Activate);
   }
 }
 
@@ -98,7 +105,7 @@ void ezJoltTriggerComponent::OnSimulationStarted()
 
   bodyCfg.mIsSensor = true;
   bodyCfg.mPosition = ezJoltConversionUtils::ToVec3(trans.m_Position);
-  bodyCfg.mRotation = ezJoltConversionUtils::ToQuat(trans.m_Rotation);
+  bodyCfg.mRotation = ezJoltConversionUtils::ToQuat(trans.m_Rotation).Normalized();
   bodyCfg.mMotionType = JPH::EMotionType::Kinematic;
   bodyCfg.mObjectLayer = ezJoltCollisionFiltering::ConstructObjectLayer(m_uiCollisionLayer, ezJoltBroadphaseLayer::Trigger);
   bodyCfg.mCollisionGroup.SetGroupID(m_uiObjectFilterID);
