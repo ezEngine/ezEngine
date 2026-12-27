@@ -213,6 +213,7 @@ void ezFmodEventComponentManager::UpdateEvents(const ezWorldModule::UpdateContex
   }
 
   m_uiFirstComponentIndex = uiLastCompP1;
+  m_bListenerPositionValid = true;
 }
 
 void ezFmodEventComponentManager::ResourceEventHandler(const ezResourceEvent& e)
@@ -531,6 +532,13 @@ void ezFmodEventComponent::Play()
     // reset this, using the value is handled outside this function
     m_iTimelinePosition = -1;
 
+    // Update() may only run several frames from now, until then the sound would be audible without any occlusion.
+    // In the very first world update the listener position isn't known yet, but then Update() is called for all components.
+    if (GetUseOcclusion() && static_cast<ezFmodEventComponentManager*>(GetOwningManager())->m_bListenerPositionValid)
+    {
+      UpdateOcclusion(true);
+    }
+
     EZ_FMOD_ASSERT(m_pEventInstance->start());
   }
 }
@@ -703,7 +711,7 @@ void ezFmodEventComponent::Update()
     UpdateParameters(m_pEventInstance);
     if (GetUseOcclusion())
     {
-      UpdateOcclusion();
+      UpdateOcclusion(false);
     }
 
     EZ_FMOD_ASSERT(m_pEventInstance->getPlaybackState(&state));
@@ -829,7 +837,7 @@ void ezFmodEventComponent::UpdateParameters(FMOD::Studio::EventInstance* pInstan
   EZ_FMOD_ASSERT(pInstance->set3DAttributes(&attr));
 }
 
-void ezFmodEventComponent::UpdateOcclusion()
+void ezFmodEventComponent::UpdateOcclusion(bool bIgnoreSeekSpeed)
 {
   if (m_uiOcclusionStateIndex == ezInvalidIndex)
   {
@@ -864,7 +872,7 @@ void ezFmodEventComponent::UpdateOcclusion()
   }
 
   auto& occlusionState = static_cast<ezFmodEventComponentManager*>(GetOwningManager())->GetOcclusionState(m_uiOcclusionStateIndex);
-  SetParameter(occlusionState.m_OcclusionParamId, occlusionState.GetOcclusionValue(GetOcclusionThreshold()));
+  m_pEventInstance->setParameterByID(ConvertEzToFmodId(occlusionState.m_OcclusionParamId), occlusionState.GetOcclusionValue(GetOcclusionThreshold()), bIgnoreSeekSpeed);
 }
 
 void ezFmodEventComponent::InvalidateResource(bool bTryToRestore)
