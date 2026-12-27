@@ -5,6 +5,7 @@
 #include <Foundation/Containers/Map.h>
 #include <Foundation/IO/FileSystem/Implementation/DataDirType.h>
 #include <Foundation/IO/OSFile.h>
+#include <Foundation/Threading/AtomicInteger.h>
 #include <Foundation/Threading/Mutex.h>
 
 /// The ezFileSystem provides high-level functionality to manage files in a virtual file system.
@@ -301,7 +302,16 @@ private:
 
     ezEvent<const FileEvent&, ezMutex> m_Event;
     ezMutex m_FsMutex;
+
+    /// How many threads are currently inside ezDataDirectoryType::OpenFileToRead(), which is called without holding m_FsMutex.
+    /// Only incremented while m_FsMutex is locked.
+    ezAtomicInteger32 m_iFilesBeingOpened;
   };
+
+  /// Blocks until no other thread is opening a file. m_FsMutex must be locked, so that no thread can start to open another one.
+  ///
+  /// Has to be called before a data directory is removed.
+  static void WaitForFilesBeingOpened();
 
   /// Extracts the root name in a rooted path, e.g. for ":bin/stuff" it would extract "bin". Returns the relative path (here "stuff") or an empty string if it is a root only.
   static ezStringView ExtractRootName(ezStringView sFile, ezString& rootName);

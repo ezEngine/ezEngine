@@ -4,6 +4,7 @@
 #include <Foundation/IO/FileSystem/FileReader.h>
 #include <Foundation/IO/FileSystem/FileSystem.h>
 #include <Foundation/IO/FileSystem/FileWriter.h>
+#include <Foundation/Threading/TaskSystem.h>
 
 #if EZ_ENABLED(EZ_SUPPORTS_LONG_PATHS)
 #  define LongPath                                                                                                                                   \
@@ -362,5 +363,60 @@ Only concrete and clocks.\n\
     ezFileSystem::DeleteFile(":output2/FileSystemTest2.txt");
 
     ezFileSystem::RemoveDataDirectoryGroup("remove");
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Open files while data directories change")
+  {
+    EZ_TEST_BOOL(ezFileSystem::AddDataDirectory(sOutputFolder1, "Threaded", "threaded", ezDataDirUsage::AllowWrites).Succeeded());
+
+    {
+      ezFileWriter file;
+      EZ_TEST_BOOL(file.Open(":threaded/ThreadedOpen.txt").Succeeded());
+      EZ_TEST_BOOL(file.WriteBytes(sFileContent.GetData(), sFileContent.GetElementCount()).Succeeded());
+    }
+
+    ezAtomicInteger32 iNumFailed;
+    ezAtomicInteger32 iNumOpened;
+
+    // Index 0 mounts and unmounts a data directory that doesn't contain the file but is searched first, all others read the file.
+    auto Run = [&](ezUInt32 uiIndex)
+    {
+      ezStringBuilder sContent;
+
+      for (ezUInt32 i = 0; i < 200; ++i)
+      {
+        if (uiIndex == 0)
+        {
+          if (ezFileSystem::AddDataDirectory(sOutputFolder2, "ThreadedTemp", "threadedtemp").Failed() || !ezFileSystem::RemoveDataDirectory("threadedtemp"))
+            iNumFailed.Increment();
+
+          continue;
+        }
+
+        ezFileReader file;
+        if (file.Open("ThreadedOpen.txt").Failed())
+        {
+          iNumFailed.Increment();
+          continue;
+        }
+
+        sContent.ReadAll(file);
+        if (sContent == sFileContent)
+          iNumOpened.Increment();
+      }
+    };
+
+    ezTaskSystem::ParallelForIndexed(ezUInt32(0), ezUInt32(8), [&Run](ezUInt32 uiStartIndex, ezUInt32 uiEndIndex)
+      {
+        for (ezUInt32 uiIndex = uiStartIndex; uiIndex < uiEndIndex; ++uiIndex)
+          Run(uiIndex);
+        //
+      });
+
+    EZ_TEST_INT(iNumFailed, 0);
+    EZ_TEST_INT(iNumOpened, 7 * 200);
+
+    ezFileSystem::DeleteFile(":threaded/ThreadedOpen.txt");
+    EZ_TEST_INT(ezFileSystem::RemoveDataDirectoryGroup("Threaded"), 1);
   }
 }
