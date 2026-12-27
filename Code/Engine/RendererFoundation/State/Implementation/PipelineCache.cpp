@@ -60,13 +60,15 @@ void ezGALPipelineCache::Clear()
 
   for (auto it = m_GraphicsPipelines.GetIterator(); it.IsValid(); ++it)
   {
-    m_pDevice->DestroyGraphicsPipeline(it.Value());
+    if (!it.Value().IsInvalidated())
+      m_pDevice->DestroyGraphicsPipeline(it.Value());
   }
   m_GraphicsPipelines.Clear();
 
   for (auto it = m_ComputePipelines.GetIterator(); it.IsValid(); ++it)
   {
-    m_pDevice->DestroyComputePipeline(it.Value());
+    if (!it.Value().IsInvalidated())
+      m_pDevice->DestroyComputePipeline(it.Value());
   }
   m_ComputePipelines.Clear();
 }
@@ -75,17 +77,13 @@ ezGALGraphicsPipelineHandle ezGALPipelineCache::GetPipeline(const ezGALGraphicsP
 {
   ezGALPipelineCache* pCache = ezGALPipelineCache::GetSingleton();
 
-  ezGALGraphicsPipelineHandle hGraphicsPipeline = pCache->TryGetPipeline<ezGALGraphicsPipelineHandle>(description, pCache->m_GraphicsPipelines);
-
-  if (hGraphicsPipeline.IsInvalidated())
+  ezGALGraphicsPipelineHandle hGraphicsPipeline;
+  if (!pCache->TryGetPipeline<ezGALGraphicsPipelineHandle>(description, pCache->m_GraphicsPipelines, hGraphicsPipeline))
   {
     hGraphicsPipeline = pCache->m_pDevice->CreateGraphicsPipeline(description);
-    if (hGraphicsPipeline.IsInvalidated())
-    {
-      return {};
-    }
 
-    if (pCache->TryInsertPipeline<ezGALGraphicsPipelineHandle>(description, hGraphicsPipeline, pCache->m_GraphicsPipelines).Failed())
+    // If creating the pipeline failed, the invalid handle is stored as well.
+    if (pCache->TryInsertPipeline<ezGALGraphicsPipelineHandle>(description, hGraphicsPipeline, pCache->m_GraphicsPipelines).Failed() && !hGraphicsPipeline.IsInvalidated())
     {
       // Already created and inserted, reduce ref count again.
       pCache->m_pDevice->DestroyGraphicsPipeline(hGraphicsPipeline);
@@ -99,17 +97,13 @@ ezGALComputePipelineHandle ezGALPipelineCache::GetPipeline(const ezGALComputePip
 {
   ezGALPipelineCache* pCache = ezGALPipelineCache::GetSingleton();
 
-  ezGALComputePipelineHandle hComputePipeline = pCache->TryGetPipeline<ezGALComputePipelineHandle>(description, pCache->m_ComputePipelines);
-
-  if (hComputePipeline.IsInvalidated())
+  ezGALComputePipelineHandle hComputePipeline;
+  if (!pCache->TryGetPipeline<ezGALComputePipelineHandle>(description, pCache->m_ComputePipelines, hComputePipeline))
   {
     hComputePipeline = pCache->m_pDevice->CreateComputePipeline(description);
-    if (hComputePipeline.IsInvalidated())
-    {
-      return {};
-    }
 
-    if (pCache->TryInsertPipeline<ezGALComputePipelineHandle>(description, hComputePipeline, pCache->m_ComputePipelines).Failed())
+    // If creating the pipeline failed, the invalid handle is stored as well.
+    if (pCache->TryInsertPipeline<ezGALComputePipelineHandle>(description, hComputePipeline, pCache->m_ComputePipelines).Failed() && !hComputePipeline.IsInvalidated())
     {
       // Already created and inserted, reduce ref count again.
       pCache->m_pDevice->DestroyComputePipeline(hComputePipeline);

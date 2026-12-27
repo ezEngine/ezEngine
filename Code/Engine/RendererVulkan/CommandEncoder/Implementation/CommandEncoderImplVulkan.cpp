@@ -841,6 +841,10 @@ ezResult ezGALCommandEncoderImplVulkan::FlushDeferredStateChanges()
   EZ_PROFILE_SCOPE("FlushDeferredStateChanges");
   if (m_bPipelineStateDirty)
   {
+    // The pipeline is null, if its creation failed.
+    if (m_bInsideCompute ? (m_pComputePipeline == nullptr) : (m_pGraphicsPipeline == nullptr))
+      return EZ_FAILURE;
+
     vk::Pipeline pipeline;
     if (m_bInsideCompute)
     {

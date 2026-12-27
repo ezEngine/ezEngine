@@ -333,6 +333,12 @@ bool ezEditorEngineProcessConnection::SendMessage(ezProcessMessage* pMessage)
 ezResult ezEditorEngineProcessConnection::WaitForMessage(const ezRTTI* pMessageType, ezTime timeout, ezProcessCommunicationChannel::WaitForMessageCallback* pCallback)
 {
   EZ_PROFILE_SCOPE(pMessageType->GetTypeName());
+
+  if (!m_bProcessShouldBeRunning)
+  {
+    return EZ_FAILURE; // if the process is not running, e.g. because it crashed, we can't wait for a message
+  }
+
   return m_IPC.WaitForMessage(pMessageType, timeout, pCallback);
 }
 

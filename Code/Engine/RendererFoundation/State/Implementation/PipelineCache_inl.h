@@ -1,6 +1,6 @@
 
 template <typename HandleType, typename DescType, typename KeyType>
-HandleType ezGALPipelineCache::TryGetPipeline(const DescType& description, ezHashTable<KeyType, HandleType, ezGALPipelineCache::CacheKeyHasher>& table)
+bool ezGALPipelineCache::TryGetPipeline(const DescType& description, ezHashTable<KeyType, HandleType, ezGALPipelineCache::CacheKeyHasher>& table, HandleType& out_hPipeline)
 {
   EZ_ASSERT_DEV(m_pDevice != nullptr, "GAL device not initialized");
 
@@ -14,10 +14,11 @@ HandleType ezGALPipelineCache::TryGetPipeline(const DescType& description, ezHas
     HandleType* pExistingPipeline = table.GetValue(key);
     if (pExistingPipeline != nullptr)
     {
-      return *pExistingPipeline;
+      out_hPipeline = *pExistingPipeline;
+      return true;
     }
   }
-  return {};
+  return false;
 }
 
 template <typename HandleType, typename DescType, typename KeyType>
