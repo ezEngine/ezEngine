@@ -15,8 +15,12 @@ class EZ_RENDERERFOUNDATION_DLL ezGALPipelineCache
 
 public:
   /// Creates a pipeline or retrieves it from the cache. Ownership remains with the cache so do not call DestroyGraphicsPipeline on the handle.
+  ///
+  /// Returns an invalid handle, if the pipeline can't be created. This is cached as well, so creation is only attempted (and the error logged) once per description.
   static ezGALGraphicsPipelineHandle GetPipeline(const ezGALGraphicsPipelineCreationDescription& description);
   /// Creates a pipeline or retrieves it from the cache. Ownership remains with the cache so do not call DestroyComputePipeline on the handle.
+  ///
+  /// Failures are cached as well, same as for graphics pipelines.
   static ezGALComputePipelineHandle GetPipeline(const ezGALComputePipelineCreationDescription& description);
 
 private:
@@ -53,7 +57,7 @@ private:
   void Clear();
 
   template <typename HandleType, typename DescType, typename KeyType>
-  EZ_ALWAYS_INLINE HandleType TryGetPipeline(const DescType& description, ezHashTable<KeyType, HandleType, CacheKeyHasher>& table);
+  EZ_ALWAYS_INLINE bool TryGetPipeline(const DescType& description, ezHashTable<KeyType, HandleType, CacheKeyHasher>& table, HandleType& out_hPipeline);
 
   template <typename HandleType, typename DescType, typename KeyType>
   EZ_ALWAYS_INLINE ezResult TryInsertPipeline(const DescType& description, HandleType hNewPipeline, ezHashTable<KeyType, HandleType, CacheKeyHasher>& table);

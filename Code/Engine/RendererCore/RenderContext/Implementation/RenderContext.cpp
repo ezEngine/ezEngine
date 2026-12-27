@@ -623,6 +623,16 @@ ezResult ezRenderContext::ApplyContextStates(bool bForce)
 
     ezGALVertexDeclarationHandle hVertexDeclaration;
     const bool bHasVertexDeclarations = m_VertexAttributes.GetCount() > 0;
+
+    if (!bHasVertexDeclarations && m_pActiveGALShader != nullptr && !m_pActiveGALShader->GetVertexInputAttributes().IsEmpty())
+    {
+      // Happens when geometry without vertex buffers (e.g. terrain) is rendered with the fallback material, because its own material is missing.
+      // Creating a pipeline without the vertex attributes that the shader needs is invalid, so skip the draw call.
+      // The flag makes sure that the next draw call checks this again, even if it uses the same shader and mesh buffer.
+      m_StateFlags.Add(ezRenderContextFlags::MeshBufferBindingChanged);
+      return EZ_FAILURE;
+    }
+
     if (bHasVertexDeclarations && BuildVertexDeclaration(m_hActiveGALShader, m_VertexBufferStrides, m_VertexBufferBindingRates, m_VertexAttributes, hVertexDeclaration).Failed())
       return EZ_FAILURE;
 

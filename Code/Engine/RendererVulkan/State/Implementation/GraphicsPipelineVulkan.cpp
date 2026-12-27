@@ -122,7 +122,12 @@ ezResult ezGALGraphicsPipelineVulkan::InitPlatform(ezGALDevice* pDevice)
   if (bTessellation)
     pipe.pTessellationState = &tessellationInfo;
 
-  VK_SUCCEED_OR_RETURN_EZ_FAILURE(pDeviceVulkan->GetVulkanDevice().createGraphicsPipelines(ezResourceCacheVulkan::GetPipelineCache(), 1, &pipe, nullptr, &m_Pipeline));
+  const vk::Result res = pDeviceVulkan->GetVulkanDevice().createGraphicsPipelines(ezResourceCacheVulkan::GetPipelineCache(), 1, &pipe, nullptr, &m_Pipeline);
+  if (res != vk::Result::eSuccess)
+  {
+    ezLog::Error("Failed to create Vulkan graphics pipeline for shader '{}': {}", pShader->GetDebugName(), vk::to_string(res).data());
+    return EZ_FAILURE;
+  }
 
   return EZ_SUCCESS;
 }
