@@ -576,7 +576,8 @@ void ezEditorSceneDocumentTest::PrefabOperations()
     EZ_TEST_BOOL(m_pDoc->GetObjectManager()->GetObject(pPrefab2->GetGuid()) == nullptr);
     EZ_TEST_BOOL(m_pDoc->GetObjectManager()->GetObject(pPrefab3->GetGuid()) == nullptr);
 
-    EZ_TEST_INT(newObjects.GetCount(), assets.GetCount());
+    if (!EZ_TEST_INT(newObjects.GetCount(), assets.GetCount()))
+      return;
     pPrefab1 = newObjects[0];
     pPrefab2 = newObjects[1];
     pPrefab3 = newObjects[2];

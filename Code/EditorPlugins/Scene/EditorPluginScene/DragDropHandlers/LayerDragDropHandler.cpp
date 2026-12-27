@@ -5,6 +5,8 @@
 #include <EditorFramework/DragDrop/DragDropInfo.h>
 #include <EditorPluginScene/DragDropHandlers/LayerDragDropHandler.h>
 #include <EditorPluginScene/Scene/Scene2Document.h>
+#include <Foundation/IO/MemoryStream.h>
+#include <Foundation/Serialization/DdlSerializer.h>
 #include <GuiFoundation/Action/ActionManager.h>
 #include <QIODevice>
 #include <QMimeData>
@@ -115,31 +117,57 @@ void ezGameObjectOnLayerDragDropHandler::OnDrop(const ezDragDropInfo* pInfo)
     if (pSourceDoc != pTargetDoc && pTargetDoc)
     {
       const ezUuid activeDoc = pDoc->GetActiveLayer();
+
+      // This doesn't go through the clipboard, because another application may block it, in which case the objects would be lost.
+      ezPasteObjectsCommand cmd;
+      cmd.m_bAllowPickedPosition = false;
+
       {
         // activeDoc should already match pSourceDoc, but just to be sure.
         EZ_VERIFY(pDoc->SetActiveLayer(pSourceDoc->GetGuid()).Succeeded(), "Failed to set active document.");
 
-        ezResult res = ezActionManager::ExecuteAction(nullptr, "Selection.Copy", pSourceDoc, ezVariant());
-        if (res.Failed())
+        ezAbstractObjectGraph graph;
+        ezStringBuilder sMimeType;
+        if (!pSourceDoc->CopySelectedObjects(graph, sMimeType))
         {
           ezLog::Error("Failed to copy selection while moving objects between layers.");
           return;
         }
-        res = ezActionManager::ExecuteAction(nullptr, "Selection.Delete", pSourceDoc, ezVariant());
-        if (res.Failed())
+
+        ezContiguousMemoryStreamStorage streamStorage;
+        ezMemoryStreamWriter memoryWriter(&streamStorage);
+        ezAbstractGraphDdlSerializer::Write(memoryWriter, &graph, nullptr, false);
+
+        cmd.m_sMimeType = sMimeType;
+        cmd.m_sGraphTextFormat = ezStringView((const char*)streamStorage.GetData(), streamStorage.GetStorageSize32());
+
+        if (ezActionManager::ExecuteAction(nullptr, "Selection.Delete", pSourceDoc, ezVariant()).Failed())
         {
-          ezLog::Error("Failed to copy selection while moving objects between layers.");
+          ezLog::Error("Failed to delete selection while moving objects between layers.");
           return;
         }
       }
       {
         EZ_VERIFY(pDoc->SetActiveLayer(pTargetDoc->GetGuid()).Succeeded(), "Failed to set active document.");
-        ezResult res = ezActionManager::ExecuteAction(nullptr, "Selection.PasteAtOriginalLocation", pTargetDoc, ezVariant());
-        if (res.Failed())
+
+        // Same as when pasting, the objects become siblings of the selected object.
+        if (const ezDocumentObject* pSelected = pTargetDoc->GetSelectionManager()->GetCurrentObject())
         {
+          if (const ezDocumentObject* pParent = pSelected->GetParent())
+          {
+            cmd.m_Parent = pParent->GetGuid();
+          }
+        }
+
+        ezCommandHistory* pHistory = pTargetDoc->GetCommandHistory();
+        pHistory->StartTransaction("Paste");
+        if (pHistory->AddCommand(cmd).Failed())
+        {
+          pHistory->CancelTransaction();
           ezLog::Error("Failed to paste selection while moving objects between layers.");
           return;
         }
+        pHistory->FinishTransaction();
       }
       EZ_VERIFY(pDoc->SetActiveLayer(activeDoc).Succeeded(), "Failed to set active document.");
     }
