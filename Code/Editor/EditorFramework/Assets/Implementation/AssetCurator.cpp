@@ -18,7 +18,7 @@
 #include <ToolsFoundation/Object/ObjectAccessorBase.h>
 
 #define EZ_CURATOR_CACHE_VERSION 2      // Change this to delete and re-gen all asset caches.
-#define EZ_CURATOR_CACHE_FILE_VERSION 9 // Change this if for cache format changes.
+#define EZ_CURATOR_CACHE_FILE_VERSION 10 // Change this if for cache format changes.
 
 EZ_IMPLEMENT_SINGLETON(ezAssetCurator);
 
@@ -2324,10 +2324,42 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
   EZ_LOCK(m_CuratorMutex);
 
   ezStopwatch sw;
+
+  // Has to result in the same strings that ezFileSystemModel uses.
+  ezHybridArray<ezString, 16> dataDirRoots;
   for (const auto& dd : m_FileSystemConfig.m_DataDirs)
   {
     ezStringBuilder sDataDir;
-    ezFileSystem::ResolveSpecialDirectory(dd.m_sDataDirSpecialPath, sDataDir).IgnoreResult();
+    if (ezFileSystem::ResolveSpecialDirectory(dd.m_sDataDirSpecialPath, sDataDir).Failed())
+    {
+      dataDirRoots.PushBack({});
+      continue;
+    }
+
+    sDataDir.MakeCleanPath();
+    sDataDir.Trim(nullptr, "/");
+    dataDirRoots.PushBack(sDataDir);
+  }
+
+  for (ezUInt32 uiDataDir = 0; uiDataDir < dataDirRoots.GetCount(); ++uiDataDir)
+  {
+    const ezString& sDataDir = dataDirRoots[uiDataDir];
+    if (sDataDir.IsEmpty())
+      continue;
+
+    // All paths are stored relative to the data directory, so that the cache stays valid when the directory is moved.
+    ezStringBuilder sRelativePath, sAbsolutePath;
+    auto ReadPath = [&](ezStreamReader& inout_stream) -> ezDataDirPath
+    {
+      inout_stream >> sRelativePath;
+      sAbsolutePath = sDataDir;
+
+      // the path of the data directory itself is empty
+      if (!sRelativePath.IsEmpty())
+        sAbsolutePath.Append("/", sRelativePath);
+
+      return ezDataDirPath(sAbsolutePath, dataDirRoots, uiDataDir);
+    };
 
     ezStringBuilder sCacheFile = sDataDir;
     sCacheFile.AppendPath("AssetCache", "AssetCurator.ezCache");
@@ -2367,8 +2399,7 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
         reader >> uiAssetCount;
         for (ezUInt32 i = 0; i < uiAssetCount; i++)
         {
-          ezString sPath;
-          reader >> sPath;
+          ezString sPath = ReadPath(reader).GetAbsolutePath();
 
           ezUniquePtr<ezAssetDocumentInfo> pEntry = EZ_DEFAULT_NEW(ezAssetDocumentInfo);
           if (pEntry->ReadFromCache(reader).Failed())
@@ -2402,8 +2433,7 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
         reader >> uiFileCount;
         for (ezUInt32 i = 0; i < uiFileCount; i++)
         {
-          ezDataDirPath path;
-          reader >> path;
+          ezDataDirPath path = ReadPath(reader);
           ezFileStatus stat;
           reader >> stat;
           // We invalidate all asset guids as the current cache as stored on disk is missing various bits in the curator that requires the code to go through the found new asset init code on load again.
@@ -2418,8 +2448,7 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
         reader >> uiFolderCount;
         for (ezUInt32 i = 0; i < uiFolderCount; i++)
         {
-          ezDataDirPath path;
-          reader >> path;
+          ezDataDirPath path = ReadPath(reader);
           ezFileStatus::Status stat;
           reader >> (ezUInt8&)stat;
           out_referencedFolders.Insert(std::move(path), stat);
@@ -2498,7 +2527,7 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezAssetInfo* pAsset = it.Value();
         if (pAsset->m_ExistanceState == ezAssetExistanceState::FileUnchanged && pAsset->m_Path.GetDataDirIndex() == i)
         {
-          writer << pAsset->m_Path.GetAbsolutePath();
+          writer << pAsset->m_Path.GetDataDirRelativePath();
           pAsset->m_Info->WriteToCache(writer);
           const ezFileStatus* pStat = referencedFiles.GetValue(it.Value()->m_Path);
           EZ_ASSERT_DEBUG(pStat != nullptr, "");
@@ -2514,7 +2543,7 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezFileStatus& stat = it.Value();
         if (stat.m_Status == ezFileStatus::Status::Valid && it.Key().GetDataDirIndex() == i)
         {
-          writer << it.Key();
+          writer << it.Key().GetDataDirRelativePath();
           writer << stat;
         }
       }
@@ -2527,7 +2556,7 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezFileStatus::Status stat = it.Value();
         if (stat == ezFileStatus::Status::Valid && it.Key().GetDataDirIndex() == i)
         {
-          writer << it.Key();
+          writer << it.Key().GetDataDirRelativePath();
           writer << (ezUInt8)stat;
         }
       }

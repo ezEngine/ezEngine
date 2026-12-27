@@ -101,6 +101,21 @@ EZ_CREATE_SIMPLE_TEST(FileSystem, DataDirPath)
     EZ_TEST_INT(uiIndex, 0);
   }
 
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "DataDir name is prefix of another folder")
+  {
+    ezTempHybridArray<ezString, 2> rootFolders;
+    rootFolders.PushBack("C:/Code/Data/Base");
+    rootFolders.PushBack("C:/Code/Data/Base2");
+
+    ezDataDirPath path("C:/Code/Data/Base2/File.txt"_ezsv, rootFolders);
+    EZ_TEST_BOOL(path.IsValid());
+    EZ_TEST_INT(path.GetDataDirIndex(), 1);
+    EZ_TEST_STRING(path.GetDataDirRelativePath(), "File.txt");
+
+    ezDataDirPath path2("C:/Code/Data/Base3/File.txt"_ezsv, rootFolders);
+    EZ_TEST_BOOL(!path2.IsValid());
+  }
+
   EZ_TEST_BLOCK(ezTestBlock::Enabled, "Move")
   {
     ezTempHybridArray<ezString, 2> rootFolders;
