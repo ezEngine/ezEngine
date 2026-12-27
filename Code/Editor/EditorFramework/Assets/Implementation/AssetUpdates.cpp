@@ -538,6 +538,12 @@ ezResult ezAssetCurator::UpdateSubAssets(ezAssetInfo& assetInfo)
     mainSub.m_pAssetInfo = &assetInfo;
     mainSub.m_Data.m_Guid = assetInfo.m_Info->m_DocumentID;
     mainSub.m_Data.m_sSubAssetsDocumentTypeName = assetInfo.m_Info->m_sAssetsDocumentTypeName;
+
+    // Treat assets that show up while the project is open as recently used, so that new assets are easy to find.
+    if (m_bInitialized)
+    {
+      mainSub.m_LastAccess = ezTime::Now();
+    }
   }
 
   ezStringBuilder tmp;

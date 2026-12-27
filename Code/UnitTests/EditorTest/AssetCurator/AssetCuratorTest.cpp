@@ -33,6 +33,7 @@ void ezEditorAssetCuratorTest::SetupSubTests()
   AddSubTest("Collection Unknown Entry", SubTests::ST_CollectionUnknownEntry);
   AddSubTest("Collection Scene Cycle", SubTests::ST_CollectionSceneCycle);
   AddSubTest("Broken Asset In Package Cycle", SubTests::ST_BrokenAssetInPackageCycle);
+  AddSubTest("Duplicate Asset", SubTests::ST_DuplicateAsset);
 }
 
 ezResult ezEditorAssetCuratorTest::InitializeTest()
@@ -87,6 +88,9 @@ ezTestAppRun ezEditorAssetCuratorTest::RunSubTest(ezInt32 iIdentifier, ezUInt32 
       break;
     case SubTests::ST_BrokenAssetInPackageCycle:
       BrokenAssetInPackageCycle();
+      break;
+    case SubTests::ST_DuplicateAsset:
+      DuplicateAsset();
       break;
   }
 
@@ -732,4 +736,85 @@ void ezEditorAssetCuratorTest::BrokenAssetInPackageCycle()
   // Transforming A has to report the missing dependency, no matter in which state B is.
   const ezTransformStatus res = TransformAsset(pA->GetGuid());
   EZ_TEST_BOOL(res.Failed());
+}
+
+void ezEditorAssetCuratorTest::DuplicateAsset()
+{
+  auto GetLastAccess = [](const ezUuid& guid) -> ezTime
+  {
+    const ezAssetCurator::ezLockedSubAsset pSubAsset = ezAssetCurator::GetSingleton()->GetSubAsset(guid);
+    return pSubAsset ? pSubAsset->m_LastAccess : ezTime::MakeZero();
+  };
+
+  auto Duplicate = [&](const ezUuid& guid, ezStringView sExpectedName) -> ezUuid
+  {
+    const ezTime tBefore = ezTime::Now();
+
+    ezStringBuilder sNewPath;
+    const ezStatus res = ezAssetCurator::GetSingleton()->DuplicateAsset(guid, sNewPath);
+    EZ_TEST_BOOL_MSG(res.Succeeded(), "Duplicate failed: %s", res.GetMessageString().GetData());
+    EZ_TEST_STRING(sNewPath.GetFileNameAndExtension(), sExpectedName);
+    EZ_TEST_BOOL(ezOSFile::ExistsFile(sNewPath));
+    ProcessEvents();
+
+    // the copy has to be a separate asset, that is known right away
+    const ezAssetCurator::ezLockedSubAsset pSubAsset = ezAssetCurator::GetSingleton()->FindSubAsset(sNewPath);
+    if (!EZ_TEST_BOOL(pSubAsset.isValid()))
+      return ezUuid::MakeInvalid();
+
+    const ezUuid newGuid = pSubAsset->m_Data.m_Guid;
+    EZ_TEST_BOOL(newGuid.IsValid() && newGuid != guid);
+
+    // new assets are sorted to the top of the recently used assets
+    EZ_TEST_BOOL(pSubAsset->m_LastAccess >= tBefore);
+    return newGuid;
+  };
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Recently used")
+  {
+    ezAssetDocument* pNew = CreateAsset("DuplicateRecent.ezCollectionAsset");
+    if (!EZ_TEST_BOOL(pNew != nullptr))
+      return;
+
+    EZ_TEST_BOOL(GetLastAccess(pNew->GetGuid()).IsPositive());
+
+    // assets that existed when the project was opened don't count as recently used
+    const ezAssetCurator::ezLockedSubAssetTable allAssets = ezAssetCurator::GetSingleton()->GetKnownSubAssets();
+    ezUInt32 uiNumNotUsed = 0;
+    for (auto it : *allAssets)
+    {
+      if (it.Value().m_LastAccess.IsZero())
+        ++uiNumNotUsed;
+    }
+    EZ_TEST_BOOL(uiNumNotUsed > 0);
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Names")
+  {
+    ezAssetDocument* pPlain = CreateAsset("DupPlain.ezCollectionAsset");
+    ezAssetDocument* pUnderscore = CreateAsset("DupUnderscore_.ezCollectionAsset");
+    ezAssetDocument* pNine = CreateAsset("DupNine9.ezCollectionAsset");
+    ezAssetDocument* pPadded = CreateAsset("DupPadded_099.ezCollectionAsset");
+    ezAssetDocument* pOverflow = CreateAsset("DupOverflow_99.ezCollectionAsset");
+    ezAssetDocument* pLong = CreateAsset("DupLong_12345678901234567890.ezCollectionAsset");
+    ezAssetDocument* pDigits = CreateAsset("007.ezCollectionAsset");
+    if (!EZ_TEST_BOOL(pPlain && pUnderscore && pNine && pPadded && pOverflow && pLong && pDigits))
+      return;
+
+    const ezUuid copy = Duplicate(pPlain->GetGuid(), "DupPlain_2.ezCollectionAsset");
+    Duplicate(pPlain->GetGuid(), "DupPlain_3.ezCollectionAsset");
+    Duplicate(copy, "DupPlain_4.ezCollectionAsset");
+    Duplicate(pUnderscore->GetGuid(), "DupUnderscore_2.ezCollectionAsset");
+    Duplicate(pNine->GetGuid(), "DupNine10.ezCollectionAsset");
+    Duplicate(pPadded->GetGuid(), "DupPadded_100.ezCollectionAsset");
+    Duplicate(pOverflow->GetGuid(), "DupOverflow_100.ezCollectionAsset");
+    Duplicate(pLong->GetGuid(), "DupLong_12345678901234567890_2.ezCollectionAsset");
+    Duplicate(pDigits->GetGuid(), "008.ezCollectionAsset");
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Unknown asset")
+  {
+    ezStringBuilder sNewPath;
+    EZ_TEST_BOOL(ezAssetCurator::GetSingleton()->DuplicateAsset(ezUuid::MakeUuid(), sNewPath).Failed());
+  }
 }

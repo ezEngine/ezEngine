@@ -20,6 +20,7 @@
 #include <GuiFoundation/ActionViews/ToolBarActionMapView.moc.h>
 #include <GuiFoundation/GuiFoundationDLL.h>
 #include <QFile>
+#include <QInputDialog>
 #include <ToolsFoundation/FileSystem/FileSystemModel.h>
 
 ezQtAssetBrowserWidget::ezQtAssetBrowserWidget(QWidget* pParent)
@@ -745,6 +746,13 @@ void ezQtAssetBrowserWidget::keyPressEvent(QKeyEvent* e)
     return;
   }
 
+  if (e->key() == Qt::Key_D && e->modifiers() == Qt::ControlModifier && m_Mode == Mode::Browser)
+  {
+    e->accept();
+    DuplicateSelection();
+    return;
+  }
+
   if (e->key() == Qt::Key_Enter || e->key() == Qt::Key_Return)
   {
     e->accept();
@@ -778,6 +786,92 @@ void ezQtAssetBrowserWidget::RenameCurrent()
   if (ListAssets->currentIndex().isValid())
   {
     ListAssets->edit(ListAssets->currentIndex());
+  }
+}
+
+void ezQtAssetBrowserWidget::DuplicateSelection()
+{
+  // sub-assets can't be duplicated by themselves
+  ezTempHybridArray<ezUuid, 8> assets;
+
+  for (const QModelIndex& id : ListAssets->selectionModel()->selectedIndexes())
+  {
+    const ezBitflags<ezAssetBrowserItemFlags> itemType = (ezAssetBrowserItemFlags::Enum)id.data(ezQtAssetBrowserModel::UserRoles::ItemFlags).toInt();
+
+    if (itemType.IsSet(ezAssetBrowserItemFlags::Asset) && !itemType.IsSet(ezAssetBrowserItemFlags::SubAsset))
+    {
+      assets.PushBack(id.data(ezQtAssetBrowserModel::UserRoles::AssetGuid).value<ezUuid>());
+    }
+  }
+
+  if (assets.IsEmpty())
+    return;
+
+  bool bOk = false;
+  const int iNumCopies = QInputDialog::getInt(this, QLatin1String("Duplicate"), QLatin1String("Number of copies:"), 1, 1, 100, 1, &bOk);
+
+  if (!bOk)
+    return;
+
+  // the copies are made from the files on disk
+  for (const ezUuid& guid : assets)
+  {
+    ezDocument* pDocument = ezDocumentManager::GetDocumentByGuid(guid);
+
+    if (pDocument == nullptr || !pDocument->IsModified())
+      continue;
+
+    const QMessageBox::StandardButton choice = ezQtUiServices::MessageBoxQuestion(ezFmt("'{}' has unsaved changes. Save it before duplicating?\n\nOtherwise the copies won't contain these changes.", ezPathUtils::GetFileNameAndExtension(pDocument->GetDocumentPath())), QMessageBox::StandardButton::Yes | QMessageBox::StandardButton::No | QMessageBox::StandardButton::Cancel, QMessageBox::StandardButton::Yes, QMessageBox::StandardButton::Yes);
+
+    if (choice == QMessageBox::StandardButton::Cancel)
+      return;
+
+    if (choice == QMessageBox::StandardButton::Yes)
+    {
+      const ezStatus res = pDocument->SaveDocument();
+      if (res.Failed())
+      {
+        ezQtUiServices::MessageBoxStatus(res, "Failed to save the document.");
+        return;
+      }
+    }
+  }
+
+  ezTempHybridArray<ezString, 8> newFiles;
+  ezStatus result(EZ_SUCCESS);
+
+  for (const ezUuid& guid : assets)
+  {
+    for (int i = 0; i < iNumCopies && result.Succeeded(); ++i)
+    {
+      ezStringBuilder sNewPath;
+      result = ezAssetCurator::GetSingleton()->DuplicateAsset(guid, sNewPath);
+
+      if (result.Succeeded())
+      {
+        newFiles.PushBack(sNewPath);
+      }
+    }
+  }
+
+  m_Model->OnFileSystemUpdate();
+
+  // select all the copies
+  ListAssets->selectionModel()->clearSelection();
+  for (const ezString& sFile : newFiles)
+  {
+    const ezInt32 iNewIndex = m_Model->FindIndex(sFile);
+    if (iNewIndex == -1)
+      continue;
+
+    const QModelIndex idx = m_Model->index(iNewIndex, 0);
+    ListAssets->selectionModel()->setCurrentIndex(idx, QItemSelectionModel::SelectionFlag::Select);
+    ListAssets->scrollTo(idx, QAbstractItemView::ScrollHint::EnsureVisible);
+  }
+
+  if (result.Failed())
+  {
+    ezQtUiServices::MessageBoxStatus(result, "Failed to duplicate the asset.");
   }
 }
 
@@ -1476,6 +1570,23 @@ void ezQtAssetBrowserWidget::on_ListAssets_customContextMenuRequested(const QPoi
       {
         pRename->setEnabled(false);
         pRename->setToolTip("Sub-assets and data directories can't be renamed.");
+      }
+    }
+
+    // Duplicate
+    {
+      bool bCanDuplicate = false;
+
+      for (const QModelIndex& id : selection)
+      {
+        const ezBitflags<ezAssetBrowserItemFlags> itemType = (ezAssetBrowserItemFlags::Enum)id.data(ezQtAssetBrowserModel::UserRoles::ItemFlags).toInt();
+        bCanDuplicate |= itemType.IsSet(ezAssetBrowserItemFlags::Asset) && !itemType.IsSet(ezAssetBrowserItemFlags::SubAsset);
+      }
+
+      if (bCanDuplicate)
+      {
+        QAction* pDuplicate = m.addAction(QIcon(QLatin1String(":/EditorPluginScene/Icons/Duplicate.svg")), QLatin1String("Duplicate..."), this, SLOT(DuplicateSelection()));
+        pDuplicate->setShortcut(QKeySequence("Ctrl+D"));
       }
     }
 
