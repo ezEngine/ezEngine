@@ -43,6 +43,7 @@ private:
   };
 
   ezUInt32 m_uiFirstComponentIndex = 0;
+  bool m_bListenerPositionValid = false; ///< The listeners only pass on their position during the first world update.
   ezDynamicArray<OcclusionState> m_OcclusionStates;
 
   ezUInt32 AddOcclusionState(ezFmodEventComponent* pComponent, ezFmodParameterId occlusionParamId, float fRadius);
@@ -191,7 +192,11 @@ protected:
 
   void Update();
   void UpdateParameters(FMOD::Studio::EventInstance* pInstance);
-  void UpdateOcclusion();
+
+  /// Passes the current occlusion value to the event instance and starts tracking the occlusion, if that is not done already.
+  ///
+  /// If bIgnoreSeekSpeed is true, the parameter jumps to the value, even if the FMOD event is configured to blend it over time.
+  void UpdateOcclusion(bool bIgnoreSeekSpeed);
 
   /// Called when the event resource has been unloaded (for a reload)
   void InvalidateResource(bool bTryToRestore);
