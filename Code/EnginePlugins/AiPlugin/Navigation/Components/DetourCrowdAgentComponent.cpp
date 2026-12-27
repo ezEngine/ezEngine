@@ -248,10 +248,10 @@ void ezDetourCrowdAgentComponentManager::AsyncUpdate(const UpdateContext& ctx)
 
     if (pNavMesh->GetDetourNavMesh() != pair.value->getNavMeshQuery()->getAttachedNavMesh())
     {
-      const ezInt32 iMaxAgents = 128;
+      const ezInt32 iMaxAgents = pNavMesh->GetConfig().m_uiMaxDetourCrowdAgents;
       const float fMaxAgentRadius = pNavMesh->GetConfig().m_fAgentRadius;
 
-      pair.value->init(iMaxAgents, fMaxAgentRadius, const_cast<dtNavMesh*>(pNavMesh->GetDetourNavMesh()));
+      pair.value->init(iMaxAgents, fMaxAgentRadius, const_cast<dtNavMesh*>(pNavMesh->GetDetourNavMesh()), pNavMesh->GetConfig().m_uiMaxAvoidedDetourCrowdAgents, pNavMesh->GetConfig().m_uiMaxAvoidedWalls);
     }
   }
 
@@ -279,10 +279,10 @@ void ezDetourCrowdAgentComponentManager::AsyncUpdate(const UpdateContext& ctx)
         {
           pDtCrowd = dtAllocCrowd();
 
-          const ezInt32 iMaxAgents = 128;
+          const ezInt32 iMaxAgents = pNavMesh->GetConfig().m_uiMaxDetourCrowdAgents;
           const float fMaxAgentRadius = pNavMesh->GetConfig().m_fAgentRadius;
 
-          pDtCrowd->init(iMaxAgents, fMaxAgentRadius, const_cast<dtNavMesh*>(pNavMesh->GetDetourNavMesh()));
+          pDtCrowd->init(iMaxAgents, fMaxAgentRadius, const_cast<dtNavMesh*>(pNavMesh->GetDetourNavMesh()), pNavMesh->GetConfig().m_uiMaxAvoidedDetourCrowdAgents, pNavMesh->GetConfig().m_uiMaxAvoidedWalls);
 
           pAgent->m_uiCrowdId = m_CrowdPerNavMesh.Insert(pAgent->m_sNavmeshConfig, pDtCrowd) + 1;
         }

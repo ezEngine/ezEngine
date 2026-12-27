@@ -13,7 +13,7 @@ struct EZ_AIPLUGIN_DLL ezAiNavmeshConfig
 
   ezUInt16 m_uiNumSectorsX = 64;
   ezUInt16 m_uiNumSectorsY = 64;
-
+ 
   float m_fSectorSize = 32.0f;
 
   /// The physics collision layer to use for building this navmesh (retrieving the physics geometry).
@@ -34,6 +34,10 @@ struct EZ_AIPLUGIN_DLL ezAiNavmeshConfig
   float m_fRegionMergeSize = 5.0f;
   float m_fDetailMeshSampleDistanceFactor = 1.0f;
   float m_fDetailMeshSampleErrorFactor = 1.0f;
+
+  ezInt32 m_uiMaxDetourCrowdAgents = 128;
+  ezInt32 m_uiMaxAvoidedDetourCrowdAgents = 6;
+  ezInt32 m_uiMaxAvoidedWalls = 8;
 };
 
 struct EZ_AIPLUGIN_DLL ezAiPathSearchConfig

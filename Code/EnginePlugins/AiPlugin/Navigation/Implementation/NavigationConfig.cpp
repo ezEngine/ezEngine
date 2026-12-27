@@ -53,7 +53,7 @@ ezResult ezAiNavigationConfig::Load(ezStringView sFile)
 
 void ezAiNavigationConfig::Save(ezStreamWriter& inout_stream) const
 {
-  const ezUInt8 uiVersion = 2;
+  const ezUInt8 uiVersion = 3;
 
   inout_stream << uiVersion;
 
@@ -107,6 +107,10 @@ void ezAiNavigationConfig::Save(ezStreamWriter& inout_stream) const
     inout_stream << nc.m_fRegionMergeSize;
     inout_stream << nc.m_fDetailMeshSampleDistanceFactor;
     inout_stream << nc.m_fDetailMeshSampleErrorFactor;
+
+    inout_stream << nc.m_uiMaxDetourCrowdAgents;
+    inout_stream << nc.m_uiMaxAvoidedDetourCrowdAgents;
+    inout_stream << nc.m_uiMaxAvoidedWalls;
   }
 }
 
@@ -116,7 +120,7 @@ void ezAiNavigationConfig::Load(ezStreamReader& inout_stream)
 
   inout_stream >> uiVersion;
 
-  EZ_ASSERT_DEV(uiVersion <= 2, "Invalid version {0} for ezAiNavigationConfig file", uiVersion);
+  EZ_ASSERT_DEV(uiVersion <= 3, "Invalid version {0} for ezAiNavigationConfig file", uiVersion);
 
   ezUInt8 numGroundTypes = 0;
   inout_stream >> numGroundTypes;
@@ -179,6 +183,12 @@ void ezAiNavigationConfig::Load(ezStreamReader& inout_stream)
     inout_stream >> nc.m_fRegionMergeSize;
     inout_stream >> nc.m_fDetailMeshSampleDistanceFactor;
     inout_stream >> nc.m_fDetailMeshSampleErrorFactor;
+    if (uiVersion >= 3)
+    {
+      inout_stream >> nc.m_uiMaxDetourCrowdAgents;
+      inout_stream >> nc.m_uiMaxAvoidedDetourCrowdAgents;
+      inout_stream >> nc.m_uiMaxAvoidedWalls;
+    }
   }
 }
 

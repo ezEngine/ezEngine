@@ -330,6 +330,8 @@ Notes:
 
 dtCrowd::dtCrowd() :
 	m_maxAgents(0),
+	m_maxAvoidedAgents(0),
+	m_maxAvoidedWalls(0),
 	m_agents(0),
 	m_activeAgents(0),
 	m_agentAnims(0),
@@ -378,12 +380,15 @@ void dtCrowd::purge()
 /// @par
 ///
 /// May be called more than once to purge and re-initialize the crowd.
-bool dtCrowd::init(const int maxAgents, const float maxAgentRadius, dtNavMesh* nav)
+bool dtCrowd::init(const int maxAgents, const float maxAgentRadius, dtNavMesh* nav, const int maxAvoidedAgents, const int maxAvoidedWalls)
 {
 	purge();
 	
 	m_maxAgents = maxAgents;
 	m_maxAgentRadius = maxAgentRadius;
+
+	m_maxAvoidedAgents = maxAvoidedAgents;
+	m_maxAvoidedWalls = maxAvoidedWalls;
 
 	// Larger than agent radius because it is also used for agent recovery.
 	dtVset(m_agentPlacementHalfExtents, m_maxAgentRadius*2.0f, m_maxAgentRadius*1.5f, m_maxAgentRadius*2.0f);
@@ -397,7 +402,7 @@ bool dtCrowd::init(const int maxAgents, const float maxAgentRadius, dtNavMesh* n
 	m_obstacleQuery = dtAllocObstacleAvoidanceQuery();
 	if (!m_obstacleQuery)
 		return false;
-	if (!m_obstacleQuery->init(6, 8))
+	if (!m_obstacleQuery->init(m_maxAvoidedAgents, m_maxAvoidedWalls))
 		return false;
 
 	// Init obstacle query params.
