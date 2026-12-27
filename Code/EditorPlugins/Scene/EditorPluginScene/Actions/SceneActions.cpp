@@ -563,6 +563,12 @@ QStringList ezSceneAction::GetPlayerCommandLine(ezStringBuilder& out_sSingleLine
     arguments << sRenderer.GetData();
   }
 
+  // an editor that isn't displayed must not start a game that is
+  if (ezCommandLineUtils::GetGlobalInstance()->GetBoolOption("-cloaked", false))
+  {
+    arguments << "-cloaked";
+  }
+
   for (QString s : arguments)
   {
     if (s.contains(" "))

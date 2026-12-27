@@ -4,6 +4,7 @@
 
 #  include <Core/Input/InputManager.h>
 #  include <Core/Platform/Win/InputDevice_Platform.h>
+#  include <Core/System/Window.h>
 #  include <Foundation/Containers/HybridArray.h>
 #  include <Foundation/Logging/Log.h>
 #  include <Foundation/Platform/Win/Utils/IncludeWindows.h>
@@ -352,6 +353,10 @@ void ezInputDeviceMouseKeyboard_Win::ApplyClipRect(ezMouseCursorClipMode::Enum m
 
   m_bApplyClipRect = false;
 
+  // the user works with another application, so the mouse cursor must stay usable everywhere
+  if (ezWindow::AreWindowsCloaked())
+    return;
+
   if (mode == ezMouseCursorClipMode::NoClip)
   {
     ClipCursor(nullptr);
@@ -400,7 +405,7 @@ void ezInputDeviceMouseKeyboard_Win::ApplyClipMouseCursor(ezMouseCursorClipMode:
 {
   m_bApplyClipRect = mode != ezMouseCursorClipMode::NoClip;
 
-  if (mode == ezMouseCursorClipMode::NoClip)
+  if (mode == ezMouseCursorClipMode::NoClip && !ezWindow::AreWindowsCloaked())
     ClipCursor(nullptr);
 }
 
@@ -414,7 +419,7 @@ void ezInputDeviceMouseKeyboard_Win::WindowMessage(ezMinWindows::UINT msg, ezMin
   static ezInt32 s_iMouseCaptureCount = 0;
 #  endif
 
-  if (m_bFirstWndMsg && m_ClipModeEffective != ezMouseCursorClipMode::NoClip)
+  if (m_bFirstWndMsg && m_ClipModeEffective != ezMouseCursorClipMode::NoClip && !ezWindow::AreWindowsCloaked())
   {
     // hack fix to make sure the mouse is in the window center and gets clipped to the window, on startup
 

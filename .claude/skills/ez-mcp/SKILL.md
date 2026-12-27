@@ -19,14 +19,15 @@ one, then talk to it. For anything the file system already answers, read the fil
 
 ```shell
 # editor
-ezEditor.exe -project "Data/Samples/PacMan" -unattended -editor-mcpport 7399
+ezEditor.exe -project "Data/Samples/PacMan" -unattended -cloaked -editor-mcpport 7399
 # game, standalone - no editor needed
-ezPlayer.exe -project <project-folder> -scene <path/to/Scene.ezBinScene> -profile Default -unattended -mcpport 7401
+ezPlayer.exe -project <project-folder> -scene <path/to/Scene.ezBinScene> -profile Default -unattended -cloaked -mcpport 7401
 ```
 
 Binaries are in `Workspace/<workspace>-output/Bin/WinVs2026Dev64/`.
 
 - **`-unattended` is required for the editor, and should be passed to games as well.** Otherwise a modal dialog during startup (e.g. "compile the C++ plugin?") hangs it before it serves anything. Tool calls suppress dialogs themselves; startup does not.
+- **Add `-cloaked` (Windows only) when a user may be working on the PC.** The editor or game then renders as usual, but none of its windows are displayed or take the keyboard focus. Screenshots work as always. Leave it out when the user wants to watch. Nobody can close a cloaked application by hand, so always quit it with `app_quit`.
 - Launch detached (`start ""` / `Start-Process`); it runs until told to quit.
 - Startup takes seconds - let `ezmcp.py --wait 120` poll the port, do not sleep a fixed time.
 - Pick a port other than the default 7391 so a user's own editor keeps working.

@@ -421,6 +421,16 @@ ezWindowHandle ezWindowGLFW::GetNativeWindowHandle() const
 #  endif
 }
 
+void ezWindowPlatformShared::CloakWindowsOfCurrentThread()
+{
+  // not supported
+}
+
+bool ezWindowPlatformShared::AreWindowsCloaked()
+{
+  return false;
+}
+
 #endif
 
 

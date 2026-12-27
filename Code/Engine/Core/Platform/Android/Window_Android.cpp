@@ -97,4 +97,14 @@ ezWindowHandle ezWindowAndroid::GetNativeWindowHandle() const
   return m_hWindowHandle;
 }
 
+void ezWindowPlatformShared::CloakWindowsOfCurrentThread()
+{
+  // not supported
+}
+
+bool ezWindowPlatformShared::AreWindowsCloaked()
+{
+  return false;
+}
+
 #endif
