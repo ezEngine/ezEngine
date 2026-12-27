@@ -27,6 +27,7 @@ void ezEditorAssetCuratorTest::SetupSubTests()
   AddSubTest("Package Dependency Broken", SubTests::ST_PackageDependencyBroken);
   AddSubTest("Error Clears When Fixed", SubTests::ST_ErrorClearsWhenFixed);
   AddSubTest("Repeated Transform Error", SubTests::ST_RepeatedTransformError);
+  AddSubTest("Dependency Added Later", SubTests::ST_DependencyAddedLater);
   AddSubTest("Circular Package Dependencies", SubTests::ST_CircularPackageDependencies);
   AddSubTest("Circular Transform Dependencies", SubTests::ST_CircularTransformDependencies);
   AddSubTest("Mixed Dependency Cycle", SubTests::ST_MixedDependencyCycle);
@@ -70,6 +71,9 @@ ezTestAppRun ezEditorAssetCuratorTest::RunSubTest(ezInt32 iIdentifier, ezUInt32 
       break;
     case SubTests::ST_RepeatedTransformError:
       RepeatedTransformError();
+      break;
+    case SubTests::ST_DependencyAddedLater:
+      DependencyAddedLater();
       break;
     case SubTests::ST_CircularPackageDependencies:
       CircularPackageDependencies();
@@ -406,6 +410,52 @@ void ezEditorAssetCuratorTest::RepeatedTransformError()
   const AssetSnapshot snapshot = GetSnapshot(pDoc->GetGuid());
   EZ_TEST_BOOL(snapshot.m_State == ezAssetInfo::TransformState::TransformError);
   EZ_TEST_BOOL(snapshot.m_uiAssetHash != 0);
+}
+
+void ezEditorAssetCuratorTest::DependencyAddedLater()
+{
+  // Files that don't exist can't be tracked. Once such a file was added, checking the file system has to start tracking it,
+  // even if the state of the asset was already computed again and nothing is missing anymore.
+  ezTestLogInterface log;
+  log.IgnoreMessage("AddedLater");
+  ezTestLogSystemScope logSystemScope(&log, true);
+
+  ezStringBuilder sFile = m_sProjectPath;
+  sFile.AppendPath("AddedLater.png");
+
+  auto WriteFile = [&](ezStringView sContent)
+  {
+    // make sure that the modification date changes
+    ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(20));
+
+    ezOSFile file;
+    if (EZ_TEST_BOOL(file.Open(sFile, ezFileOpenMode::Write).Succeeded()))
+    {
+      EZ_TEST_BOOL(file.Write(sContent.GetStartPointer(), sContent.GetElementCount()).Succeeded());
+    }
+  };
+
+  ezAssetDocument* pDoc = CreateAsset("AddedLater.ezTextureAsset");
+  if (!EZ_TEST_BOOL(pDoc != nullptr))
+    return;
+
+  const ezUuid guid = pDoc->GetGuid();
+  SetProperty(pDoc, "Input1", "AddedLater.png");
+  SaveAsset(pDoc);
+  EZ_TEST_BOOL(UpdateState(guid) == ezAssetInfo::TransformState::MissingTransformDependency);
+
+  WriteFile("first");
+  EZ_TEST_BOOL(UpdateState(guid, true) == ezAssetInfo::TransformState::NeedsTransform);
+
+  ezAssetCurator::GetSingleton()->CheckFileSystem();
+  EZ_TEST_BOOL(UpdateState(guid) == ezAssetInfo::TransformState::NeedsTransform);
+  const ezUInt64 uiHashBefore = GetSnapshot(guid).m_uiAssetHash;
+  EZ_TEST_BOOL(uiHashBefore != 0);
+
+  WriteFile("second");
+  ezAssetCurator::GetSingleton()->NotifyOfFileChange(sFile);
+  EZ_TEST_BOOL(UpdateState(guid) == ezAssetInfo::TransformState::NeedsTransform);
+  EZ_TEST_BOOL(GetSnapshot(guid).m_uiAssetHash != uiHashBefore);
 }
 
 void ezEditorAssetCuratorTest::CircularPackageDependencies()

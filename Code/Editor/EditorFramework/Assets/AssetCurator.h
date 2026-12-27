@@ -95,6 +95,8 @@ struct EZ_EDITORFRAMEWORK_DLL ezAssetInfo
   ezDataDirPath m_Path;
 
   ezUniquePtr<ezAssetDocumentInfo> m_Info;
+  ezTimestamp m_InfoTimestamp;              ///< Modification date of the document file for which m_Info was read.
+  bool m_bHasUntrackedDependencies = false; ///< Set if a dependency path could not be resolved, so changes to that file go unnoticed until the dependencies are tracked again.
 
   ezSet<ezString> m_MissingTransformDeps;
   ezSet<ezString> m_MissingThumbnailDeps;
@@ -492,13 +494,26 @@ private:
   void TrackDependencies(ezAssetInfo* pAssetInfo);
   void UntrackDependencies(ezAssetInfo* pAssetInfo);
   ezResult CheckForCircularDependencies(ezAssetInfo* pAssetInfo);
-  void UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezString>& files, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved, bool bAdd);
-  void UpdateUnresolvedTrackedFiles(ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved);
+  /// Returns false if any path could not be resolved and therefore isn't tracked. Unknown asset GUIDs are put into 'unresolved' instead.
+  bool UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezString>& files, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved, bool bAdd);
+  void UpdateUnresolvedTrackedFiles(const ezAssetInfo* pAssetInfo, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved);
   ezResult ReadAssetDocumentInfo(const ezDataDirPath& absFilePath, const ezFileStatus& stat, ezUniquePtr<ezAssetInfo>& assetInfo);
+
+  /// Whether the document file was modified since its ezAssetInfo was read, or has to be read again for another reason.
+  bool IsAssetInfoOutdated(const ezDataDirPath& absFilePath, const ezFileStatus& stat) const;
+
+  /// Reads all asset documents from disk that have no valid entry in m_CachedAssets, and discards the data.
+  ///
+  /// CheckFileSystem() reads documents one by one. When many of them are not cached, e.g. after a fresh checkout, opening the files
+  /// dominates the startup time, because virus scanners check every file that is opened for the first time.
+  /// Reading them on multiple threads first gets this out of the way and puts the files into the file cache of the OS.
+  void PrefetchAssetDocuments();
   ezResult UpdateSubAssets(ezAssetInfo& assetInfo);
 
   void RemoveAssetTransformState(const ezUuid& assetGuid);
   void InvalidateAssetTransformState(const ezUuid& assetGuid);
+  /// Same as calling InvalidateAssetTransformState() for each asset, but visits assets that depend on several of them only once.
+  void InvalidateAssetTransformStates(const ezSet<ezUuid>& assetGuids);
 
   ezAssetInfo::TransformState UpdateAssetTransformState(ezUuid assetGuid, ezUInt64& out_AssetHash, ezUInt64& out_ThumbHash, ezUInt64& out_PackageHash, bool bForce, const HashingStack* pHashingStack = nullptr);
   void UpdateAssetTransformState(const ezUuid& assetGuid, ezAssetInfo::TransformState state);
@@ -548,7 +563,7 @@ private:
   ezMap<ezString, ezHybridArray<ezUuid, 1>> m_InverseTransformDeps; // [Absolute path -> asset Guid]
   ezMap<ezString, ezHybridArray<ezUuid, 1>> m_InverseThumbnailDeps; // [Absolute path -> asset Guid]
   ezMap<ezString, ezHybridArray<ezUuid, 1>> m_InversePackageDeps;   // [Absolute path -> asset Guid]
-  ezSet<std::tuple<ezUuid, ezUuid>> m_UnresolvedTransformDeps;      ///< If a dependency wasn't known yet when an asset info was loaded, it is put in here.
+  ezSet<std::tuple<ezUuid, ezUuid>> m_UnresolvedTransformDeps;      ///< [dependency Guid, asset Guid] If a dependency wasn't known yet when an asset info was loaded, it is put in here.
   ezSet<std::tuple<ezUuid, ezUuid>> m_UnresolvedThumbnailDeps;
   ezSet<std::tuple<ezUuid, ezUuid>> m_UnresolvedPackageDeps;
 
@@ -562,6 +577,8 @@ private:
   mutable ezCuratorMutex m_CachedAssetsMutex; ///< Only locks m_CachedAssets
   ezMap<ezString, ezUniquePtr<ezAssetDocumentInfo>> m_CachedAssets;
   ezMap<ezString, ezFileStatus> m_CachedFiles;
+  ezAtomicBool m_bCachesOutdated;             ///< Set when an asset document had to be read from disk, because the cache on disk had no valid entry for it.
+  ezMap<ezString, ezString> m_ResolvedDependencyPaths; ///< Dependency path -> absolute path, empty if it can't be resolved. Only used while m_bInitialized is false.
 
   // Immutable data after StartInitialize
   ezApplicationFileSystemConfig m_FileSystemConfig;

@@ -16,6 +16,14 @@ public:
   void CreateShallowClone(ezAssetDocumentInfo& out_docInfo) const;
   void ClearMetaData();
 
+  /// Writes all data in a format that is much faster to read than a reflection based one. Only m_MetaInfo is written through reflection.
+  ///
+  /// There is no versioning. When the members change, EZ_CURATOR_CACHE_FILE_VERSION has to be increased.
+  void WriteToCache(ezStreamWriter& inout_stream) const;
+
+  /// Reads data that was written with WriteToCache().
+  ezResult ReadFromCache(ezStreamReader& inout_stream);
+
   ezUInt64 m_uiSettingsHash;                    ///< Current hash over all settings in the document, used to check resulting resource for being up-to-date in combination with dependency hashes.
 
   ezSet<ezString> m_TransformDependencies;      ///< [Data dir relative path or GUID] Files that are required to generate the asset, ie. if one changes, the asset needs to be recreated

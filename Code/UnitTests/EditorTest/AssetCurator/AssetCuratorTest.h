@@ -22,6 +22,7 @@ private:
     ST_PackageDependencyBroken,
     ST_ErrorClearsWhenFixed,
     ST_RepeatedTransformError,
+    ST_DependencyAddedLater,
     ST_CircularPackageDependencies,
     ST_CircularTransformDependencies,
     ST_MixedDependencyCycle,
@@ -40,6 +41,7 @@ private:
   void PackageDependencyBroken();
   void ErrorClearsWhenFixed();
   void RepeatedTransformError();
+  void DependencyAddedLater();
   void CircularPackageDependencies();
   void CircularTransformDependencies();
   void MixedDependencyCycle();

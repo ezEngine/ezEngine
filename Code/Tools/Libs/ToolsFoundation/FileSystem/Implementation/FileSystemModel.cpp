@@ -687,8 +687,8 @@ void ezFileSystemModel::CheckFolder(ezStringView sAbsolutePath)
 
   ezStringBuilder sPath;
 
-  ezSet<ezString> visitedFiles;
-  ezSet<ezString> visitedFolders;
+  ezHashSet<ezString> visitedFiles;
+  ezHashSet<ezString> visitedFolders;
   visitedFolders.Insert(sAbsolutePath2);
 
   for (; iterator.IsValid(); iterator.Next())
