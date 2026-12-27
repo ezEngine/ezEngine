@@ -401,6 +401,18 @@ bool ezEditorProcessorProcess::GetNextAssetToProcess(ezAssetInfo* pInfo, ezUuid&
 
     if (flags.IsAnySet(ezAssetDocumentFlags::OnlyTransformManually | ezAssetDocumentFlags::DisableTransform))
       return false;
+
+    if (flags.IsSet(ezAssetDocumentFlags::TransformWritesSharedFile))
+    {
+      // Otherwise every processor would generate the same shared file at the same time.
+      for (const ezUuid& updatingGuid : ezAssetCurator::GetSingleton()->m_Updating)
+      {
+        const ezAssetInfo* pUpdating = ezAssetCurator::GetSingleton()->GetAssetInfo(updatingGuid);
+
+        if (pUpdating != nullptr && pUpdating->m_pDocumentTypeDescriptor == pInfo->m_pDocumentTypeDescriptor)
+          return false;
+      }
+    }
   }
 
   auto TestFunc = [this, &bComplete](const ezSet<ezString>& files) -> ezAssetInfo*

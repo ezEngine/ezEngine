@@ -34,7 +34,7 @@ ezDecalAssetDocumentManager::ezDecalAssetDocumentManager()
   m_DocTypeDesc.m_CompatibleTypes.PushBack("CompatibleAsset_Decal");
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinDecal";
-  m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail;
+  m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail | ezAssetDocumentFlags::TransformWritesSharedFile;
 }
 
 ezDecalAssetDocumentManager::~ezDecalAssetDocumentManager()
