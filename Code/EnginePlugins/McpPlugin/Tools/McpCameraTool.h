@@ -88,7 +88,7 @@ private:
 
   // the game's camera state while the override is applied
   bool m_bApplied = false;
-  ezMat4 m_GameViewMatrix;
+  ezMat4 m_mGameView;
   Lens m_GameLens;
 
   ezEventSubscriptionID m_ExecutionSubscription = 0;

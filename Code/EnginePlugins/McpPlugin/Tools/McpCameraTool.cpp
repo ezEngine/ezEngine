@@ -99,7 +99,7 @@ namespace
   }
 
   /// Fails if the argument is there but is not an array of three finite numbers.
-  ezResult CameraToolReadVec3(const ezVariantDictionary& arguments, ezStringView sKey, ezVec3& inout_v)
+  ezResult CameraToolReadVec3(const ezVariantDictionary& arguments, ezStringView sKey, ezVec3& inout_vResult)
   {
     const ezVariant* pValue = nullptr;
     if (!arguments.TryGetValue(sKey, pValue))
@@ -122,7 +122,7 @@ namespace
       v[i] = static_cast<float>(f);
     }
 
-    inout_v.Set(v[0], v[1], v[2]);
+    inout_vResult.Set(v[0], v[1], v[2]);
     return EZ_SUCCESS;
   }
 
@@ -612,7 +612,7 @@ void ezMcpCameraTool::Apply()
   UpdatePose(*pGameState);
   const Lens lens = ComputeLens(camera);
 
-  m_GameViewMatrix = camera.GetViewMatrix();
+  m_mGameView = camera.GetViewMatrix();
   m_GameLens = {camera.GetCameraMode(), camera.GetFovOrDim(), camera.GetNearPlane(), camera.GetFarPlane()};
   m_bApplied = true;
 
@@ -633,7 +633,7 @@ void ezMcpCameraTool::Restore()
 
   ezCamera& camera = *pGameState->GetMainCamera();
   camera.SetCameraMode(m_GameLens.m_Mode, m_GameLens.m_fFovOrDim, m_GameLens.m_fNear, m_GameLens.m_fFar);
-  camera.SetViewMatrix(m_GameViewMatrix);
+  camera.SetViewMatrix(m_mGameView);
 }
 
 void ezMcpCameraTool::Release()
