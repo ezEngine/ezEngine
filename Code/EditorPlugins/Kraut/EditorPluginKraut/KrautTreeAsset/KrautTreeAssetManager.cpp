@@ -20,6 +20,7 @@ ezKrautTreeAssetDocumentManager::ezKrautTreeAssetDocumentManager()
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinKrautTree";
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::High;
 }
 
 ezKrautTreeAssetDocumentManager::~ezKrautTreeAssetDocumentManager()

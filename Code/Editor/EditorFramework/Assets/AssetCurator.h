@@ -511,6 +511,8 @@ private:
   ezResult UpdateSubAssets(ezAssetInfo& assetInfo);
 
   void RemoveAssetTransformState(const ezUuid& assetGuid);
+  /// Removes the asset from m_TransformState and m_NeedsTransformByPriority.
+  void RemoveFromTransformStateSets(const ezUuid& assetGuid);
   void InvalidateAssetTransformState(const ezUuid& assetGuid);
   /// Same as calling InvalidateAssetTransformState() for each asset, but visits assets that depend on several of them only once.
   void InvalidateAssetTransformStates(const ezSet<ezUuid>& assetGuids);
@@ -569,6 +571,7 @@ private:
 
   // State caches
   ezHashSet<ezUuid> m_TransformState[ezAssetInfo::TransformState::COUNT];
+  ezHashSet<ezUuid> m_NeedsTransformByPriority[(int)ezAssetTransformPriority::COUNT]; ///< Same assets as in m_TransformState[NeedsTransform].
   ezHashSet<ezUuid> m_SubAssetChanged; ///< Flushed in main thread tick
   ezHashSet<ezUuid> m_TransformStateStale;
   ezHashSet<ezUuid> m_Updating;

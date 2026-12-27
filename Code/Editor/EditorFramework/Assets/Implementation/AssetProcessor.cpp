@@ -392,120 +392,133 @@ void ezEditorProcessorProcess::ChannelEventHandler(const ezIpcChannelEvent& e)
 
 bool ezEditorProcessorProcess::GetNextAssetToProcess(ezAssetInfo* pInfo, ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState)
 {
-  bool bComplete = true;
+  ezAssetCurator* pCurator = ezAssetCurator::GetSingleton();
+  const ezUuid assetGuid = pInfo->m_Info->m_DocumentID;
 
-  const ezDocumentTypeDescriptor* pTypeDesc = nullptr;
-  if (ezDocumentManager::FindDocumentTypeFromPath(pInfo->m_Path, false, pTypeDesc).Succeeded())
+  // Nothing changes during the search, so if an asset could not be selected before, it can't be selected now.
+  if (m_CheckedAssets.Insert(assetGuid))
+    return false;
+
+  // If the asset is already being processed, all its dependencies are done.
+  if (pCurator->m_Updating.Contains(assetGuid))
+    return false;
+
+  const ezBitflags<ezAssetDocumentFlags> flags = pInfo->m_pDocumentTypeDescriptor->m_AssetDocumentFlags;
+
+  if (flags.IsAnySet(ezAssetDocumentFlags::OnlyTransformManually | ezAssetDocumentFlags::DisableTransform))
+    return false;
+
+  if (flags.IsSet(ezAssetDocumentFlags::TransformWritesSharedFile))
   {
-    auto flags = static_cast<const ezAssetDocumentTypeDescriptor*>(pTypeDesc)->m_AssetDocumentFlags;
-
-    if (flags.IsAnySet(ezAssetDocumentFlags::OnlyTransformManually | ezAssetDocumentFlags::DisableTransform))
-      return false;
-
-    if (flags.IsSet(ezAssetDocumentFlags::TransformWritesSharedFile))
+    // Otherwise every processor would generate the same shared file at the same time.
+    for (const ezUuid& updatingGuid : pCurator->m_Updating)
     {
-      // Otherwise every processor would generate the same shared file at the same time.
-      for (const ezUuid& updatingGuid : ezAssetCurator::GetSingleton()->m_Updating)
-      {
-        const ezAssetInfo* pUpdating = ezAssetCurator::GetSingleton()->GetAssetInfo(updatingGuid);
+      const ezAssetInfo* pUpdating = pCurator->GetAssetInfo(updatingGuid);
 
-        if (pUpdating != nullptr && pUpdating->m_pDocumentTypeDescriptor == pInfo->m_pDocumentTypeDescriptor)
-          return false;
-      }
+      if (pUpdating != nullptr && pUpdating->m_pDocumentTypeDescriptor == pInfo->m_pDocumentTypeDescriptor)
+        return false;
     }
   }
 
-  auto TestFunc = [this, &bComplete](const ezSet<ezString>& files) -> ezAssetInfo*
+  bool bComplete = true;
+
+  // If the transform also creates the thumbnail, everything that is needed for the thumbnail has to be available.
+  const bool bCreatesThumbnail = pInfo->m_TransformState == ezAssetInfo::TransformState::NeedsThumbnail || flags.IsAnySet(ezAssetDocumentFlags::AutoThumbnailOnTransform | ezAssetDocumentFlags::SubAssetsAutoThumbnailOnTransform);
+
+  // Returns true, if a dependency was selected for processing.
+  auto CheckDependencies = [&](const ezSet<ezString>& files) -> bool
   {
     for (const auto& sFile : files)
     {
-      if (ezAssetInfo* pFileInfo = ezAssetCurator::GetSingleton()->GetAssetInfo(sFile))
+      ezAssetInfo* pFileInfo = pCurator->GetAssetInfo(sFile);
+
+      if (pFileInfo == nullptr)
+        continue;
+
+      switch (pFileInfo->m_TransformState)
       {
-        switch (pFileInfo->m_TransformState)
-        {
-          case ezAssetInfo::TransformState::Unknown:
-          case ezAssetInfo::TransformState::TransformError:
-          case ezAssetInfo::TransformState::MissingTransformDependency:
-          case ezAssetInfo::TransformState::MissingPackageDependency:
-          case ezAssetInfo::TransformState::MissingThumbnailDependency:
-          case ezAssetInfo::TransformState::CircularDependency:
-          {
-            bComplete = false;
-            continue;
-          }
-          case ezAssetInfo::TransformState::NeedsTransform:
-          case ezAssetInfo::TransformState::NeedsThumbnail:
-          {
-            bComplete = false;
-            return pFileInfo;
-          }
-          case ezAssetInfo::TransformState::UpToDate:
-            continue;
+        case ezAssetInfo::TransformState::Unknown:
+        case ezAssetInfo::TransformState::TransformError:
+        case ezAssetInfo::TransformState::MissingTransformDependency:
+        case ezAssetInfo::TransformState::MissingPackageDependency:
+        case ezAssetInfo::TransformState::MissingThumbnailDependency:
+        case ezAssetInfo::TransformState::CircularDependency:
+          bComplete = false;
+          break;
 
-          case ezAssetInfo::TransformState::NeedsImport:
-            // the main processor has to do this itself
-            continue;
+        case ezAssetInfo::TransformState::NeedsThumbnail:
+          // the output already exists, which is all that a transform needs
+          if (!bCreatesThumbnail)
+            break;
+          [[fallthrough]];
 
-            EZ_DEFAULT_CASE_NOT_IMPLEMENTED;
-        }
+        case ezAssetInfo::TransformState::NeedsTransform:
+          bComplete = false;
+          if (GetNextAssetToProcess(pFileInfo, out_guid, out_path, out_transformState))
+            return true;
+          break;
+
+        case ezAssetInfo::TransformState::UpToDate:
+          break;
+
+        case ezAssetInfo::TransformState::NeedsImport:
+          // the main processor has to do this itself
+          break;
+
+          EZ_DEFAULT_CASE_NOT_IMPLEMENTED;
       }
     }
-    return nullptr;
+
+    return false;
   };
 
-  if (ezAssetInfo* pDepInfo = TestFunc(pInfo->m_Info->m_TransformDependencies))
-  {
-    return GetNextAssetToProcess(pDepInfo, out_guid, out_path, out_transformState);
-  }
+  if (CheckDependencies(pInfo->m_Info->m_TransformDependencies))
+    return true;
 
-  if (ezAssetInfo* pDepInfo = TestFunc(pInfo->m_Info->m_ThumbnailDependencies))
-  {
-    return GetNextAssetToProcess(pDepInfo, out_guid, out_path, out_transformState);
-  }
+  if (bCreatesThumbnail && CheckDependencies(pInfo->m_Info->m_ThumbnailDependencies))
+    return true;
 
   // not needed to go through package dependencies here
 
-  if (bComplete && !ezAssetCurator::GetSingleton()->m_Updating.Contains(pInfo->m_Info->m_DocumentID) &&
-      !ezAssetCurator::GetSingleton()->m_TransformStateStale.Contains(pInfo->m_Info->m_DocumentID))
-  {
-    ezAssetCurator::GetSingleton()->m_Updating.Insert(pInfo->m_Info->m_DocumentID);
-    out_guid = pInfo->m_Info->m_DocumentID;
-    out_path = pInfo->m_Path;
-    out_transformState = pInfo->m_TransformState;
-    return true;
-  }
+  if (!bComplete || pCurator->m_TransformStateStale.Contains(assetGuid))
+    return false;
 
-  return false;
+  pCurator->m_Updating.Insert(assetGuid);
+  out_guid = assetGuid;
+  out_path = pInfo->m_Path;
+  out_transformState = pInfo->m_TransformState;
+  return true;
 }
 
 bool ezEditorProcessorProcess::GetNextAssetToProcess(ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState)
 {
   EZ_PROFILE_SCOPE("ezEditorProcessorProcess::GetNextAssetToProcess");
-  EZ_LOCK(ezAssetCurator::GetSingleton()->m_CuratorMutex);
 
-  for (auto it = ezAssetCurator::GetSingleton()->m_TransformState[ezAssetInfo::TransformState::NeedsTransform].GetIterator(); it.IsValid(); ++it)
+  ezAssetCurator* pCurator = ezAssetCurator::GetSingleton();
+  EZ_LOCK(pCurator->m_CuratorMutex);
+
+  m_CheckedAssets.Clear();
+
+  auto SelectAsset = [&](const ezHashSet<ezUuid>& assets) -> bool
   {
-    ezAssetInfo* pInfo = ezAssetCurator::GetSingleton()->GetAssetInfo(it.Key());
-    if (pInfo)
+    for (const ezUuid& guid : assets)
     {
-      bool bRes = GetNextAssetToProcess(pInfo, out_guid, out_path, out_transformState);
-      if (bRes)
+      ezAssetInfo* pInfo = pCurator->GetAssetInfo(guid);
+
+      if (pInfo != nullptr && GetNextAssetToProcess(pInfo, out_guid, out_path, out_transformState))
         return true;
     }
-  }
 
-  for (auto it = ezAssetCurator::GetSingleton()->m_TransformState[ezAssetInfo::TransformState::NeedsThumbnail].GetIterator(); it.IsValid(); ++it)
+    return false;
+  };
+
+  for (const auto& assets : pCurator->m_NeedsTransformByPriority)
   {
-    ezAssetInfo* pInfo = ezAssetCurator::GetSingleton()->GetAssetInfo(it.Key());
-    if (pInfo)
-    {
-      bool bRes = GetNextAssetToProcess(pInfo, out_guid, out_path, out_transformState);
-      if (bRes)
-        return true;
-    }
+    if (SelectAsset(assets))
+      return true;
   }
 
-  return false;
+  return SelectAsset(pCurator->m_TransformState[ezAssetInfo::TransformState::NeedsThumbnail]);
 }
 
 
@@ -791,6 +804,7 @@ bool ezEditorProcessorProcess::Tick(bool bStartNewWork)
         msg.m_sAssetPath = m_AssetPath;
         msg.m_DepRefHull.Swap(m_TransitiveHull);
         msg.m_sPlatform = m_sPlatform;
+        msg.m_bSkipThumbnail = m_TransformState == ezAssetInfo::TransformState::NeedsTransform;
 
         if (m_pIPC->SendMessage(&msg))
         {

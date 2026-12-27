@@ -15,6 +15,15 @@ public:
   virtual bool IsOutputUpToDate(ezStringView sDocumentPath, ezStringView sOutputTag, ezUInt64 uiHash, const ezAssetDocumentTypeDescriptor* pTypeDescriptor) override;
   virtual ezStringView GetOutputDocumentType(const ezAssetDocumentTypeDescriptor* pTypeDesc, ezStringView sOutputTag, const ezPlatformProfile* pAssetProfile = nullptr) const override;
 
+  /// Adds the textures of old materials as transform dependencies, see AddTextureTransformDependencies().
+  virtual ezStatus ReadAssetDocumentInfo(ezUniquePtr<ezAssetDocumentInfo>& out_pInfo, ezStreamReader& inout_stream) const override;
+
+  /// Makes all assets that are thumbnail dependencies also transform dependencies.
+  ///
+  /// The transform embeds low-res data of the textures into the material, so textures have to be transformed first,
+  /// and the material has to be transformed again when a texture changes.
+  static void AddTextureTransformDependencies(ezAssetDocumentInfo& inout_info);
+
   static const char* const s_szShaderOutputTag;
 
 private:

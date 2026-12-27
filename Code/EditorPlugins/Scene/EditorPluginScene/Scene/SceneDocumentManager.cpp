@@ -45,6 +45,7 @@ ezSceneDocumentManager::ezSceneDocumentManager()
 
     docTypeDesc.m_sResourceFileExtension = "ezBinPrefab";
     docTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::AutoTransformOnSave | ezAssetDocumentFlags::SupportsThumbnail;
+    docTypeDesc.m_TransformPriority = ezAssetTransformPriority::Highest;
   }
 
   // Document type descriptor for a layer (similar to a normal scene) as it holds a scene object graph

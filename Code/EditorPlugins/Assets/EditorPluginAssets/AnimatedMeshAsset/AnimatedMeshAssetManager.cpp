@@ -20,6 +20,7 @@ ezAnimatedMeshAssetDocumentManager::ezAnimatedMeshAssetDocumentManager()
   m_DocTypeDesc.m_CompatibleTypes.PushBack("CompatibleAsset_Mesh_Skinned");
 
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::High;
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinAnimatedMesh";
 }
 

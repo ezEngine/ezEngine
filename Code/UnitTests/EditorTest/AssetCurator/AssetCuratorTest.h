@@ -30,6 +30,7 @@ private:
     ST_CollectionSceneCycle,
     ST_BrokenAssetInPackageCycle,
     ST_DuplicateAsset,
+    ST_BackgroundTransformOrder,
   };
 
   virtual void SetupSubTests() override;
@@ -49,6 +50,7 @@ private:
   void CollectionSceneCycle();
   void BrokenAssetInPackageCycle();
   void DuplicateAsset();
+  void BackgroundTransformOrder();
 
   /// The cached curator data of an asset, read without triggering a re-computation.
   struct AssetSnapshot

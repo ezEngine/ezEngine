@@ -28,11 +28,34 @@ ezMaterialAssetDocumentManager::ezMaterialAssetDocumentManager()
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinMaterial";
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail | ezAssetDocumentFlags::AutoTransformOnSave;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::Low;
 }
 
 ezMaterialAssetDocumentManager::~ezMaterialAssetDocumentManager()
 {
   ezDocumentManager::s_Events.RemoveEventHandler(ezMakeDelegate(&ezMaterialAssetDocumentManager::OnDocumentManagerEvent, this));
+}
+
+ezStatus ezMaterialAssetDocumentManager::ReadAssetDocumentInfo(ezUniquePtr<ezAssetDocumentInfo>& out_pInfo, ezStreamReader& inout_stream) const
+{
+  EZ_SUCCEED_OR_RETURN(SUPER::ReadAssetDocumentInfo(out_pInfo, inout_stream));
+
+  // Materials that were saved with an older version only have thumbnail dependencies on their textures.
+  AddTextureTransformDependencies(*out_pInfo);
+
+  return ezStatus(EZ_SUCCESS);
+}
+
+void ezMaterialAssetDocumentManager::AddTextureTransformDependencies(ezAssetDocumentInfo& inout_info)
+{
+  for (const ezString& sDependency : inout_info.m_ThumbnailDependencies)
+  {
+    // Other files are not affected, only the data of texture assets gets embedded.
+    if (ezConversionUtils::IsStringUuid(sDependency))
+    {
+      inout_info.m_TransformDependencies.Insert(sDependency);
+    }
+  }
 }
 
 ezString ezMaterialAssetDocumentManager::GetRelativeOutputFileName(const ezAssetDocumentTypeDescriptor* pTypeDescriptor, ezStringView sDataDirectory, ezStringView sDocumentPath, ezStringView sOutputTag, const ezPlatformProfile* pAssetProfile) const

@@ -35,6 +35,7 @@ ezDecalAssetDocumentManager::ezDecalAssetDocumentManager()
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinDecal";
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SupportsThumbnail | ezAssetDocumentFlags::TransformWritesSharedFile;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::Low;
 }
 
 ezDecalAssetDocumentManager::~ezDecalAssetDocumentManager()

@@ -739,11 +739,21 @@ void ezAssetCurator::RemoveAssetTransformState(const ezUuid& assetGuid)
 {
   EZ_LOCK(m_CuratorMutex);
 
-  for (int i = 0; i < ezAssetInfo::TransformState::COUNT; i++)
-  {
-    m_TransformState[i].Remove(assetGuid);
-  }
+  RemoveFromTransformStateSets(assetGuid);
   m_TransformStateStale.Remove(assetGuid);
+}
+
+void ezAssetCurator::RemoveFromTransformStateSets(const ezUuid& assetGuid)
+{
+  for (auto& assets : m_TransformState)
+  {
+    assets.Remove(assetGuid);
+  }
+
+  for (auto& assets : m_NeedsTransformByPriority)
+  {
+    assets.Remove(assetGuid);
+  }
 }
 
 
@@ -825,11 +835,13 @@ void ezAssetCurator::UpdateAssetTransformState(const ezUuid& assetGuid, ezAssetI
     }
 
     m_TransformStateStale.Remove(assetGuid);
-    for (int i = 0; i < ezAssetInfo::TransformState::COUNT; i++)
-    {
-      m_TransformState[i].Remove(assetGuid);
-    }
+    RemoveFromTransformStateSets(assetGuid);
     m_TransformState[state].Insert(assetGuid);
+
+    if (state == ezAssetInfo::TransformState::NeedsTransform)
+    {
+      m_NeedsTransformByPriority[(int)pAssetInfo->m_pDocumentTypeDescriptor->m_TransformPriority].Insert(assetGuid);
+    }
 
     const ezAssetInfo::TransformState previousState = pAssetInfo->m_TransformState;
     const bool bStateChanged = previousState != state;

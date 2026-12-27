@@ -3,6 +3,8 @@
 #include <Core/Collection/CollectionResource.h>
 #include <EditorFramework/Assets/AssetDocument.h>
 #include <EditorFramework/Assets/AssetDocumentManager.h>
+#include <EditorFramework/Assets/AssetProcessor.h>
+#include <EditorFramework/Preferences/EditorPreferences.h>
 #include <EditorPluginScene/Scene/Scene2Document.h>
 #include <EditorTest/AssetCurator/AssetCuratorTest.h>
 #include <Foundation/IO/FileSystem/FileReader.h>
@@ -35,6 +37,7 @@ void ezEditorAssetCuratorTest::SetupSubTests()
   AddSubTest("Collection Scene Cycle", SubTests::ST_CollectionSceneCycle);
   AddSubTest("Broken Asset In Package Cycle", SubTests::ST_BrokenAssetInPackageCycle);
   AddSubTest("Duplicate Asset", SubTests::ST_DuplicateAsset);
+  AddSubTest("Background Transform Order", SubTests::ST_BackgroundTransformOrder);
 }
 
 ezResult ezEditorAssetCuratorTest::InitializeTest()
@@ -95,6 +98,9 @@ ezTestAppRun ezEditorAssetCuratorTest::RunSubTest(ezInt32 iIdentifier, ezUInt32 
       break;
     case SubTests::ST_DuplicateAsset:
       DuplicateAsset();
+      break;
+    case SubTests::ST_BackgroundTransformOrder:
+      BackgroundTransformOrder();
       break;
   }
 
@@ -867,4 +873,249 @@ void ezEditorAssetCuratorTest::DuplicateAsset()
     ezStringBuilder sNewPath;
     EZ_TEST_BOOL(ezAssetCurator::GetSingleton()->DuplicateAsset(ezUuid::MakeUuid(), sNewPath).Failed());
   }
+}
+
+void ezEditorAssetCuratorTest::BackgroundTransformOrder()
+{
+  // Background processing transforms assets that make objects visible first (meshes), although their thumbnails need the materials and textures.
+  // Materials embed data from their textures, so they have to wait for those. Thumbnails are done bottom up afterwards.
+  // A broken texture prevents the transform of its material, but not of the mesh that uses the material.
+  ezTestLogInterface log;
+  log.IgnoreMessage("OrderBroken");
+  log.IgnoreMessage("Failure to load image data");
+  ezTestLogSystemScope logSystemScope(&log, true);
+
+  auto pPreferences = ezPreferences::QueryPreferences<ezEditorPreferencesUser>();
+  const ezUInt8 uiPrevMaxProcessors = pPreferences->m_uiMaxAssetProcessors;
+  pPreferences->m_uiMaxAssetProcessors = 1; // makes the order deterministic
+  EZ_SCOPE_EXIT(pPreferences->m_uiMaxAssetProcessors = uiPrevMaxProcessors);
+
+  {
+    ezStringBuilder sBrokenImage = m_sProjectPath;
+    sBrokenImage.AppendPath("OrderBroken.png");
+    ezOSFile file;
+    if (!EZ_TEST_BOOL(file.Open(sBrokenImage, ezFileOpenMode::Write).Succeeded()))
+      return;
+    EZ_TEST_BOOL(file.Write("not an image", 12).Succeeded());
+  }
+
+  enum Asset
+  {
+    Texture,
+    Material,
+    Mesh,
+    BrokenTexture,
+    BrokenMaterial,
+    BrokenMesh,
+    COUNT
+  };
+
+  ezUuid guids[Asset::COUNT];
+  ezString outputs[Asset::COUNT];
+
+  auto CreateChain = [&](ezStringView sName, ezStringView sImage, ezUInt32 uiFirst) -> bool
+  {
+    ezStringBuilder sFile;
+
+    sFile.Set(sName, ".ezTextureAsset");
+    ezAssetDocument* pTexture = CreateAsset(sFile);
+    sFile.Set(sName, ".ezMaterialAsset");
+    ezAssetDocument* pMaterial = CreateAsset(sFile);
+    sFile.Set(sName, ".ezMeshAsset");
+    ezAssetDocument* pMesh = CreateAsset(sFile);
+    if (!EZ_TEST_BOOL(pTexture && pMaterial && pMesh))
+      return false;
+
+    SetProperty(pTexture, "Input1", sImage);
+    SaveAsset(pTexture);
+
+    SetProperty(pMaterial, "ShaderMode", 1);
+    SetProperty(pMaterial, "Shader", "Shaders/Materials/DefaultMaterial.ezShader");
+    {
+      ezObjectAccessorBase* pAcc = pMaterial->GetObjectAccessor();
+      ezVariant shaderProperties;
+      EZ_TEST_STATUS(pAcc->GetValueByName(pMaterial->GetObjectManager()->GetRootObject()->GetChildren()[0], "ShaderProperties", shaderProperties));
+      const ezDocumentObject* pShaderProperties = pAcc->GetObject(shaderProperties.Get<ezUuid>());
+      if (!EZ_TEST_BOOL(pShaderProperties != nullptr))
+        return false;
+
+      pAcc->StartTransaction("Set Texture");
+      EZ_TEST_STATUS(pAcc->SetValueByName(pShaderProperties, "UseBaseTexture", true));
+      EZ_TEST_STATUS(pAcc->SetValueByName(pShaderProperties, "BaseTexture", ToString(pTexture->GetGuid())));
+      pAcc->FinishTransaction();
+    }
+    SaveAsset(pMaterial);
+
+    SetProperty(pMesh, "PrimitiveType", 1);
+    {
+      ezObjectAccessorBase* pAcc = pMesh->GetObjectAccessor();
+      const ezDocumentObject* pRoot = pMesh->GetObjectManager()->GetRootObject()->GetChildren()[0];
+      pAcc->StartTransaction("Set Material");
+      ezUuid slotGuid;
+      EZ_TEST_STATUS(pAcc->AddObjectByName(pRoot, "Materials", -1, ezRTTI::FindTypeByName("ezMaterialResourceSlot"), slotGuid));
+      EZ_TEST_STATUS(pAcc->SetValueByName(pAcc->GetObject(slotGuid), "Resource", ToString(pMaterial->GetGuid())));
+      pAcc->FinishTransaction();
+    }
+    SaveAsset(pMesh);
+
+    ezAssetDocument* docs[] = {pTexture, pMaterial, pMesh};
+    for (ezUInt32 i = 0; i < 3; ++i)
+    {
+      guids[uiFirst + i] = docs[i]->GetGuid();
+      outputs[uiFirst + i] = docs[i]->GetAssetDocumentManager()->GetAbsoluteOutputFileName(docs[i]->GetAssetDocumentTypeDescriptor(), docs[i]->GetDocumentPath(), "");
+    }
+    return true;
+  };
+
+  if (!CreateChain("Order", "Textures/Grid.png", Asset::Texture) || !CreateChain("OrderBroken", "OrderBroken.png", Asset::BrokenTexture))
+    return;
+
+  CloseAllAssets();
+
+  auto GetFileSize = [](const ezString& sFile) -> ezUInt64
+  {
+    ezFileStats stats;
+    return ezOSFile::GetFileStats(sFile, stats).Succeeded() ? stats.m_uiFileSize : 0;
+  };
+
+  // The manual transform goes bottom up, so the texture data gets embedded.
+  EZ_TEST_BOOL(TransformAsset(guids[Asset::Texture]).Succeeded());
+  EZ_TEST_BOOL(TransformAsset(guids[Asset::Material]).Succeeded());
+  EZ_TEST_BOOL(UpdateState(guids[Asset::Material]) == ezAssetInfo::TransformState::UpToDate);
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Modified texture")
+  {
+    // the embedded data is outdated
+    ezAssetDocument* pTexture = static_cast<ezAssetDocument*>(OpenDocument("Order.ezTextureAsset"));
+    if (!EZ_TEST_BOOL(pTexture != nullptr))
+      return;
+    m_Assets.PushBack(pTexture);
+
+    SetProperty(pTexture, "FlipHorizontal", true);
+    SaveAsset(pTexture);
+    CloseAllAssets();
+
+    EZ_TEST_BOOL(UpdateState(guids[Asset::Material]) == ezAssetInfo::TransformState::NeedsTransform);
+    EZ_TEST_BOOL(TransformAsset(guids[Asset::Texture]).Succeeded());
+    EZ_TEST_BOOL(TransformAsset(guids[Asset::Material]).Succeeded());
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Old material")
+  {
+    // Data/Base/Materials/Common/Pattern.ezMaterialAsset was saved when textures were only thumbnail dependencies
+    const ezAssetCurator::ezLockedSubAsset pPattern = ezAssetCurator::GetSingleton()->FindSubAsset("{ 1c47ee4c-0379-4280-85f5-b8cda61941d2 }");
+    if (EZ_TEST_BOOL(pPattern.isValid()))
+    {
+      EZ_TEST_BOOL(pPattern->m_pAssetInfo->m_Info->m_TransformDependencies.Contains("{ f962fc28-661b-485c-a527-c997e239a3f0 }"));
+    }
+  }
+
+  const ezUInt64 uiMaterialSize = GetFileSize(outputs[Asset::Material]);
+  EZ_TEST_BOOL(uiMaterialSize > 0);
+
+  // Saving materials transforms them, so remove everything that was generated.
+  {
+    ezStringBuilder sCache = m_sProjectPath;
+    sCache.AppendPath("AssetCache");
+    EZ_TEST_BOOL(ezOSFile::DeleteFolder(sCache).Succeeded());
+
+    for (const ezUuid& guid : guids)
+    {
+      ezAssetCurator::GetSingleton()->NotifyOfAssetChange(guid);
+    }
+
+    for (const ezUuid& guid : guids)
+    {
+      const ezAssetInfo::TransformState state = UpdateState(guid);
+      EZ_TEST_BOOL_MSG(state == ezAssetInfo::TransformState::NeedsTransform, "State: %d", (int)state);
+    }
+  }
+
+  struct Step
+  {
+    ezUuid m_Guid;
+    ezAssetInfo::TransformState m_State;
+  };
+
+  ezMutex mutex;
+  ezDynamicArray<Step> steps;
+
+  ezAssetProcessor* pProcessor = ezAssetProcessor::GetSingleton();
+  ezEventSubscriptionID subscription = pProcessor->m_ProgressEvents.AddEventHandler([&](const ezAssetProcessorProgressEvent& e)
+    {
+      if (e.m_Type == ezAssetProcessorProgressEvent::Type::ProcessingStarted)
+      {
+        EZ_LOCK(mutex);
+        steps.PushBack({e.m_AssetGuid, e.m_TransformState});
+      }
+      //
+    });
+
+  pProcessor->StartProcessor();
+
+  // The mesh with the broken texture never gets a thumbnail.
+  const ezAssetInfo::TransformState expected[Asset::COUNT] = {ezAssetInfo::UpToDate, ezAssetInfo::UpToDate, ezAssetInfo::UpToDate, ezAssetInfo::TransformError, ezAssetInfo::NeedsTransform, ezAssetInfo::NeedsThumbnail};
+
+  const ezTime tTimeout = ezTime::Now() + ezTime::MakeFromMinutes(5);
+  bool bDone = false;
+  while (!bDone && ezTime::Now() < tTimeout)
+  {
+    ProcessEvents();
+    ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(50));
+
+    bDone = true;
+    for (ezUInt32 i = 0; i < Asset::COUNT; ++i)
+    {
+      bDone = bDone && GetSnapshot(guids[i]).m_State == expected[i];
+    }
+  }
+
+  // Forcing it to stop would kill a process that works on an unrelated asset, which is reported as a crash.
+  pProcessor->StopProcessor(false);
+  while (pProcessor->GetProcessorState() != ezAssetProcessor::ProcessorState::Stopped && ezTime::Now() < tTimeout)
+  {
+    ProcessEvents();
+    ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(50));
+  }
+  pProcessor->StopProcessor(true);
+  pProcessor->m_ProgressEvents.RemoveEventHandler(subscription);
+
+  for (ezUInt32 i = 0; i < Asset::COUNT; ++i)
+  {
+    const ezAssetInfo::TransformState state = GetSnapshot(guids[i]).m_State;
+    EZ_TEST_BOOL_MSG(state == expected[i], "Asset %u has state %d", i, (int)state);
+  }
+
+  // Returns the step in which the asset was processed.
+  auto FindStep = [&](Asset asset, ezAssetInfo::TransformState state, ezUInt32 uiExpectedCount = 1) -> ezInt32
+  {
+    ezInt32 iStep = -1;
+    ezUInt32 uiCount = 0;
+    for (ezUInt32 i = 0; i < steps.GetCount(); ++i)
+    {
+      if (steps[i].m_Guid == guids[asset] && steps[i].m_State == state)
+      {
+        iStep = i;
+        ++uiCount;
+      }
+    }
+    EZ_TEST_BOOL_MSG(uiCount == uiExpectedCount, "Asset %d was processed %u times in state %d", (int)asset, uiCount, (int)state);
+    return iStep;
+  };
+
+  const ezInt32 iTexture = FindStep(Asset::Texture, ezAssetInfo::NeedsTransform);
+  const ezInt32 iMaterial = FindStep(Asset::Material, ezAssetInfo::NeedsTransform);
+  const ezInt32 iMesh = FindStep(Asset::Mesh, ezAssetInfo::NeedsTransform);
+  const ezInt32 iBrokenTexture = FindStep(Asset::BrokenTexture, ezAssetInfo::NeedsTransform);
+  const ezInt32 iBrokenMesh = FindStep(Asset::BrokenMesh, ezAssetInfo::NeedsTransform);
+  const ezInt32 iMaterialThumbnail = FindStep(Asset::Material, ezAssetInfo::NeedsThumbnail);
+  const ezInt32 iMeshThumbnail = FindStep(Asset::Mesh, ezAssetInfo::NeedsThumbnail);
+
+  EZ_TEST_BOOL(ezMath::Max(iMesh, iBrokenMesh) < ezMath::Min(iTexture, iBrokenTexture));
+  EZ_TEST_BOOL(iTexture < iMaterial);
+  FindStep(Asset::BrokenMaterial, ezAssetInfo::NeedsTransform, 0);
+  EZ_TEST_BOOL(iMaterial < iMaterialThumbnail);
+  EZ_TEST_BOOL(iMaterialThumbnail < iMeshThumbnail);
+
+  EZ_TEST_INT(GetFileSize(outputs[Asset::Material]), uiMaterialSize);
 }

@@ -118,7 +118,14 @@ private:
   void EventHandlerIPC(const ezProcessCommunicationChannel::Event& e);
   void ChannelEventHandler(const ezIpcChannelEvent& e);
 
+  /// Tries to select the given asset for processing. If it has to wait for dependencies, tries to select one of those instead.
+  ///
+  /// Assets in state NeedsTransform only wait for thumbnail dependencies, if their transform also creates the thumbnail. This way they become usable in the
+  /// editor early on, even if it takes long until everything that they reference is transformed.
+  /// Assets in state NeedsThumbnail wait until all their dependencies are entirely up to date.
   bool GetNextAssetToProcess(ezAssetInfo* pInfo, ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState);
+
+  /// Selects the next asset to process. All transforms, sorted by ezAssetTransformPriority, come before all thumbnails.
   bool GetNextAssetToProcess(ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState);
   void OnProcessCrashed(ezStringView message);
 
@@ -128,6 +135,8 @@ private:
   bool m_bProcessShouldBeRunning = false;
   bool m_bIsIdle = false;
   ezOsProcessID m_CurrentProcessID = {};
+
+  ezHashSet<ezUuid> m_CheckedAssets; ///< Only used during GetNextAssetToProcess(), to check assets with many users only once.
 
   // New asset to process
   ezUuid m_AssetGuid;

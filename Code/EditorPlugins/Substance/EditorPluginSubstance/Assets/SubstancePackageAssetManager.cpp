@@ -24,6 +24,7 @@ ezSubstancePackageAssetDocumentManager::ezSubstancePackageAssetDocumentManager()
 
     m_PackageTypeDesc.m_sResourceFileExtension = "ezBinSubstancePackage";
     m_PackageTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::SubAssetsAutoThumbnailOnTransform | ezAssetDocumentFlags::DependenciesFromFileContent;
+    m_PackageTypeDesc.m_TransformPriority = ezAssetTransformPriority::Lowest;
 
     ezQtImageCache::GetSingleton()->RegisterTypeImage("Substance Package", QPixmap(":/AssetIcons/SubstanceDesigner.svg"));
   }
@@ -39,6 +40,7 @@ ezSubstancePackageAssetDocumentManager::ezSubstancePackageAssetDocumentManager()
 
     m_TextureTypeDesc.m_sResourceFileExtension = "ezBinTexture2D";
     m_TextureTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::AutoThumbnailOnTransform;
+    m_TextureTypeDesc.m_TransformPriority = ezAssetTransformPriority::Lowest;
   }
 }
 

@@ -75,6 +75,7 @@ struct ezTransformFlags
                                       ///< ezAssetDocumentFlags::Enum::OnlyTransformManually.
     ForceTransform = EZ_BIT(1),       ///< Will transform the asset regardless of its current transform state.
     BackgroundProcessing = EZ_BIT(2), ///< If changes need to be made that requires re-saving the asset transform will be aborted and ezTransformResult::NeedsImport is returned.
+    SkipThumbnail = EZ_BIT(3),        ///< Neither processes thumbnail dependencies nor creates the thumbnail, unless the thumbnail is a by-product of the transform.
     Default = None
   };
 
@@ -83,9 +84,27 @@ struct ezTransformFlags
     StorageType TriggeredManually : 1;
     StorageType ForceTransform : 1;
     StorageType BackgroundProcessing : 1;
+    StorageType SkipThumbnail : 1;
   };
 };
 EZ_DECLARE_FLAGS_OPERATORS(ezTransformFlags);
+
+/// Determines which asset types the background processing transforms first.
+///
+/// Missing assets are rendered with fallback resources, so types that make the most difference in a scene should come first, and types
+/// that are slow to transform but have a usable fallback should come last.
+/// This is only a preference. Dependencies that are needed for a transform are always transformed first, no matter their priority.
+/// Thumbnails are generated after all transforms are done, and are not affected by this.
+enum class ezAssetTransformPriority : ezUInt8
+{
+  Highest, ///< Assets that other things can't be displayed without, e.g. render pipelines and prefabs.
+  High,    ///< Assets that make objects show up, e.g. meshes.
+  Default,
+  Low,     ///< Assets that affect the look of objects, e.g. materials.
+  Lowest,  ///< Assets that are slow to transform and not needed to get an impression of a scene, e.g. textures.
+
+  COUNT
+};
 
 struct ezSubAssetData
 {
@@ -101,6 +120,7 @@ struct EZ_EDITORFRAMEWORK_DLL ezAssetDocumentTypeDescriptor : public ezDocumentT
 
   ezString m_sResourceFileExtension;
   ezBitflags<ezAssetDocumentFlags> m_AssetDocumentFlags;
+  ezAssetTransformPriority m_TransformPriority = ezAssetTransformPriority::Default;
 };
 
 

@@ -18,7 +18,7 @@
 #include <ToolsFoundation/Object/ObjectAccessorBase.h>
 
 #define EZ_CURATOR_CACHE_VERSION 2      // Change this to delete and re-gen all asset caches.
-#define EZ_CURATOR_CACHE_FILE_VERSION 10 // Change this if for cache format changes.
+#define EZ_CURATOR_CACHE_FILE_VERSION 11 // Change this if for cache format changes.
 
 EZ_IMPLEMENT_SINGLETON(ezAssetCurator);
 
@@ -303,6 +303,11 @@ void ezAssetCurator::Deinitialize()
     for (int i = 0; i < ezAssetInfo::TransformState::COUNT; i++)
     {
       m_TransformState[i].Clear();
+    }
+
+    for (auto& assets : m_NeedsTransformByPriority)
+    {
+      assets.Clear();
     }
   }
 
@@ -1839,15 +1844,18 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
   }
 
   ezTransformStatus resReferences;
-  for (const auto& ref : pAssetInfo->m_Info->m_ThumbnailDependencies)
+  if (!transformFlags.IsSet(ezTransformFlags::SkipThumbnail))
   {
-    ezBitflags<ezTransformFlags> transformFlagsRefs = transformFlags;
-    transformFlagsRefs.Remove(ezTransformFlags::ForceTransform);
-    if (ezAssetInfo* pInfo = GetAssetInfo(ref))
+    for (const auto& ref : pAssetInfo->m_Info->m_ThumbnailDependencies)
     {
-      resReferences = ProcessAsset(pInfo, pAssetProfile, transformFlagsRefs);
-      if (resReferences.Failed())
-        break;
+      ezBitflags<ezTransformFlags> transformFlagsRefs = transformFlags;
+      transformFlagsRefs.Remove(ezTransformFlags::ForceTransform);
+      if (ezAssetInfo* pInfo = GetAssetInfo(ref))
+      {
+        resReferences = ProcessAsset(pInfo, pAssetProfile, transformFlagsRefs);
+        if (resReferences.Failed())
+          break;
+      }
     }
   }
 
@@ -1909,6 +1917,11 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
   if (state == ezAssetInfo::TransformState::UpToDate)
     return ezStatus(EZ_SUCCESS);
 
+  // Only the thumbnail is missing, so there is nothing to do and no need to open the document.
+  // If the thumbnail is a by-product of the transform, the state is NeedsTransform instead.
+  if (transformFlags.IsSet(ezTransformFlags::SkipThumbnail) && state == ezAssetInfo::TransformState::NeedsThumbnail)
+    return ezStatus(EZ_SUCCESS);
+
   if (state == ezAssetInfo::TransformState::MissingTransformDependency)
   {
     ezStringBuilder sMissing;
@@ -1959,7 +1972,7 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
     return ezTransformStatus(ezFmt("Missing thumbnail dependency for asset '{0}', can't create thumbnail.", pAssetInfo->m_Path.GetAbsolutePath()));
   }
 
-  if (opt_AssetThumbnails.GetOptionValue(ezCommandLineOption::LogMode::FirstTimeIfSpecified) != 1)
+  if (!transformFlags.IsSet(ezTransformFlags::SkipThumbnail) && opt_AssetThumbnails.GetOptionValue(ezCommandLineOption::LogMode::FirstTimeIfSpecified) != 1)
   {
     // skip thumbnail generation, if disabled globally
 

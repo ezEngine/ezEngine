@@ -25,6 +25,7 @@ ezTextureCubeAssetDocumentManager::ezTextureCubeAssetDocumentManager()
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinTextureCube";
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::AutoThumbnailOnTransform;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::Lowest;
 }
 
 ezTextureCubeAssetDocumentManager::~ezTextureCubeAssetDocumentManager()
