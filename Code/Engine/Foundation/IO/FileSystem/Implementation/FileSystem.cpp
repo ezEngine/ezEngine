@@ -6,6 +6,7 @@
 #include <Foundation/Logging/Log.h>
 #include <Foundation/Strings/Implementation/StringIterator.h>
 #include <Foundation/Strings/StringView.h>
+#include <Foundation/Threading/ThreadUtils.h>
 
 // clang-format off
 EZ_BEGIN_SUBSYSTEM_DECLARATION(Foundation, FileSystem)
@@ -151,6 +152,14 @@ ezResult ezFileSystem::AddDataDirectory(ezStringView sDataDirectory, ezStringVie
 }
 
 
+void ezFileSystem::WaitForFilesBeingOpened()
+{
+  while (s_pData->m_iFilesBeingOpened > 0)
+  {
+    ezThreadUtils::YieldTimeSlice();
+  }
+}
+
 bool ezFileSystem::RemoveDataDirectory(ezStringView sRootName)
 {
   ezStringBuilder sCleanRootName = sRootName;
@@ -158,6 +167,7 @@ bool ezFileSystem::RemoveDataDirectory(ezStringView sRootName)
 
   EZ_ASSERT_DEV(s_pData != nullptr, "FileSystem is not initialized.");
   EZ_LOCK(s_pData->m_FsMutex);
+  WaitForFilesBeingOpened();
 
   for (ezUInt32 i = 0; i < s_pData->m_DataDirectories.GetCount();)
   {
@@ -193,6 +203,7 @@ ezUInt32 ezFileSystem::RemoveDataDirectoryGroup(ezStringView sGroup)
     return 0;
 
   EZ_LOCK(s_pData->m_FsMutex);
+  WaitForFilesBeingOpened();
 
   ezUInt32 uiRemoved = 0;
 
@@ -227,6 +238,7 @@ void ezFileSystem::ClearAllDataDirectories()
   EZ_ASSERT_DEV(s_pData != nullptr, "FileSystem is not initialized.");
 
   EZ_LOCK(s_pData->m_FsMutex);
+  WaitForFilesBeingOpened();
 
   for (ezInt32 i = s_pData->m_DataDirectories.GetCount() - 1; i >= 0; --i)
   {
@@ -468,8 +480,6 @@ ezDataDirectoryReader* ezFileSystem::GetFileReader(ezStringView sFile, ezFileSha
   if (sFile.IsEmpty())
     return nullptr;
 
-  EZ_LOCK(s_pData->m_FsMutex);
-
   ezString sRootName;
   sFile = ExtractRootName(sFile, sRootName);
 
@@ -479,40 +489,72 @@ ezDataDirectoryReader* ezFileSystem::GetFileReader(ezStringView sFile, ezFileSha
 
   const bool bOneSpecificDataDir = !sRootName.IsEmpty();
 
-  // the last added data directory has the highest priority
-  for (ezInt32 i = (ezInt32)s_pData->m_DataDirectories.GetCount() - 1; i >= 0; --i)
+  // Data directories may get added or removed by other threads while a file is being opened, therefore iterate over a copy.
+  ezHybridArray<ezDataDirectoryType*, 16> dataDirs;
   {
-    // if a root is used, ignore all directories that do not have the same root name
-    if (bOneSpecificDataDir && s_pData->m_DataDirectories[i].m_sRootName != sRootName)
-      continue;
+    EZ_LOCK(s_pData->m_FsMutex);
 
-    ezStringView sRelPath = GetDataDirRelativePath(sPath, i);
-
-    if (bAllowFileEvents)
+    // the last added data directory has the highest priority
+    for (ezInt32 i = (ezInt32)s_pData->m_DataDirectories.GetCount() - 1; i >= 0; --i)
     {
-      // Broadcast that we now try to open this file
-      // Could be useful to check this file out before it is accessed
-      FileEvent fe;
-      fe.m_EventType = FileEventType::OpenFileAttempt;
-      fe.m_sFileOrDirectory = sRelPath;
-      fe.m_sOther = sRootName;
-      fe.m_pDataDir = s_pData->m_DataDirectories[i].m_pDataDirType;
-      s_pData->m_Event.Broadcast(fe);
+      // if a root is used, ignore all directories that do not have the same root name
+      if (bOneSpecificDataDir && s_pData->m_DataDirectories[i].m_sRootName != sRootName)
+        continue;
+
+      dataDirs.PushBack(s_pData->m_DataDirectories[i].m_pDataDirType);
+    }
+  }
+
+  for (ezDataDirectoryType* pDataDir : dataDirs)
+  {
+    ezStringView sRelPath;
+
+    {
+      EZ_LOCK(s_pData->m_FsMutex);
+
+      ezUInt32 uiDataDir = 0;
+      while (uiDataDir < s_pData->m_DataDirectories.GetCount() && s_pData->m_DataDirectories[uiDataDir].m_pDataDirType != pDataDir)
+        ++uiDataDir;
+
+      if (uiDataDir == s_pData->m_DataDirectories.GetCount())
+        continue; // removed in the meantime
+
+      sRelPath = GetDataDirRelativePath(sPath, uiDataDir);
+
+      if (bAllowFileEvents)
+      {
+        // Broadcast that we now try to open this file
+        // Could be useful to check this file out before it is accessed
+        FileEvent fe;
+        fe.m_EventType = FileEventType::OpenFileAttempt;
+        fe.m_sFileOrDirectory = sRelPath;
+        fe.m_sOther = sRootName;
+        fe.m_pDataDir = pDataDir;
+        s_pData->m_Event.Broadcast(fe);
+      }
+
+      // prevents that the data directory gets removed, see WaitForFilesBeingOpened()
+      s_pData->m_iFilesBeingOpened.Increment();
     }
 
     // Let the data directory try to open the file.
-    ezDataDirectoryReader* pReader = s_pData->m_DataDirectories[i].m_pDataDirType->OpenFileToRead(sRelPath, FileShareMode, bOneSpecificDataDir);
+    // This is done without holding the lock, because it can take many milliseconds, e.g. when a virus scanner checks the file first.
+    ezDataDirectoryReader* pReader = pDataDir->OpenFileToRead(sRelPath, FileShareMode, bOneSpecificDataDir);
+
+    s_pData->m_iFilesBeingOpened.Decrement();
 
     if (pReader != nullptr)
     {
       if (bAllowFileEvents)
       {
+        EZ_LOCK(s_pData->m_FsMutex);
+
         // Broadcast that this file has been opened.
         FileEvent fe;
         fe.m_EventType = FileEventType::OpenFileSucceeded;
         fe.m_sFileOrDirectory = sRelPath;
         fe.m_sOther = sRootName;
-        fe.m_pDataDir = s_pData->m_DataDirectories[i].m_pDataDirType;
+        fe.m_pDataDir = pDataDir;
         s_pData->m_Event.Broadcast(fe);
       }
 
@@ -522,6 +564,8 @@ ezDataDirectoryReader* ezFileSystem::GetFileReader(ezStringView sFile, ezFileSha
 
   if (bAllowFileEvents)
   {
+    EZ_LOCK(s_pData->m_FsMutex);
+
     // Broadcast that opening this file failed.
     FileEvent fe;
     fe.m_EventType = FileEventType::OpenFileFailed;
@@ -615,12 +659,12 @@ ezResult ezFileSystem::ResolvePath(ezStringView sPath, ezStringBuilder* out_pAbs
 {
   EZ_ASSERT_DEV(s_pData != nullptr, "FileSystem is not initialized.");
 
-  EZ_LOCK(s_pData->m_FsMutex);
-
   ezStringBuilder absPath, relPath;
 
   if (sPath.StartsWith(":"))
   {
+    EZ_LOCK(s_pData->m_FsMutex);
+
     // writing is only allowed using rooted paths
     ezString sRootName;
     ExtractRootName(sPath, sRootName);
@@ -642,6 +686,8 @@ ezResult ezFileSystem::ResolvePath(ezStringView sPath, ezStringBuilder* out_pAbs
   {
     absPath = sPath;
     absPath.MakeCleanPath();
+
+    EZ_LOCK(s_pData->m_FsMutex);
 
     for (ezUInt32 dd = s_pData->m_DataDirectories.GetCount(); dd > 0; --dd)
     {
@@ -677,6 +723,8 @@ ezResult ezFileSystem::ResolvePath(ezStringView sPath, ezStringBuilder* out_pAbs
 
     if (out_pDataDir != nullptr)
     {
+      EZ_LOCK(s_pData->m_FsMutex);
+
       for (ezUInt32 dd = s_pData->m_DataDirectories.GetCount(); dd > 0; --dd)
       {
         auto& dir = s_pData->m_DataDirectories[dd - 1];
