@@ -79,15 +79,12 @@ namespace
   }
 
   /// Reads a vector, quaternion or color, either from a variant or from the array / object form of the tool arguments.
-  bool ObjectFindComponents(const ezVariant& value, double (&out_c)[4], ezUInt32& out_uiCount)
+  bool ObjectFindComponents(const ezVariant& value, ezVec4d& out_vComponents, ezUInt32& out_uiCount)
   {
     auto Set = [&](ezUInt32 uiCount, double x, double y, double z, double w)
     {
       out_uiCount = uiCount;
-      out_c[0] = x;
-      out_c[1] = y;
-      out_c[2] = z;
-      out_c[3] = w;
+      out_vComponents.Set(x, y, z, w);
       return true;
     };
 
@@ -169,7 +166,7 @@ namespace
         if (!a[i].IsNumber())
           return false;
 
-        out_c[i] = a[i].ConvertTo<double>();
+        out_vComponents.GetData()[i] = a[i].ConvertTo<double>();
       }
 
       out_uiCount = a.GetCount();
@@ -189,7 +186,7 @@ namespace
         if (!d.TryGetValue(szNames[i], pComponent) || !pComponent->IsNumber())
           break;
 
-        out_c[i] = pComponent->ConvertTo<double>();
+        out_vComponents.GetData()[i] = pComponent->ConvertTo<double>();
         ++out_uiCount;
       }
 
@@ -250,13 +247,13 @@ namespace
       return conversion.Succeeded() && ObjectFindNumbersEqual(fActual, number.Get<double>());
     }
 
-    double actualC[4];
+    ezVec4d vActual = ezVec4d::MakeZero();
     ezUInt32 uiActualCount = 0;
-    if (ObjectFindComponents(actual, actualC, uiActualCount))
+    if (ObjectFindComponents(actual, vActual, uiActualCount))
     {
-      double wantedC[4];
+      ezVec4d vWanted = ezVec4d::MakeZero();
       ezUInt32 uiWantedCount = 0;
-      if (!ObjectFindComponents(wanted, wantedC, uiWantedCount))
+      if (!ObjectFindComponents(wanted, vWanted, uiWantedCount))
         return false;
 
       const bool bColor = actual.IsA<ezColor>() || actual.IsA<ezColorGammaUB>();
@@ -265,7 +262,7 @@ namespace
 
       for (ezUInt32 i = 0; i < uiWantedCount; ++i)
       {
-        if (!ObjectFindNumbersEqual(actualC[i], wantedC[i]))
+        if (!ObjectFindNumbersEqual(vActual.GetData()[i], vWanted.GetData()[i]))
           return false;
       }
 
@@ -509,16 +506,16 @@ namespace
     }
   }
 
-  bool ObjectFindReadVec3(const ezVariantDictionary& dict, ezStringView sKey, ezVec3& out_v)
+  bool ObjectFindReadVec3(const ezVariantDictionary& dict, ezStringView sKey, ezVec3& out_vResult)
   {
     const ezVariant* pValue = nullptr;
-    double c[4];
+    ezVec4d vComponents = ezVec4d::MakeZero();
     ezUInt32 uiCount = 0;
 
-    if (!dict.TryGetValue(sKey, pValue) || !ObjectFindComponents(*pValue, c, uiCount) || uiCount != 3)
+    if (!dict.TryGetValue(sKey, pValue) || !ObjectFindComponents(*pValue, vComponents, uiCount) || uiCount != 3)
       return false;
 
-    out_v.Set(static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2]));
+    out_vResult.Set(static_cast<float>(vComponents.x), static_cast<float>(vComponents.y), static_cast<float>(vComponents.z));
     return true;
   }
 
