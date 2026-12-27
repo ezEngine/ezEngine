@@ -326,6 +326,8 @@ ezResult ezAssetCurator::EnsureAssetInfoUpdated(const ezDataDirPath& absFilePath
 
 void ezAssetCurator::TrackDependencies(ezAssetInfo* pAssetInfo)
 {
+  m_bOpenDocumentAssetsOutdated = true;
+
   bool bAllTracked = true;
   bAllTracked &= UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_TransformDependencies, m_InverseTransformDeps, m_UnresolvedTransformDeps, true);
   bAllTracked &= UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_ThumbnailDependencies, m_InverseThumbnailDeps, m_UnresolvedThumbnailDeps, true);

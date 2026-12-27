@@ -499,10 +499,13 @@ bool ezEditorProcessorProcess::GetNextAssetToProcess(ezUuid& out_guid, ezDataDir
 
   m_CheckedAssets.Clear();
 
-  auto SelectAsset = [&](const ezHashSet<ezUuid>& assets) -> bool
+  auto SelectAsset = [&](const ezHashSet<ezUuid>& assets, bool bOnlyOpenDocuments) -> bool
   {
     for (const ezUuid& guid : assets)
     {
+      if (bOnlyOpenDocuments && !pCurator->m_OpenDocumentAssets.Contains(guid))
+        continue;
+
       ezAssetInfo* pInfo = pCurator->GetAssetInfo(guid);
 
       if (pInfo != nullptr && GetNextAssetToProcess(pInfo, out_guid, out_path, out_transformState))
@@ -512,13 +515,22 @@ bool ezEditorProcessorProcess::GetNextAssetToProcess(ezUuid& out_guid, ezDataDir
     return false;
   };
 
+  if (!pCurator->m_OpenDocumentAssets.IsEmpty())
+  {
+    for (const auto& assets : pCurator->m_NeedsTransformByPriority)
+    {
+      if (SelectAsset(assets, true))
+        return true;
+    }
+  }
+
   for (const auto& assets : pCurator->m_NeedsTransformByPriority)
   {
-    if (SelectAsset(assets))
+    if (SelectAsset(assets, false))
       return true;
   }
 
-  return SelectAsset(pCurator->m_TransformState[ezAssetInfo::TransformState::NeedsThumbnail]);
+  return SelectAsset(pCurator->m_TransformState[ezAssetInfo::TransformState::NeedsThumbnail], false);
 }
 
 

@@ -457,6 +457,11 @@ private:
 
   void OnFileChangedEvent(const ezFileChangedEvent& e);
 
+  /// Updates m_OpenDocumentAssets, if documents were opened or closed, or the dependencies of any asset changed.
+  ///
+  /// Must be called on the main thread.
+  void UpdateOpenDocumentAssets();
+
   /// Some assets are vital for the engine to run. Each data directory can contain a [DataDirName].ezCollectionAsset
   ///   that has all its references transformed before any other documents are loaded.
   void ProcessAllCoreAssets();
@@ -572,6 +577,9 @@ private:
   // State caches
   ezHashSet<ezUuid> m_TransformState[ezAssetInfo::TransformState::COUNT];
   ezHashSet<ezUuid> m_NeedsTransformByPriority[(int)ezAssetTransformPriority::COUNT]; ///< Same assets as in m_TransformState[NeedsTransform].
+  ezDynamicArray<ezUuid> m_OpenDocuments;                                             ///< The documents for which m_OpenDocumentAssets was computed.
+  ezHashSet<ezUuid> m_OpenDocumentAssets;                                             ///< All open documents and the assets that they use directly or indirectly. Background processing transforms these first.
+  bool m_bOpenDocumentAssetsOutdated = true;                                          ///< Set when the dependencies of any asset may have changed.
   ezHashSet<ezUuid> m_SubAssetChanged; ///< Flushed in main thread tick
   ezHashSet<ezUuid> m_TransformStateStale;
   ezHashSet<ezUuid> m_Updating;

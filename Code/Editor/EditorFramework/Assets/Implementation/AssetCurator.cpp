@@ -309,6 +309,10 @@ void ezAssetCurator::Deinitialize()
     {
       assets.Clear();
     }
+
+    m_OpenDocuments.Clear();
+    m_OpenDocumentAssets.Clear();
+    m_bOpenDocumentAssetsOutdated = true;
   }
 
   // Broadcast reset.
@@ -408,6 +412,8 @@ void ezAssetCurator::MainThreadTick(bool bTopLevel)
   {
     EZ_DEFAULT_DELETE(pInfo);
   }
+
+  UpdateOpenDocumentAssets();
 
   RunNextUpdateTask();
 
@@ -2042,6 +2048,64 @@ ezAssetInfo* ezAssetCurator::GetAssetInfo(const ezString& sAssetGuid)
   }
 
   return nullptr;
+}
+
+void ezAssetCurator::UpdateOpenDocumentAssets()
+{
+  EZ_LOCK(m_CuratorMutex);
+
+  ezTempHybridArray<ezUuid, 32> openDocuments;
+  for (const ezDocumentManager* pManager : ezDocumentManager::GetAllDocumentManagers())
+  {
+    for (const ezDocument* pDocument : pManager->GetAllOpenDocuments())
+    {
+      openDocuments.PushBack(pDocument->GetGuid());
+    }
+  }
+
+  if (!m_bOpenDocumentAssetsOutdated && m_OpenDocuments == openDocuments)
+    return;
+
+  CURATOR_PROFILE("UpdateOpenDocumentAssets");
+
+  m_bOpenDocumentAssetsOutdated = false;
+  m_OpenDocuments = openDocuments;
+  m_OpenDocumentAssets.Clear();
+
+  ezTempHybridArray<const ezAssetInfo*, 64> toDoList;
+
+  auto AddAsset = [&](const ezUuid& guid)
+  {
+    // Dependencies may be sub-assets, but only main assets get transformed. Unknown assets and documents that aren't assets are ignored.
+    const ezSubAsset* pSubAsset = GetSubAssetInternal(guid);
+    if (pSubAsset != nullptr && pSubAsset->m_pAssetInfo != nullptr && !m_OpenDocumentAssets.Insert(pSubAsset->m_pAssetInfo->m_Info->m_DocumentID))
+    {
+      toDoList.PushBack(pSubAsset->m_pAssetInfo);
+    }
+  };
+
+  for (const ezUuid& guid : m_OpenDocuments)
+  {
+    AddAsset(guid);
+  }
+
+  while (!toDoList.IsEmpty())
+  {
+    const ezAssetDocumentInfo* pInfo = toDoList.PeekBack()->m_Info.Borrow();
+    toDoList.PopBack();
+
+    // Package dependencies are what is needed to display a document.
+    for (const ezSet<ezString>* pDependencies : {&pInfo->m_TransformDependencies, &pInfo->m_ThumbnailDependencies, &pInfo->m_PackageDependencies})
+    {
+      for (const ezString& sDependency : *pDependencies)
+      {
+        if (ezConversionUtils::IsStringUuid(sDependency))
+        {
+          AddAsset(ezConversionUtils::ConvertStringToUuid(sDependency));
+        }
+      }
+    }
+  }
 }
 
 ezSubAsset* ezAssetCurator::GetSubAssetInternal(const ezUuid& assetGuid)

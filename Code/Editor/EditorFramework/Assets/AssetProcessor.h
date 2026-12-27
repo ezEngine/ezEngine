@@ -125,7 +125,10 @@ private:
   /// Assets in state NeedsThumbnail wait until all their dependencies are entirely up to date.
   bool GetNextAssetToProcess(ezAssetInfo* pInfo, ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState);
 
-  /// Selects the next asset to process. All transforms, sorted by ezAssetTransformPriority, come before all thumbnails.
+  /// Selects the next asset to process.
+  ///
+  /// Everything that is used by open documents is transformed first, then all other assets, both sorted by ezAssetTransformPriority.
+  /// Thumbnails come after all transforms.
   bool GetNextAssetToProcess(ezUuid& out_guid, ezDataDirPath& out_path, ezAssetInfo::TransformState& out_transformState);
   void OnProcessCrashed(ezStringView message);
 
