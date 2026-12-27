@@ -1,13 +1,18 @@
 #include <EditorTest/EditorTestPCH.h>
 
+#include <Core/Graphics/Camera.h>
 #include <Core/World/GameObject.h>
 #include <Core/World/World.h>
 #include <EditorEngineProcessFramework/EngineProcess/WorldRttiConverterContext.h>
 #include <EditorFramework/Assets/AssetCurator.h>
 #include <EditorFramework/Assets/AssetDocument.h>
+#include <EditorFramework/DocumentWindow/EngineDocumentWindow.moc.h>
+#include <EditorFramework/DocumentWindow/EngineViewWidget.moc.h>
 #include <EditorFramework/DragDrop/DragDropHandler.h>
 #include <EditorFramework/DragDrop/DragDropInfo.h>
+#include <EditorFramework/Gizmos/GizmoBase.h>
 #include <EditorFramework/Object/ObjectPropertyPath.h>
+#include <EditorFramework/Preferences/EditorPreferences.h>
 #include <EditorFramework/PropertyGrid/ExposedParametersPropertyWidget.moc.h>
 #include <EditorPluginScene/Panels/LayerPanel/LayerAdapter.moc.h>
 #include <EditorPluginScene/Scene/LayerDocument.h>
@@ -15,6 +20,7 @@
 #include <EditorTest/SceneDocument/SceneDocumentTest.h>
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Reflection/Implementation/RTTI.h>
+#include <Foundation/Utilities/GraphicsUtils.h>
 #include <GuiFoundation/PropertyGrid/DefaultState.h>
 #include <RendererCore/Lights/SphereReflectionProbeComponent.h>
 #include <ToolsFoundation/Object/DocumentObjectMirror.h>
@@ -37,6 +43,7 @@ void ezEditorSceneDocumentTest::SetupSubTests()
   AddSubTest("Object Property Path", SubTests::ST_ObjectPropertyPath);
   AddSubTest("Hide Show Selection", SubTests::ST_HideShowSelection);
   AddSubTest("Delete Object Keeps Parent", SubTests::ST_DeleteObjectKeepsParent);
+  AddSubTest("Gizmo Field Of View", SubTests::ST_GizmoFieldOfView);
 }
 
 ezResult ezEditorSceneDocumentTest::InitializeTest()
@@ -90,6 +97,9 @@ ezTestAppRun ezEditorSceneDocumentTest::RunSubTest(ezInt32 iIdentifier, ezUInt32
       break;
     case SubTests::ST_DeleteObjectKeepsParent:
       DeleteObjectKeepsParent();
+      break;
+    case SubTests::ST_GizmoFieldOfView:
+      GizmoFieldOfView();
       break;
   }
   return ezTestAppRun::Quit;
@@ -1300,6 +1310,83 @@ void ezEditorSceneDocumentTest::DeleteObjectKeepsParent()
   }
 
   world.GetObjectDeletionEvent().RemoveEventHandler(deletionEventId);
+
+  CloseSimpleScene();
+}
+
+namespace
+{
+  /// Gives access to the functions that all gizmos use to follow the mouse.
+  class TestGizmo : public ezGizmo
+  {
+  public:
+    using ezGizmo::GetInverseViewProjectionMatrix;
+    using ezGizmo::GetPointOnAxis;
+
+  protected:
+    virtual void OnVisibleChanged(bool bVisible) override {}
+    virtual void OnTransformationChanged(const ezTransform& transform) override {}
+    virtual void OnSetOwner(ezQtEngineDocumentWindow* pOwnerWindow, ezQtEngineViewWidget* pOwnerView) override {}
+  };
+} // namespace
+
+void ezEditorSceneDocumentTest::GizmoFieldOfView()
+{
+  if (CreateSimpleScene("GizmoFieldOfView.ezScene").Failed())
+    return;
+
+  auto pWindow = qobject_cast<ezQtEngineDocumentWindow*>(ezQtDocumentWindow::FindWindowByDocument(m_pDoc));
+  if (!EZ_TEST_BOOL(pWindow != nullptr && !pWindow->GetViewWidgets().IsEmpty()))
+    return;
+
+  ezQtEngineViewWidget* pView = pWindow->GetViewWidgets()[0];
+  ezCamera& camera = pView->m_pViewConfig->m_Camera;
+
+  auto pPreferences = ezPreferences::QueryPreferences<ezEditorPreferencesUser>();
+  const float fPrevFov = pPreferences->m_fPerspectiveFieldOfView;
+  EZ_SCOPE_EXIT(pPreferences->m_fPerspectiveFieldOfView = fPrevFov);
+
+  const ezVec2I32 viewport(1600, 900);
+
+  for (const float fFov : {30.0f, 70.0f, 120.0f, 150.0f})
+  {
+    // the camera that is used by the gizmos has to use the same field-of-view as the engine process
+    pPreferences->m_fPerspectiveFieldOfView = fFov;
+    pView->SyncToEngine();
+    EZ_TEST_BOOL(camera.IsPerspective());
+    EZ_TEST_FLOAT(camera.GetFovOrDim(), fFov, 0.001f);
+
+    camera.LookAt(ezVec3(0), ezVec3(1, 0, 0), ezVec3(0, 0, 1));
+
+    TestGizmo gizmo;
+    gizmo.ConfigureInteraction(nullptr, &camera, ezVec3::MakeZero(), viewport);
+
+    ezMat4 mInvViewProj;
+    gizmo.GetInverseViewProjectionMatrix(mInvViewProj);
+    const ezMat4 mViewProj = mInvViewProj.GetInverse();
+
+    // near the border of the screen
+    const float fBorder = ezMath::Tan(ezAngle::MakeFromDegree(fFov * 0.5f)) * 0.8f;
+    const ezVec3 vStart = ezVec3(1, fBorder, fBorder * 0.5f) * 5.0f;
+
+    // this includes the axis that is parallel to the view direction
+    for (const ezVec3& vAxis : {ezVec3(1, 0, 0), ezVec3(0, 1, 0), ezVec3(0, 0, 1)})
+    {
+      const ezVec3 vExpected = vStart + vAxis * 0.5f;
+
+      ezVec3 vScreenPos;
+      EZ_TEST_RESULT(ezGraphicsUtils::ConvertWorldPosToScreenPos(mViewProj, 0, 0, viewport.x, viewport.y, vExpected, vScreenPos));
+
+      ezVec3 vResult;
+      EZ_TEST_RESULT(gizmo.GetPointOnAxis(vStart, vAxis, ezVec2I32(ezMath::RoundToInt(vScreenPos.x), ezMath::RoundToInt(vScreenPos.y)), mInvViewProj, vResult));
+
+      // the mouse position is only accurate to one pixel, so compare in screen space
+      ezVec3 vResultScreenPos;
+      EZ_TEST_RESULT(ezGraphicsUtils::ConvertWorldPosToScreenPos(mViewProj, 0, 0, viewport.x, viewport.y, vResult, vResultScreenPos));
+      EZ_TEST_FLOAT(vResultScreenPos.x, vScreenPos.x, 2.0f);
+      EZ_TEST_FLOAT(vResultScreenPos.y, vScreenPos.y, 2.0f);
+    }
+  }
 
   CloseSimpleScene();
 }

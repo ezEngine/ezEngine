@@ -304,7 +304,14 @@ ezResult ezNonUniformBoxGizmo::GetPointOnAxis(ezInt32 iScreenPosX, ezInt32 iScre
   if (ezGraphicsUtils::ConvertScreenPosToWorldPos(m_mInvViewProj, 0, 0, m_vViewport.x, m_vViewport.y, ezVec3(iScreenPosX, iScreenPosY, ezGraphicsUtils::GetNearPlaneDeviceDepth()), vPos, &vRayDir).Failed())
     return EZ_FAILURE;
 
-  const ezVec3 vDir = m_pCamera->GetDirForwards();
+  // see ezGizmo::GetPointOnAxis()
+  ezVec3 vDir = m_pCamera->GetDirForwards();
+  if (m_pCamera->IsPerspective())
+  {
+    vDir = m_vStartPosition - m_pCamera->GetPosition();
+    if (vDir.NormalizeIfNotZero(ezVec3::MakeZero()).Failed())
+      return EZ_FAILURE;
+  }
 
   if (ezMath::Abs(vDir.Dot(m_vMoveAxis)) > 0.999f)
     return EZ_FAILURE;

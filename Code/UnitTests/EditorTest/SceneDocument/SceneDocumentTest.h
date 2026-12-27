@@ -20,6 +20,7 @@ private:
     ST_ObjectPropertyPath,
     ST_HideShowSelection,
     ST_DeleteObjectKeepsParent,
+    ST_GizmoFieldOfView,
   };
 
   virtual void SetupSubTests() override;
@@ -35,6 +36,7 @@ private:
   void ObjectPropertyPath();
   void HideShowSelection();
   void DeleteObjectKeepsParent();
+  void GizmoFieldOfView();
 
   static void CheckHierarchy(ezObjectAccessorBase* pAccessor, const ezDocumentObject* pRoot, ezDelegate<void(const ezDocumentObject* pChild)> functor);
 
