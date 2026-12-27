@@ -130,11 +130,17 @@ void ezQtEngineViewWidget::SyncToEngine()
   ezViewRedrawMsgToEngine cam;
   cam.m_uiRenderMode = m_pViewConfig->m_RenderMode;
 
-  float fov = m_pViewConfig->m_Camera.GetFovOrDim();
-  if (m_pViewConfig->m_Camera.IsPerspective())
+  ezCamera& camera = m_pViewConfig->m_Camera;
+  if (camera.IsPerspective())
   {
-    ezEditorPreferencesUser* pPref = ezPreferences::QueryPreferences<ezEditorPreferencesUser>();
-    fov = pPref->m_fPerspectiveFieldOfView;
+    // The preference overrides the field-of-view of the camera. This has to be stored in the camera as well, because gizmos, picking, etc.
+    // use it to convert between screen and world space, which only works if that matches what the engine process renders.
+    const float fPreferredFov = ezPreferences::QueryPreferences<ezEditorPreferencesUser>()->m_fPerspectiveFieldOfView;
+
+    if (camera.GetFovOrDim() != fPreferredFov)
+    {
+      camera.SetCameraMode(camera.GetCameraMode(), fPreferredFov, camera.GetNearPlane(), camera.GetFarPlane());
+    }
   }
 
   cam.m_uiViewID = GetViewID();
@@ -142,7 +148,7 @@ void ezQtEngineViewWidget::SyncToEngine()
   cam.m_fFarPlane = m_pViewConfig->m_Camera.GetFarPlane();
   cam.m_iCameraMode = (ezInt8)m_pViewConfig->m_Camera.GetCameraMode();
   cam.m_bUseCameraTransformOnDevice = m_pViewConfig->m_bUseCameraTransformOnDevice;
-  cam.m_fFovOrDim = fov;
+  cam.m_fFovOrDim = camera.GetFovOrDim();
   cam.m_vDirForwards = m_pViewConfig->m_Camera.GetCenterDirForwards();
   cam.m_vDirUp = m_pViewConfig->m_Camera.GetCenterDirUp();
   cam.m_vDirRight = m_pViewConfig->m_Camera.GetCenterDirRight();

@@ -72,7 +72,14 @@ ezResult ezGizmo::GetPointOnAxis(const ezVec3& vStartPos, const ezVec3& vAxis, c
   if (ezGraphicsUtils::ConvertScreenPosToWorldPos(mInvViewProj, 0, 0, m_vViewport.x, m_vViewport.y, ezVec3(vScreenPos.x, vScreenPos.y, ezGraphicsUtils::GetNearPlaneDeviceDepth()), vPos, &vRayDir).Failed())
     return EZ_FAILURE;
 
-  const ezVec3 vPlaneTangent = vAxis.CrossRH(m_pCamera->GetDirForwards()).GetNormalized();
+  // Use the direction to the gizmo, not the view direction. With a large field-of-view these differ a lot towards the screen borders,
+  // and an axis that is parallel to the view direction can still be clearly visible there.
+  const ezVec3 vViewDir = m_pCamera->IsPerspective() ? (vStartPos - m_pCamera->GetPosition()) : m_pCamera->GetDirForwards();
+
+  ezVec3 vPlaneTangent = vAxis.CrossRH(vViewDir);
+  if (vPlaneTangent.NormalizeIfNotZero(ezVec3::MakeZero()).Failed())
+    return EZ_FAILURE; // looking exactly along the axis
+
   const ezVec3 vPlaneNormal = vAxis.CrossRH(vPlaneTangent);
 
   ezPlane Plane;
