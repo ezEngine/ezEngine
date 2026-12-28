@@ -4,7 +4,7 @@
 #include <EditorFramework/EditorFrameworkDLL.h>
 #include <EditorFramework/Visualizers/VisualizerAdapter.h>
 
-/// Visualizer adapter for ezPointLightComponent.
+/// Visualizer adapter for ezPointLightComponent and ezFillLightComponent.
 ///
 /// Always shows a sphere gizmo at the light's range. If either Length or Radius is non-zero, also
 /// shows a wireframe capsule so that tube (capsule) area lights are distinguishable from plain point lights.

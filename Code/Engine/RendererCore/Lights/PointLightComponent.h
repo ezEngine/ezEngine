@@ -50,7 +50,7 @@ public:
   void SetRange(float fRange); // [ property ]
   float GetRange() const;      // [ property ]
 
-  /// Returns the final radius of the lightsource.
+  /// Returns the final radius of the lightsource in world space, i.e. including the global scale of the owner object.
   float GetEffectiveRange() const;
 
   /// Sets the length of the tube. Zero means the light is a point light.
@@ -77,13 +77,16 @@ protected:
   float m_fLength = 0.0f;
   float m_fRadius = 0.0f;
   float m_fRange = 0.0f;
-  float m_fEffectiveRange = 0.0f;
+  float m_fEffectiveRange = 0.0f; // unscaled
   float m_fShadowFadeOutRange = 0.0f;
 
   // ezTextureCubeResourceHandle m_hProjectedTexture;
 };
 
 /// Visualizer attribute for point lights. Also renders a tube (capsule) when Length or Radius is non-zero.
+/// Shows the range of a light as a sphere, and its shape as a capsule, if it has a length or radius.
+///
+/// All properties are optional. Without an intensity property, the range is displayed as is. This is used by fill lights.
 class EZ_RENDERERCORE_DLL ezPointLightVisualizerAttribute : public ezVisualizerAttribute
 {
   EZ_ADD_DYNAMIC_REFLECTION(ezPointLightVisualizerAttribute, ezVisualizerAttribute);

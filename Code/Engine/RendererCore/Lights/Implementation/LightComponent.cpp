@@ -341,6 +341,11 @@ float ezLightComponent::CalculateScreenSpaceSize(const ezBoundingSphere& sphere,
   }
 }
 
+float ezLightComponent::GetGlobalLightScale() const
+{
+  return GetOwner()->GetGlobalTransformSimd().GetMaxScale();
+}
+
 float ezLightComponent::CalculateShadowFadeOut(const ezBoundingSphere& sphere, float fShadowFadeOutRange, const ezCamera& camera, float& out_fShadowScreenSize) const
 {
   if (!m_bCastShadows)

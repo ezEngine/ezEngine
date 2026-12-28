@@ -11,7 +11,7 @@ o
 		s %AssetType{"Prefab"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{17693388173142252989,5230219870400408339}}
-		u4 %Hash{9268717614948001134}
+		u4 %Hash{15171151701471937795}
 		VarArray %MetaInfo
 		{
 			Uuid{u4{1506171518624449054,9081463127113414535}}
@@ -224,12 +224,12 @@ o
 		b %CastShadows{0}
 		f %ConstantBias{0xCDCCCC3D}
 		ColorGamma %EffectiveColor{u1{255,255,255,255}}
-		f %Intensity{0x00000040}
+		f %Intensity{0x00004842}
 		f %Length{0}
 		ColorGamma %LightColor{u1{191,44,211,255}}
 		f %PenumbraSize{0xCDCCCC3D}
 		f %Radius{0}
-		f %Range{0x00000040}
+		f %Range{0x00002041}
 		f %ShadowFadeOutRange{0}
 		f %SlopeBias{0x0000803E}
 		f %SpecularMultiplier{0x0000803F}
