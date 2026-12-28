@@ -99,10 +99,10 @@ public:
   /// Calculates how large on screen (relative height) the light source would be.
   static float CalculateScreenSpaceSize(const ezBoundingSphere& sphere, const ezCamera& camera);
 
-protected:
   /// The scale to apply to all sizes of the light source. This is the same scale that is applied to the bounds of the owner.
   float GetGlobalLightScale() const;
 
+protected:
   float CalculateShadowFadeOut(const ezBoundingSphere& sphere, float fShadowFadeOutRange, const ezCamera& camera, float& out_fShadowScreenSize) const;
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)

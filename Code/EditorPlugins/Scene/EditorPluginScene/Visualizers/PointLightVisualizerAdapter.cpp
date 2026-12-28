@@ -41,17 +41,22 @@ void ezPointLightVisualizerAdapter::Update()
   m_fLength = 0.0f;
   m_fRadius = 0.0f;
 
-  if (!pAttr->GetRangeProperty().IsEmpty() && !pAttr->GetIntensityProperty().IsEmpty())
+  if (!pAttr->GetRangeProperty().IsEmpty())
   {
     ezVariant range;
     pObjectAccessor->GetValue(m_pObject, GetProperty(pAttr->GetRangeProperty()), range).AssertSuccess();
     EZ_ASSERT_DEBUG(range.CanConvertTo<float>(), "Invalid property bound to ezPointLightVisualizerAttribute 'range'");
 
-    ezVariant intensity;
-    pObjectAccessor->GetValue(m_pObject, GetProperty(pAttr->GetIntensityProperty()), intensity).AssertSuccess();
-    EZ_ASSERT_DEBUG(intensity.CanConvertTo<float>(), "Invalid property bound to ezPointLightVisualizerAttribute 'intensity'");
+    m_fDisplayRange = range.ConvertTo<float>();
 
-    m_fDisplayRange = ezMath::Max(range.ConvertTo<float>(), ezLightComponent::CalculateEffectiveRange(range.ConvertTo<float>(), intensity.ConvertTo<float>()));
+    if (!pAttr->GetIntensityProperty().IsEmpty())
+    {
+      ezVariant intensity;
+      pObjectAccessor->GetValue(m_pObject, GetProperty(pAttr->GetIntensityProperty()), intensity).AssertSuccess();
+      EZ_ASSERT_DEBUG(intensity.CanConvertTo<float>(), "Invalid property bound to ezPointLightVisualizerAttribute 'intensity'");
+
+      m_fDisplayRange = ezMath::Max(m_fDisplayRange, ezLightComponent::CalculateEffectiveRange(m_fDisplayRange, intensity.ConvertTo<float>()));
+    }
   }
 
   if (!pAttr->GetLengthProperty().IsEmpty())

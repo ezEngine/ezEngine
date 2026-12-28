@@ -27,6 +27,7 @@ namespace
   void CreateBox(ezGameObject* pParent, const ezVec3& vPosition, const ezVec3& vSize)
   {
     ezGameObject* pObject = CreateChild(pParent, vPosition);
+    pObject->SetTag(ezTagRegistry::GetGlobalRegistry().RegisterTag("CastShadow"));
 
     ezGreyBoxComponent* pBox;
     pParent->GetWorld()->GetOrCreateComponentManager<ezGreyBoxComponentManager>()->CreateComponent(pObject, pBox);
@@ -133,6 +134,7 @@ void ezGameEngineTestLighting::SetupLightScale()
     pLight->SetInnerSpotAngle(ezAngle::MakeFromDegree(40.0f));
     pLight->SetOuterSpotAngle(ezAngle::MakeFromDegree(60.0f));
     pLight->SetCastShadows(true);
+    pLight->SetShadowFadeOutRange(10.0f); // with the automatic range, the light is too small on screen to have a shadow
   }
 
   {

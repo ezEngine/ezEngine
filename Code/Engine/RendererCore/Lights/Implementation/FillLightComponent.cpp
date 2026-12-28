@@ -6,6 +6,7 @@
 #include <RendererCore/Debug/DebugRenderer.h>
 #include <RendererCore/Lights/FillLightComponent.h>
 #include <RendererCore/Lights/LightComponent.h>
+#include <RendererCore/Lights/PointLightComponent.h>
 #include <RendererCore/Pipeline/RenderDataManager.h>
 #include <RendererCore/Pipeline/View.h>
 
@@ -54,7 +55,7 @@ EZ_BEGIN_COMPONENT_TYPE(ezFillLightComponent, 1, ezComponentMode::Static)
   {
     new ezCategoryAttribute("Lighting"),
     new ezSphereManipulatorAttribute("Range"),
-    new ezSphereVisualizerAttribute("Range", ezColor::White, "LightColor"),
+    new ezPointLightVisualizerAttribute(nullptr, nullptr, "Range", nullptr, "LightColor"),
   }
   EZ_END_ATTRIBUTES;
 }

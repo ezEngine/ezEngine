@@ -145,9 +145,11 @@ void ezParticleTypeLight::ExtractTypeRenderData(const ezParticleModuleContext& c
   const float intensityScale = ctx.GetEffect()->GetFloatParameter(m_sIntensityParameter, 1.0f);
   const float sizeScale = ctx.GetEffect()->GetFloatParameter(m_sSizeScaleParameter, 1.0f);
 
-  // the light range is not affected by the transform, so apply the scale of the effect here
-  const float sizeFactor = m_fSizeFactor * sizeScale * instanceTransform.GetMaxScale();
-  const float intensity = intensityScale * m_fIntensity;
+  // The render data is not affected by the transform, so apply the scale of the effect here.
+  // Same as for light components, the intensity has to be scaled by the square of the scale, because of the inverse square falloff.
+  const float effectScale = instanceTransform.GetMaxScale();
+  const float sizeFactor = m_fSizeFactor * sizeScale * effectScale;
+  const float intensity = intensityScale * m_fIntensity * ezMath::Square(effectScale);
 
   ezTransform transform;
 

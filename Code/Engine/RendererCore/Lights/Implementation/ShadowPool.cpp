@@ -107,6 +107,7 @@ struct ShadowData
   float m_fFadeOutStart;
   float m_fMinRange;
   float m_fActualRange;
+  float m_fLightScale;           // only used by point and spot lights
   ezUInt32 m_uiPackedDataOffset; // in 16 bytes steps
 };
 
@@ -345,6 +346,7 @@ struct ezShadowPool::Data
     out_pData->m_fFadeOutStart = 1.0f;
     out_pData->m_fMinRange = 1.0f;
     out_pData->m_fActualRange = 1.0f;
+    out_pData->m_fLightScale = 1.0f;
     out_pData->m_uiPackedDataOffset = m_uiUsedPackedShadowData;
 
     m_LightToShadowDataTable.Insert(key, m_uiUsedShadowData);
@@ -568,6 +570,7 @@ ezUInt32 ezShadowPool::AddPointLight(const ezPointLightComponent* pPointLight, f
   }
 
   pData->m_uiType = LIGHT_TYPE_POINT;
+  pData->m_fLightScale = pPointLight->GetGlobalLightScale();
   pData->m_Views.SetCount(6);
 
   ezVec3 faceDirs[6] = {
@@ -655,6 +658,7 @@ ezUInt32 ezShadowPool::AddSpotLight(const ezSpotLightComponent* pSpotLight, floa
   }
 
   pData->m_uiType = LIGHT_TYPE_SPOT;
+  pData->m_fLightScale = pSpotLight->GetGlobalLightScale();
   pData->m_Views.SetCount(1);
 
   ezView* pView = nullptr;
@@ -939,7 +943,7 @@ void ezShadowPool::OnExtractionEvent(const ezRenderWorldExtractionEvent& e)
       texMatrix.SetTranslationVector(ezVec3(0.5f, 0.5f, 0.0f));
 
       ezAngle fov = ezAngle::MakeZero();
-      float fRange = 0.0f;
+      float fUnscaledRange = 0.0f;
 
       for (ezUInt32 uiViewIndex = 0; uiViewIndex < shadowData.m_Views.GetCount(); ++uiViewIndex)
       {
@@ -961,7 +965,7 @@ void ezShadowPool::OnExtractionEvent(const ezRenderWorldExtractionEvent& e)
           atlasMatrix.SetTranslationVector(offset.GetAsVec3(0.0f));
 
           fov = pShadowView->GetCamera()->GetFovY(1.0f);
-          fRange = pShadowView->GetCamera()->GetFarPlane();
+          fUnscaledRange = pShadowView->GetCamera()->GetFarPlane() / shadowData.m_fLightScale;
           const ezMat4& viewProjection = pShadowView->GetViewProjectionMatrix(ezCameraEye::Left);
 
           worldToLightMatrix = atlasMatrix * texMatrix * viewProjection;
@@ -979,7 +983,9 @@ void ezShadowPool::OnExtractionEvent(const ezRenderWorldExtractionEvent& e)
 
       // empirical tweak factors
       const float fovFactor = 0.15f * ezMath::Pow(5.5f, fov.GetRadian());
-      const float rangeFactor = ezMath::Max(0.018f * fRange + 0.0098f * fRange * fRange, 0.1f);
+      // The slope bias is an offset in world space, thus it has to be proportional to the scale of the light.
+      // The range factor isn't linear, therefore it has to be calculated from the unscaled range.
+      const float rangeFactor = ezMath::Max(0.018f * fUnscaledRange + 0.0098f * fUnscaledRange * fUnscaledRange, 0.1f) * shadowData.m_fLightScale;
       const float slopeBias = shadowData.m_fSlopeBias * penumbraSize * fovFactor * rangeFactor;
       const float constantBias = shadowData.m_fConstantBias * s_uiMaxShadowMapSize / uiShadowMapSize;
 
