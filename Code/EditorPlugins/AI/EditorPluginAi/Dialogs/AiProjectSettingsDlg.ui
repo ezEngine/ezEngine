@@ -134,6 +134,36 @@
               <item row="15" column="1">
                <widget class="QDoubleSpinBox" name="NavDetailSampleError"/>
               </item>
+              <item row="16" column="1">
+               <widget class="QSpinBox" name="NavMaxDetourCrowdAgents">
+                <property name="minimum">
+                 <number>6</number>
+                </property>
+                <property name="maximum">
+                 <number>1024</number>
+                </property>
+                </widget>
+              </item>
+              <item row="17" column="1">
+               <widget class="QSpinBox" name="NavMaxAvoidedDetourCrowdAgents">
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <number>64</number>
+                </property>
+               </widget>
+              </item>
+              <item row="18" column="1">
+               <widget class="QSpinBox" name="NavMaxAvoidedWalls">
+                <property name="minimum">
+                 <number>1</number>
+                </property>
+                <property name="maximum">
+                 <number>64</number>
+                </property>
+               </widget>
+              </item>
               <item row="0" column="0">
                <widget class="QLabel" name="label_15">
                 <property name="text">
@@ -144,7 +174,7 @@
               <item row="5" column="1">
                <widget class="QDoubleSpinBox" name="NavCellHeight"/>
               </item>
-              <item row="17" column="0">
+              <item row="20" column="0">
                <spacer name="verticalSpacer">
                 <property name="orientation">
                  <enum>Qt::Vertical</enum>
@@ -176,7 +206,7 @@
               <item row="13" column="1">
                <widget class="QDoubleSpinBox" name="NavRegionMergeSize"/>
               </item>
-              <item row="16" column="0">
+              <item row="19" column="0">
                <spacer name="verticalSpacer_2">
                 <property name="orientation">
                  <enum>Qt::Vertical</enum>
@@ -188,6 +218,27 @@
                  </size>
                 </property>
                </spacer>
+              </item>
+              <item row="16" column="0">
+               <widget class="QLabel" name="label_19">
+                <property name="text">
+                 <string>Max Detour Crowd Agents</string>
+                </property>
+               </widget>
+              </item>
+              <item row="17" column="0">
+               <widget class="QLabel" name="label_20">
+                <property name="text">
+                 <string>Max Avoided Detour Crowd Agents</string>
+                </property>
+               </widget>
+              </item>
+              <item row="18" column="0">
+               <widget class="QLabel" name="label_21">
+                <property name="text">
+                 <string>Max Avoided Walls</string>
+                </property>
+               </widget>
               </item>
               <item row="8" column="0">
                <widget class="QLabel" name="label_7">
@@ -514,6 +565,9 @@
   <tabstop>NavRegionMergeSize</tabstop>
   <tabstop>NavDetailSampleDistance</tabstop>
   <tabstop>NavDetailSampleError</tabstop>
+  <tabstop>NavMaxDetourCrowdAgents</tabstop>
+  <tabstop>NavMaxAvoidedDetourCrowdAgents</tabstop>
+  <tabstop>NavMaxAvoidedWalls</tabstop>
   <tabstop>Tabs</tabstop>
   <tabstop>AddPathCfg</tabstop>
   <tabstop>RemovePathCfg</tabstop>

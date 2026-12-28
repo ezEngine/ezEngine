@@ -372,6 +372,9 @@ void ezQtAiProjectSettingsDlg::ApplyNavmeshConfig(int index)
   NavRegionMergeSize->setValue(ps.m_fRegionMergeSize);
   NavDetailSampleDistance->setValue(ps.m_fDetailMeshSampleDistanceFactor);
   NavDetailSampleError->setValue(ps.m_fDetailMeshSampleErrorFactor);
+  NavMaxDetourCrowdAgents->setValue(ps.m_uiMaxDetourCrowdAgents);
+  NavMaxAvoidedDetourCrowdAgents->setValue(ps.m_uiMaxAvoidedDetourCrowdAgents);
+  NavMaxAvoidedWalls->setValue(ps.m_uiMaxAvoidedWalls);
 
   for (ezInt32 i = 0; i < CollisionLayer->count(); ++i)
   {
@@ -427,6 +430,9 @@ void ezQtAiProjectSettingsDlg::RetrieveNavmeshConfig(int index)
   cfg.m_fRegionMergeSize = NavRegionMergeSize->value();
   cfg.m_fDetailMeshSampleDistanceFactor = NavDetailSampleDistance->value();
   cfg.m_fDetailMeshSampleErrorFactor = NavDetailSampleError->value();
+  cfg.m_uiMaxDetourCrowdAgents = NavMaxDetourCrowdAgents->value();
+  cfg.m_uiMaxAvoidedDetourCrowdAgents = NavMaxAvoidedDetourCrowdAgents->value();
+  cfg.m_uiMaxAvoidedWalls = NavMaxAvoidedWalls->value();
 }
 
 void ezQtAiProjectSettingsDlg::on_HelpButton_clicked()
