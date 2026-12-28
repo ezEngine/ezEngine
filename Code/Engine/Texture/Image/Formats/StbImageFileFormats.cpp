@@ -56,12 +56,41 @@ namespace
 
     int width, height, numComp;
 
+    const bool bIs16Bit = !!stbi_is_16_bit_from_memory(ref_fileBuffer.GetData(), ref_fileBuffer.GetCount());
     ref_bIsHDR = !!stbi_is_hdr_from_memory(ref_fileBuffer.GetData(), ref_fileBuffer.GetCount());
 
     void* sourceImageData = nullptr;
     if (ref_bIsHDR)
     {
       sourceImageData = stbi_loadf_from_memory(ref_fileBuffer.GetData(), ref_fileBuffer.GetCount(), &width, &height, &numComp, 0);
+    }
+    else if (bIs16Bit)
+    {
+      // Use the same formats as ezWicFileFormat, so that images are processed identically on all platforms:
+      // Grayscale stays single channel, everything else is expanded to RGBA.
+      //
+      // Always request RGBA and reduce grayscale afterwards. The channel count from stbi_info can't be used to decide this up front,
+      // because it ignores transparency that is stored in a tRNS chunk. The count returned by the load function includes it.
+      stbi_us* pPixels = stbi_load_16_from_memory(ref_fileBuffer.GetData(), ref_fileBuffer.GetCount(), &width, &height, &numComp, 4);
+      sourceImageData = pPixels;
+
+      if (pPixels != nullptr)
+      {
+        if (numComp == 1)
+        {
+          // compact the red channel in place
+          const size_t uiNumPixels = static_cast<size_t>(width) * static_cast<size_t>(height);
+          for (size_t i = 1; i < uiNumPixels; ++i)
+          {
+            pPixels[i] = pPixels[i * 4];
+          }
+        }
+        else
+        {
+          // stb returns the number of channels in the file, not the number of channels in the returned data
+          numComp = 4;
+        }
+      }
     }
     else
     {
@@ -78,7 +107,7 @@ namespace
     switch (numComp)
     {
       case 1:
-        format = (ref_bIsHDR) ? ezImageFormat::R32_FLOAT : ezImageFormat::R8_UNORM;
+        format = (ref_bIsHDR) ? ezImageFormat::R32_FLOAT : (bIs16Bit ? ezImageFormat::R16_UNORM : ezImageFormat::R8_UNORM);
         break;
       case 2:
         format = (ref_bIsHDR) ? ezImageFormat::R32G32_FLOAT : ezImageFormat::R8G8_UNORM;
@@ -87,7 +116,7 @@ namespace
         format = (ref_bIsHDR) ? ezImageFormat::R32G32B32_FLOAT : ezImageFormat::R8G8B8_UNORM;
         break;
       case 4:
-        format = (ref_bIsHDR) ? ezImageFormat::R32G32B32A32_FLOAT : ezImageFormat::R8G8B8A8_UNORM;
+        format = (ref_bIsHDR) ? ezImageFormat::R32G32B32A32_FLOAT : (bIs16Bit ? ezImageFormat::R16G16B16A16_UNORM : ezImageFormat::R8G8B8A8_UNORM);
         break;
     }
 
@@ -156,6 +185,11 @@ ezResult ezStbImageFileFormats::ReadImage(ezStreamReader& inout_stream, ezImage&
   {
     float* targetImageData = ref_image.GetBlobPtr<float>().GetPtr();
     ezMemoryUtils::Copy(targetImageData, (const float*)sourceImageData, elementsToCopy);
+  }
+  else if (ezImageFormat::GetBitsPerChannel(imageHeader.GetImageFormat(), ezImageFormatChannel::R) == 16)
+  {
+    ezUInt16* targetImageData = ref_image.GetBlobPtr<ezUInt16>().GetPtr();
+    ezMemoryUtils::Copy(targetImageData, (const ezUInt16*)sourceImageData, elementsToCopy);
   }
   else
   {
