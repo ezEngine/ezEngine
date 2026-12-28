@@ -150,6 +150,8 @@ public:
   static bool ReloadResource(const ezTypedResourceHandle<ResourceType>& hResource, bool bForce);
 
   /// Reloads only the one specific resource. If bForce is true, it is updated, even if there is no indication that it has changed.
+  ///
+  /// If the resource is currently being loaded, this returns false. In that case a forced reload is done in one of the next frames.
   static bool ReloadResource(const ezRTTI* pType, const ezTypelessResourceHandle& hResource, bool bForce);
 
 

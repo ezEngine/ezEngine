@@ -71,6 +71,9 @@ private:
   bool m_bUseUserStencilRef = false;
 
   ezHybridArray<ezPermutationVar, 16> m_PermutationVars;
+
+  /// The content hash of the ezShaderResource that this permutation was last requested for. Used by ezShaderManager to detect that the shader was modified.
+  ezUInt64 m_uiShaderContentHash = 0;
 };
 
 

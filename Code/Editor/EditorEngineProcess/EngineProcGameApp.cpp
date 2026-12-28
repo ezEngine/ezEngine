@@ -19,6 +19,7 @@
 #include <RendererCore/Debug/DebugRenderer.h>
 #include <RendererCore/RenderContext/RenderContext.h>
 #include <RendererCore/RenderWorld/RenderWorld.h>
+#include <RendererCore/Shader/ShaderResource.h>
 
 ezCommandLineOptionPath opt_OutputDir("_EditorEngineProcess", "-outputDir", "Output directory", "");
 ezCommandLineOptionString opt_LogName("_EditorEngineProcess", "-logName", "Log File Prefix", "LogEngine");
@@ -429,8 +430,13 @@ void ezEngineProcessGameApplication::EventHandlerIPC(const ezEngineProcessCommun
     const ezRTTI* pType = ezResourceManager::FindResourceForAssetType(pMsg1->m_sResourceType);
     if (auto hResource = ezResourceManager::GetExistingResourceByType(pType, pMsg1->m_sResourceID); hResource.IsValid())
     {
+      // The check whether a file is outdated only has a resolution of seconds. Shaders may be regenerated faster than that,
+      // for example when a Visual Shader is saved multiple times in a row.
+      // Their permutations are only reloaded, if the content of the shader has changed.
+      const bool bForce = pType->IsDerivedFrom<ezShaderResource>();
+
       // reload existing resources
-      ezResourceManager::ReloadResource(pType, hResource, false);
+      ezResourceManager::ReloadResource(pType, hResource, bForce);
 
       // ReloadResource() only makes sure to UNLOAD a resource, but if it isn't directly polled for, it won't get LOADED again
       // for most resource types this is fine, but some types need to get LOADED again to set up data that sticks around even while they are unloaded

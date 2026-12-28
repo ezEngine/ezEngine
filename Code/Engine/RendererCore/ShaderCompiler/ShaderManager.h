@@ -55,13 +55,15 @@ public:
   ///
   /// If bAllowFallback is true and the exact permutation is not available, a fallback
   /// permutation may be returned.
+  ///
+  /// If the content of the shader has changed since the permutation was last requested, the permutation is reloaded as well.
   static ezShaderPermutationResourceHandle PreloadSinglePermutation(
     ezShaderResourceHandle hShader, const ezHashTable<ezHashedString, ezHashedString>& permVars, bool bAllowFallback);
 
 private:
   static ezUInt32 FilterPermutationVars(ezArrayPtr<const ezHashedString> usedVars, const ezHashTable<ezHashedString, ezHashedString>& permVars,
     ezDynamicArray<ezPermutationVar>& out_FilteredPermutationVariables);
-  static ezShaderPermutationResourceHandle PreloadSinglePermutationInternal(ezStringView sResourceId, ezUInt64 uiResourceIdHash, ezUInt32 uiPermutationHash, ezArrayPtr<ezPermutationVar> filteredPermutationVariables);
+  static ezShaderPermutationResourceHandle PreloadSinglePermutationInternal(ezStringView sResourceId, ezUInt64 uiResourceIdHash, ezUInt32 uiPermutationHash, ezArrayPtr<ezPermutationVar> filteredPermutationVariables, ezUInt64 uiShaderContentHash);
 
   static bool s_bEnableRuntimeCompilation;
   static ezString s_sPlatform;

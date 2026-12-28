@@ -300,6 +300,20 @@ bool ezResourceManager::ReloadResource(ezResource* pResource, bool bForce)
   if (pLoader == nullptr)
     return false;
 
+  if (bForce && IsQueuedForLoading(pResource))
+  {
+    LoadingInfo li;
+    li.m_pResource = pResource;
+
+    if (s_pState->m_LoadingQueue.IndexOf(li) == ezInvalidIndex)
+    {
+      // A task is already working on loading this resource. It may have read outdated data already (or not use the custom loader),
+      // so do another reload once it is done. Note that the resource is typically in the 'unloaded' state during this time.
+      s_pState->m_ResourcesToReloadAfterLoading.Insert(ezTypelessResourceHandle(pResource));
+      return false;
+    }
+  }
+
   // no need to reload resources that are not loaded so far
   if (pResource->GetLoadingState() == ezResourceState::Unloaded)
     return false;

@@ -18,7 +18,11 @@ public:
   ezShaderTypeRegistry();
   ~ezShaderTypeRegistry();
 
-  const ezRTTI* GetShaderType(ezStringView sShaderPath);
+  /// Returns the phantom type that contains the material parameters of the given shader. The type is updated, if the shader file has changed.
+  ///
+  /// If bAllowMissingFile is set and the file doesn't exist (yet), a type without any properties is returned.
+  /// The next call after the file was created will then patch the type and all its instances. In this case sShaderPath has to be absolute.
+  const ezRTTI* GetShaderType(ezStringView sShaderPath, bool bAllowMissingFile = false);
   const ezRTTI* GetShaderBaseType() const { return m_pBaseType; }
 
 private:
@@ -33,7 +37,7 @@ private:
     ezTimestamp m_fileModifiedTime;
     const ezRTTI* m_pType = nullptr;
   };
-  void UpdateShaderType(ShaderData& data);
+  void UpdateShaderType(ShaderData& data, bool bAllowMissingFile = false);
 
   void RegisterBaseType();
   void PhantomTypeRegistryEventHandler(const ezPhantomRttiManagerEvent& e);

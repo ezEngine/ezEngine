@@ -296,7 +296,7 @@ void ezShaderTypeRegistry::PluginEventHandler(const ezPluginEvent& e)
   }
 }
 
-const ezRTTI* ezShaderTypeRegistry::GetShaderType(ezStringView sShaderPath0)
+const ezRTTI* ezShaderTypeRegistry::GetShaderType(ezStringView sShaderPath0, bool bAllowMissingFile)
 {
   if (sShaderPath0.IsEmpty())
     return nullptr;
@@ -317,7 +317,7 @@ const ezRTTI* ezShaderTypeRegistry::GetShaderType(ezStringView sShaderPath0)
   {
     ezFileStats Stats;
     if (ezOSFile::GetFileStats(it.Value().m_sAbsShaderPath, Stats).Succeeded() &&
-        !Stats.m_LastModificationTime.Compare(it.Value().m_fileModifiedTime, ezTimestamp::CompareMode::FileTimeEqual))
+        !Stats.m_LastModificationTime.Compare(it.Value().m_fileModifiedTime, ezTimestamp::CompareMode::Identical))
     {
       UpdateShaderType(it.Value());
     }
@@ -337,19 +337,25 @@ const ezRTTI* ezShaderTypeRegistry::GetShaderType(ezStringView sShaderPath0)
     it = m_ShaderTypes.Insert(sShaderPath, ShaderData());
     it.Value().m_sShaderPath = sShaderPath;
     it.Value().m_sAbsShaderPath = sAbsPath;
-    UpdateShaderType(it.Value());
+    UpdateShaderType(it.Value(), bAllowMissingFile);
+  }
+
+  if (it.Value().m_pType == nullptr && bAllowMissingFile)
+  {
+    UpdateShaderType(it.Value(), bAllowMissingFile);
   }
 
   return it.Value().m_pType;
 }
 
-void ezShaderTypeRegistry::UpdateShaderType(ShaderData& data)
+void ezShaderTypeRegistry::UpdateShaderType(ShaderData& data, bool bAllowMissingFile)
 {
   EZ_LOG_BLOCK("Updating Shader Parameters", data.m_sShaderPath.GetData());
 
   ezTempHybridArray<ezShaderParser::ParameterDefinition, 16> parameters;
   ezTempHybridArray<ezShaderParser::EnumDefinition, 4> enumDefinitions;
 
+  if (!bAllowMissingFile || ezOSFile::ExistsFile(data.m_sAbsShaderPath))
   {
     ezFileStats Stats;
     bool bStat = ezOSFile::GetFileStats(data.m_sAbsShaderPath, Stats).Succeeded();

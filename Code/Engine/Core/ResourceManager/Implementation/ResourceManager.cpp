@@ -519,6 +519,20 @@ void ezResourceManager::PerFrameUpdate()
     s_pState->m_ResourcesToUnloadOnMainThread.Clear();
   }
 
+  if (!s_pState->m_ResourcesToReloadAfterLoading.IsEmpty())
+  {
+    EZ_LOCK(s_ResourceMutex);
+
+    // resources that are still being loaded are added again by ReloadResource()
+    ezHashSet<ezTypelessResourceHandle> resourcesToReload;
+    resourcesToReload.Swap(s_pState->m_ResourcesToReloadAfterLoading);
+
+    for (const ezTypelessResourceHandle& hResource : resourcesToReload)
+    {
+      ReloadResource(hResource.m_pResource, true);
+    }
+  }
+
   if (s_pState->m_AutoFreeUnusedTimeout.IsPositive())
   {
     FreeUnusedResources(s_pState->m_AutoFreeUnusedTimeout, s_pState->m_AutoFreeUnusedThreshold);
@@ -668,6 +682,11 @@ void ezResourceManager::OnEngineShutdown()
   ExecuteAllResourceCleanupCallbacks();
 
   EngineAboutToShutdown();
+
+  {
+    EZ_LOCK(s_ResourceMutex);
+    s_pState->m_ResourcesToReloadAfterLoading.Clear();
+  }
 
   // unload all resources until there are no more that can be unloaded
   FreeAllUnusedResources();

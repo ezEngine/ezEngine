@@ -11,6 +11,7 @@ enum class ezDependencyFileVersion : ezUInt8
   Version0 = 0,
   Version1,
   Version2, ///< added 'sum' time
+  Version3, ///< time stamps are stored in microseconds instead of seconds
 
   ENUM_COUNT,
   Current = ENUM_COUNT - 1,
@@ -24,8 +25,15 @@ ezDependencyFile::ezDependencyFile()
   Clear();
 }
 
+void ezDependencyFile::ClearTimeStampCache()
+{
+  EZ_LOCK(s_FileTimestampsLock);
+  s_FileTimestamps.Clear();
+}
+
 void ezDependencyFile::Clear()
 {
+  m_TimeStampUnit = ezSIUnitOfTime::Microsecond;
   m_iMaxTimeStampStored = 0;
   m_uiSumTimeStampStored = 0;
   m_AssetTransformDependencies.Clear();
@@ -43,6 +51,7 @@ void ezDependencyFile::StoreCurrentTimeStamp()
 {
   EZ_LOG_BLOCK("ezDependencyFile::StoreCurrentTimeStamp");
 
+  m_TimeStampUnit = ezSIUnitOfTime::Microsecond;
   m_iMaxTimeStampStored = 0;
   m_uiSumTimeStampStored = 0;
 
@@ -57,7 +66,7 @@ void ezDependencyFile::StoreCurrentTimeStamp()
     if (RetrieveFileTimeStamp(sFile, ts).Failed())
       continue;
 
-    const ezInt64 time = ts.GetInt64(ezSIUnitOfTime::Second);
+    const ezInt64 time = ts.GetInt64(m_TimeStampUnit);
     m_iMaxTimeStampStored = ezMath::Max<ezInt64>(m_iMaxTimeStampStored, time);
     m_uiSumTimeStampStored += (ezUInt64)time;
   }
@@ -78,12 +87,12 @@ bool ezDependencyFile::HasAnyFileChanged() const
     if (RetrieveFileTimeStamp(sFile, ts).Failed())
       continue;
 
-    const ezInt64 time = ts.GetInt64(ezSIUnitOfTime::Second);
+    const ezInt64 time = ts.GetInt64(m_TimeStampUnit);
 
     if (time > m_iMaxTimeStampStored)
     {
       ezLog::Dev("Detected file change in '{0}' (TimeStamp {1} > MaxTimeStamp {2})", ezArgSensitive(sFile, "File"),
-        ts.GetInt64(ezSIUnitOfTime::Second), m_iMaxTimeStampStored);
+        time, m_iMaxTimeStampStored);
       return true;
     }
 
@@ -101,7 +110,9 @@ bool ezDependencyFile::HasAnyFileChanged() const
 
 ezResult ezDependencyFile::WriteDependencyFile(ezStreamWriter& inout_stream) const
 {
-  inout_stream << (ezUInt8)ezDependencyFileVersion::Current;
+  // the time stamps may have been read from an older file, in which case they are still in seconds
+  const ezDependencyFileVersion version = (m_TimeStampUnit == ezSIUnitOfTime::Second) ? ezDependencyFileVersion::Version2 : ezDependencyFileVersion::Current;
+  inout_stream << (ezUInt8)version;
 
   inout_stream << m_iMaxTimeStampStored;
   inout_stream << m_uiSumTimeStampStored;
@@ -125,6 +136,8 @@ ezResult ezDependencyFile::ReadDependencyFile(ezStreamReader& inout_stream)
   }
 
   EZ_ASSERT_DEV(uiVersion <= (ezUInt8)ezDependencyFileVersion::Current, "Invalid file version {0}", uiVersion);
+
+  m_TimeStampUnit = (uiVersion >= (ezUInt8)ezDependencyFileVersion::Version3) ? ezSIUnitOfTime::Microsecond : ezSIUnitOfTime::Second;
 
   inout_stream >> m_iMaxTimeStampStored;
 

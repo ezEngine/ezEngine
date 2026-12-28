@@ -708,14 +708,7 @@ void ezProjectAction::Execute(const ezVariant& value)
     {
       ezQtUiServices::GetSingleton()->ShowAllDocumentsTemporaryStatusBarMessage("Reloading Resources...", ezTime::MakeFromSeconds(5));
 
-      ezSimpleConfigMsgToEngine msg;
-      msg.m_sWhatToDo = "ReloadResources";
-      msg.m_sPayload = "ReloadAllResources";
-      ezEditorEngineProcessConnection::GetSingleton()->SendMessage(&msg);
-
-      ezEditorAppEvent e;
-      e.m_Type = ezEditorAppEvent::Type::ReloadResources;
-      ezQtEditorApp::GetSingleton()->m_Events.Broadcast(e);
+      ezQtEditorApp::GetSingleton()->ReloadEngineResources();
 
       // keep this here to make live color palette editing available, when needed
       if (false)

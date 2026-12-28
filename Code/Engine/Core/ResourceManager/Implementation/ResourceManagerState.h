@@ -4,6 +4,7 @@
 EZ_CORE_INTERNAL_HEADER
 
 #include <Core/ResourceManager/ResourceManager.h>
+#include <Foundation/Containers/HashSet.h>
 
 class ezResourceManagerState
 {
@@ -66,6 +67,9 @@ private:
 
   ezDynamicArray<ezResource*> m_LoadedResourceOfTypeTempContainer;
   ezHashTable<ezTempHashedString, const ezRTTI*> m_ResourcesToUnloadOnMainThread;
+
+  /// Resources for which a forced reload was requested while they were already being loaded.
+  ezHashSet<ezTypelessResourceHandle> m_ResourcesToReloadAfterLoading;
 
   const ezRTTI* m_pFreeUnusedLastType = nullptr;
   ezTempHashedString m_sFreeUnusedLastResourceID;

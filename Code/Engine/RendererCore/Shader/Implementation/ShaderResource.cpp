@@ -1,5 +1,6 @@
 #include <RendererCore/RendererCorePCH.h>
 
+#include <Foundation/IO/DependencyFile.h>
 #include <RendererCore/Shader/ShaderResource.h>
 #include <RendererCore/ShaderCompiler/ShaderParser.h>
 #include <RendererFoundation/Device/Device.h>
@@ -21,6 +22,7 @@ ezResourceLoadDesc ezShaderResource::UnloadData(Unload WhatToUnload)
 {
   m_bShaderResourceIsValid = false;
   m_PermutationVarsUsed.Clear();
+  m_pLayout = nullptr;
 
   ezResourceLoadDesc res;
   res.m_uiQualityLevelsDiscardable = 0;
@@ -37,6 +39,10 @@ ezResourceLoadDesc ezShaderResource::UpdateContent(ezStreamReader* stream)
   res.m_uiQualityLevelsLoadable = 0;
 
   m_bShaderResourceIsValid = false;
+  m_pLayout = nullptr;
+
+  // the shader file may just have been modified, make sure that its permutations detect the change
+  ezDependencyFile::ClearTimeStampCache();
 
   if (stream == nullptr)
   {
@@ -50,6 +56,11 @@ ezResourceLoadDesc ezShaderResource::UpdateContent(ezStreamReader* stream)
 
   ezString sContent;
   sContent.ReadAll(*stream);
+
+  {
+    const char* szFirstLineEnd = sContent.FindSubString("\n");
+    m_uiContentHash = ezHashingUtils::StringHash(szFirstLineEnd != nullptr ? ezStringView(szFirstLineEnd) : sContent.GetView());
+  }
 
   ezShaderHelper::ezTextSectionizer Sections;
   ezShaderHelper::GetShaderSections(sContent.GetData(), Sections);
