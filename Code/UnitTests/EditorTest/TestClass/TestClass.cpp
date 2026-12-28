@@ -163,6 +163,9 @@ ezResult ezEditorTest::InitializeTest()
 
 ezResult ezEditorTest::DeInitializeTest()
 {
+  // Test objects are never destroyed before the check for memory leaks, so an image that was not consumed by GetImage() would be reported.
+  m_CapturedImage.Clear();
+
   ezQtUiServices::s_TickEvent.RemoveEventHandler(m_UIServicesTickEventHandlerID);
   CloseCurrentProject();
 
