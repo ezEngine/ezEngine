@@ -67,7 +67,12 @@ ezResult ezShaderPermutationBinary::Read(ezStreamReader& inout_stream, bool& out
   if (inout_stream.ReadBytes(&uiVersion, sizeof(ezUInt8)) != sizeof(ezUInt8))
     return EZ_FAILURE;
 
-  EZ_ASSERT_DEV(uiVersion <= ezShaderPermutationBinaryVersion::Current, "Wrong Version {0}", uiVersion);
+  // This happens when the shader cache was written by a newer build, e.g. after switching branches.
+  if (uiVersion > ezShaderPermutationBinaryVersion::Current)
+  {
+    ezLog::Warning("Shader permutation binary has unsupported version {0}", uiVersion);
+    return EZ_FAILURE;
+  }
 
   out_bOldVersion = uiVersion != ezShaderPermutationBinaryVersion::Current;
 

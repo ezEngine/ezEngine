@@ -107,7 +107,12 @@ ezResult ezShaderStageBinary::Read(ezStreamReader& inout_stream)
     return EZ_FAILURE;
   }
 
-  EZ_ASSERT_DEV(uiVersion <= ezShaderStageBinary::VersionCurrent, "Wrong Version {0}", uiVersion);
+  // This happens when the shader cache was written by a newer build, e.g. after switching branches.
+  if (uiVersion > ezShaderStageBinary::VersionCurrent)
+  {
+    ezLog::Warning("Shader stage binary has unsupported version {0}", uiVersion);
+    return EZ_FAILURE;
+  }
 
   inout_stream >> m_uiSourceHash;
 
@@ -253,7 +258,7 @@ ezShaderStageBinary* ezShaderStageBinary::LoadStageBinary(ezGALShaderStage::Enum
     ezShaderStageBinary shaderStageBinary;
     if (shaderStageBinary.Read(StageFileIn).Failed())
     {
-      ezLog::Error("Could not read shader stage file '{0}'", sShaderStageFile);
+      ezLog::Warning("Could not read shader stage file '{0}'", sShaderStageFile);
       return nullptr;
     }
 

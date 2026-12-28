@@ -120,7 +120,7 @@ ezResult ezDependencyFile::ReadDependencyFile(ezStreamReader& inout_stream)
 
   if (uiVersion > (ezUInt8)ezDependencyFileVersion::Current)
   {
-    ezLog::Error("Dependency file has incorrect file version ({0})", uiVersion);
+    ezLog::Warning("Dependency file has incorrect file version ({0})", uiVersion);
     return EZ_FAILURE;
   }
 

@@ -240,6 +240,7 @@ ezResourceLoadData ezShaderPermutationResourceLoader::OpenDataStream(const ezRes
   ezShaderPermutationBinary permutationBinary;
 
   bool bNeedsCompilation = true;
+  bool bForceCompilation = false;
   bool bOldVersion = false;
 
   {
@@ -272,21 +273,41 @@ ezResourceLoadData ezShaderPermutationResourceLoader::OpenDataStream(const ezRes
 
     if (permutationBinary.Read(File, bOldVersion).Failed())
     {
-      ezLog::Error("Shader Permutation '{0}': Could not read shader permutation binary", pResource->GetResourceID());
+      ezLog::Warning("Shader Permutation '{0}': Could not read shader permutation binary, recompiling shader.", pResource->GetResourceID());
 
+      // The file dependencies are not available, if reading failed, so checking them for changes would never trigger a recompilation.
       bNeedsCompilation = true;
+      bForceCompilation = true;
     }
 
     if (bOldVersion)
     {
       ezLog::Dev("Shader Permutation Binary version is outdated, recompiling shader.");
       bNeedsCompilation = true;
+      bForceCompilation = true;
+    }
+
+    // The permutation can be valid, even though the stage binaries that it references are missing or were written by an incompatible build.
+    if (!bForceCompilation && ezShaderManager::IsRuntimeCompilationEnabled())
+    {
+      for (ezUInt32 stage = ezGALShaderStage::VertexShader; stage < ezGALShaderStage::ENUM_COUNT; ++stage)
+      {
+        const ezUInt32 uiStageHash = permutationBinary.m_uiShaderStageHashes[stage];
+
+        if (uiStageHash != 0 && ezShaderStageBinary::LoadStageBinary((ezGALShaderStage::Enum)stage, uiStageHash, ezShaderManager::GetActivePlatform()) == nullptr)
+        {
+          ezLog::Warning("Shader Permutation '{0}': Stage '{1}' could not be loaded, recompiling shader.", pResource->GetResourceID(), ezGALShaderStage::Names[stage]);
+          bNeedsCompilation = true;
+          bForceCompilation = true;
+          break;
+        }
+      }
     }
   }
 
   if (bNeedsCompilation)
   {
-    if (RunCompiler(pResource, permutationBinary, bOldVersion).Failed())
+    if (RunCompiler(pResource, permutationBinary, bForceCompilation).Failed())
       return res;
 
     ezFileReader File;
