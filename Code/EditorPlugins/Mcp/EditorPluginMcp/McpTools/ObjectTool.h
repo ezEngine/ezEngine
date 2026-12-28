@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Foundation/Types/Uuid.h>
 #include <Mcp/McpTool.h>
 
 class ezDocument;
@@ -19,7 +20,7 @@ class ezAbstractProperty;
 /// response - the same listing/detail split the rest of the tools use.
 ///
 /// Modifications go through the document's ezObjectCommandAccessor, so each one is a single undoable
-/// transaction. Nothing here saves; that stays an explicit ezMcpDocumentTool call.
+/// transaction, or all of them one together with object_modify_batch. Nothing here saves; that stays an explicit ezMcpDocumentTool call.
 class ezMcpObjectTool : public ezMcpToolProvider
 {
   EZ_ADD_DYNAMIC_REFLECTION(ezMcpObjectTool, ezMcpToolProvider);
@@ -32,22 +33,32 @@ private:
   void ExecuteTree(const ezVariantDictionary& arguments, ezMcpToolResult& out_result);
   void ExecuteReadProperties(const ezVariantDictionary& arguments, ezMcpToolResult& out_result);
   void ExecuteModify(const ezVariantDictionary& arguments, ezMcpToolResult& out_result);
+  void ExecuteModifyBatch(const ezVariantDictionary& arguments, ezMcpToolResult& out_result);
   void ExecuteUndo(const ezVariantDictionary& arguments, ezMcpToolResult& out_result);
+
+  /// Applies one object_modify operation to an already looked up, writable document.
+  ///
+  /// \param bInBatch The caller has a transaction open, so none is started here. A failed operation then leaves whatever it did
+  ///        in that transaction, and the caller has to cancel it. A nested transaction would not work here: cancelling one in
+  ///        ezCommandHistory undoes its commands, but leaves it in the parent, which would undo or redo them a second time.
+  /// \param out_addedObject The object that 'addObject' or 'duplicateObject' created. Untouched otherwise.
+  void ApplyModify(const ezVariantDictionary& arguments, ezDocument* pDocument, bool bInBatch, ezUuid& out_addedObject, ezMcpToolResult& out_result);
 
   /// Deletes one object, wherever it sits in the document.
   ///
   /// This and the two below are split out of ExecuteModify() because they address an object rather than
   /// a property of one: 'property' either does not apply or names a property of a *different* object,
   /// so the lookup ExecuteModify() does before dispatching would be wrong for them.
-  void ExecuteDeleteObject(ezDocument* pDocument, const ezDocumentObject* pObject, ezObjectAccessorBase* pAccessor, ezMcpToolResult& out_result);
+  void ExecuteDeleteObject(ezDocument* pDocument, const ezDocumentObject* pObject, ezObjectAccessorBase* pAccessor, bool bInBatch,
+    ezMcpToolResult& out_result);
 
   /// Moves one object to a different parent, or to a different place under the same one.
   void ExecuteMoveObject(const ezVariantDictionary& arguments, ezDocument* pDocument, const ezDocumentObject* pObject,
-    ezObjectAccessorBase* pAccessor, ezMcpToolResult& out_result);
+    ezObjectAccessorBase* pAccessor, bool bInBatch, ezMcpToolResult& out_result);
 
   /// Copies one object, with everything below it, into a parent.
   void ExecuteDuplicateObject(const ezVariantDictionary& arguments, ezDocument* pDocument, const ezDocumentObject* pObject,
-    ezMcpToolResult& out_result);
+    bool bInBatch, ezUuid& out_addedObject, ezMcpToolResult& out_result);
 
   /// Writes one object of the hierarchy and, while there is depth and budget left, its children.
   ///
