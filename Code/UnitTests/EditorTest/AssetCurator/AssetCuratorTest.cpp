@@ -1013,7 +1013,8 @@ void ezEditorAssetCuratorTest::BackgroundTransformOrder()
   // A broken texture prevents the transform of its material, but not of the mesh that uses the material.
   ezTestLogInterface log;
   log.IgnoreMessage("OrderBroken");
-  log.IgnoreMessage("Failure to load image data");
+  log.IgnoreMessage("Failure to load image data"); // Windows (WIC)
+  log.IgnoreMessage("stb_image failed to load");   // other platforms
   ezTestLogSystemScope logSystemScope(&log, true);
 
   {
@@ -1132,8 +1133,9 @@ void ezEditorAssetCuratorTest::BackgroundOpenDocumentsFirst()
 {
   // Everything that an open document uses is transformed before all other assets, regardless of the priority of the asset types.
   ezTestLogInterface log;
-  log.IgnoreMessage("OrderBroken"); // the previous sub-test leaves broken assets behind
-  log.IgnoreMessage("Failure to load image data");
+  log.IgnoreMessage("OrderBroken");                // the previous sub-test leaves broken assets behind
+  log.IgnoreMessage("Failure to load image data"); // Windows (WIC)
+  log.IgnoreMessage("stb_image failed to load");   // other platforms
   ezTestLogSystemScope logSystemScope(&log, true);
 
   // texture, material and mesh of each group
