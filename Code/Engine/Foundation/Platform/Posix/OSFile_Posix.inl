@@ -351,10 +351,10 @@ ezResult ezOSFile::InternalGetFileStats(ezStringView sFileOrFolder, ezFileStats&
   out_Stats.m_sParentPath = sFileOrFolder;
   out_Stats.m_sParentPath.PathParentDirectory();
   out_Stats.m_sName = ezPathUtils::GetFileNameAndExtension(sFileOrFolder); // no OS support, so just pass it through
-#    ifdef __USE_XOPEN2K8
-  out_Stats.m_LastModificationTime = ezTimestamp::MakeFromInt(tempStat.st_mtim.tv_sec * 1000000000ull + tempStat.st_mtim.tv_nsec, ezSIUnitOfTime::Nanosecond);
+#    if EZ_ENABLED(EZ_PLATFORM_OSX)
+  out_Stats.m_LastModificationTime = ezTimestamp::MakeFromInt(tempStat.st_mtimespec.tv_sec * 1000000000ull + tempStat.st_mtimespec.tv_nsec, ezSIUnitOfTime::Nanosecond);
 #    else
-  out_Stats.m_LastModificationTime = ezTimestamp::MakeFromInt(tempStat.st_mtime, ezSIUnitOfTime::Second);
+  out_Stats.m_LastModificationTime = ezTimestamp::MakeFromInt(tempStat.st_mtim.tv_sec * 1000000000ull + tempStat.st_mtim.tv_nsec, ezSIUnitOfTime::Nanosecond);
 #    endif
   return EZ_SUCCESS;
 }
