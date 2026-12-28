@@ -95,9 +95,11 @@ void ezPointLightVisualizerAdapter::Update()
 void ezPointLightVisualizerAdapter::UpdateGizmoTransform()
 {
   // Range sphere encompasses the full attenuation volume (includes half the tube length when tubed).
+  // Lights are always scaled uniformly, using the largest axis.
   ezTransform t = GetObjectTransform();
+  const float fScale = t.GetMaxScale();
   const float fBoundingRadius = m_fDisplayRange + m_fLength * 0.5f;
-  t.m_vScale *= fBoundingRadius;
+  t.m_vScale.Set(fBoundingRadius * fScale);
   m_hRangeGizmo.SetTransformation(t);
 
   if (!m_bIsTube)
@@ -110,8 +112,8 @@ void ezPointLightVisualizerAdapter::UpdateGizmoTransform()
   baseTransform.m_qRotation = baseTransform.m_qRotation * rotToX;
 
   // Clamp to tiny non-zero scales so the gizmo primitives remain renderable when only one of length/radius is set.
-  const float fLength = ezMath::Max(m_fLength, 0.001f);
-  const float fRadius = ezMath::Max(m_fRadius, 0.001f);
+  const float fLength = ezMath::Max(m_fLength * fScale, 0.001f);
+  const float fRadius = ezMath::Max(m_fRadius * fScale, 0.001f);
 
   ezTransform tMid = baseTransform;
   tMid.m_vScale.x = fRadius;

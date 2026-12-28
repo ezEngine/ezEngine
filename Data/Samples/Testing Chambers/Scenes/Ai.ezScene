@@ -14,7 +14,7 @@ o
 			s{"{ 93c2e641-1f6a-43c8-bad0-7b7e9762daae }"}
 		}
 		Uuid %DocumentID{u4{14156501856797205539,10398819186738443508}}
-		u4 %Hash{17532929506059775681}
+		u4 %Hash{18307227505573359210}
 		VarArray %MetaInfo{}
 		VarArray %Outputs{}
 		VarArray %PackageDeps
@@ -657,12 +657,12 @@ o
 		b %CastShadows{1}
 		f %ConstantBias{0xCDCCCC3D}
 		ColorGamma %EffectiveColor{u1{255,255,255,255}}
-		f %Intensity{0x00007A44}
+		f %Intensity{0x0000DE42}
 		f %Length{0}
 		ColorGamma %LightColor{u1{88,199,255,255}}
 		f %PenumbraSize{0xCDCCCC3D}
 		f %Radius{0}
-		f %Range{0x00002041}
+		f %Range{0xDF4F5540}
 		f %ShadowFadeOutRange{0}
 		f %SlopeBias{0x0000803E}
 		f %SpecularMultiplier{0x0000803F}

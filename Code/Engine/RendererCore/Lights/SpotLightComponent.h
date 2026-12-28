@@ -54,7 +54,7 @@ public:
   void SetRange(float fRange); // [ property ]
   float GetRange() const;      // [ property ]
 
-  /// Returns the final radius of the lightsource.
+  /// Returns the final radius of the lightsource in world space, i.e. including the global scale of the owner object.
   float GetEffectiveRange() const;
 
   /// Radius of the emitter disc at the spot light's origin. A non-zero value produces softer specular highlights and area-light style shading. Does not affect attenuation.
@@ -99,7 +99,7 @@ protected:
   void DeleteCookie();
 
   float m_fRange = 0.0f;
-  float m_fEffectiveRange = 0.0f;
+  float m_fEffectiveRange = 0.0f; // unscaled
   float m_fShadowFadeOutRange = 0.0f;
   float m_fRadius = 0.0f;
 

@@ -182,11 +182,14 @@ void ezFillLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) c
   if (msg.m_OverrideCategory != ezInvalidRenderDataCategory || msg.m_pView->GetCameraUsageHint() == ezCameraUsageHint::Shadow)
     return;
 
-  if ((m_LightMode == ezFillLightMode::Additive && ezMath::IsZero(m_fIntensity, ezMath::DefaultEpsilon<float>())) || m_fRange <= 0.0f)
+  // The falloff is relative to the range, so the intensity doesn't need to be scaled.
+  const float fRange = m_fRange * GetOwner()->GetGlobalTransformSimd().GetMaxScale();
+
+  if ((m_LightMode == ezFillLightMode::Additive && ezMath::IsZero(m_fIntensity, ezMath::DefaultEpsilon<float>())) || fRange <= 0.0f)
     return;
 
   const ezTransform t = GetOwner()->GetGlobalTransform();
-  const ezBoundingSphere bs = ezBoundingSphere::MakeFromCenterAndRadius(t.m_vPosition, m_fRange);
+  const ezBoundingSphere bs = ezBoundingSphere::MakeFromCenterAndRadius(t.m_vPosition, fRange);
 
   const float fScreenSpaceSize = ezLightComponent::CalculateScreenSpaceSize(bs, *msg.m_pView->GetCullingCamera());
 
@@ -204,7 +207,7 @@ void ezFillLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) c
   pRenderData->m_LightColor = GetEffectiveColor();
   pRenderData->m_LightMode = m_LightMode;
   pRenderData->m_fIntensity = m_fIntensity;
-  pRenderData->m_fRange = m_fRange;
+  pRenderData->m_fRange = fRange;
   pRenderData->m_fFalloffExponent = m_fFalloffExponent;
   pRenderData->m_fDirectionality = m_fDirectionality;
 

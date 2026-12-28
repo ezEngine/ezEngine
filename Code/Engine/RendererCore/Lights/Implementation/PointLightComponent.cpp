@@ -68,7 +68,7 @@ float ezPointLightComponent::GetRange() const
 
 float ezPointLightComponent::GetEffectiveRange() const
 {
-  return m_fEffectiveRange;
+  return m_fEffectiveRange * GetGlobalLightScale();
 }
 
 void ezPointLightComponent::SetLength(float fLength)
@@ -111,20 +111,23 @@ void ezPointLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) 
   if (msg.m_OverrideCategory != ezInvalidRenderDataCategory || msg.m_pView->GetCameraUsageHint() == ezCameraUsageHint::Shadow)
     return;
 
-  if (m_fIntensity <= 0.0f || m_fEffectiveRange <= 0.0f)
+  const float fScale = GetGlobalLightScale();
+  const float fRange = m_fEffectiveRange * fScale;
+
+  if (m_fIntensity <= 0.0f || fRange <= 0.0f)
     return;
 
   const ezTransform t = GetOwner()->GetGlobalTransform();
   const bool bIsTubeLight = (m_fLength > 0.0f || m_fRadius > 0.0f);
   // Clamp to minimum to avoid degenerate TubeLightShading shader math (division by zero when halfLength=0)
-  const float fEffectiveLength = bIsTubeLight ? ezMath::Max(m_fLength, 0.001f) : 0.0f;
-  const float fEffectiveRadius = bIsTubeLight ? ezMath::Max(m_fRadius, 0.001f) : 0.0f;
-  const float fBoundingRadius = m_fEffectiveRange + fEffectiveLength * 0.5f;
+  const float fEffectiveLength = bIsTubeLight ? ezMath::Max(m_fLength * fScale, 0.001f) : 0.0f;
+  const float fEffectiveRadius = bIsTubeLight ? ezMath::Max(m_fRadius * fScale, 0.001f) : 0.0f;
+  const float fBoundingRadius = fRange + fEffectiveLength * 0.5f;
 
   const ezBoundingSphere bounds = ezBoundingSphere::MakeFromCenterAndRadius(t.m_vPosition, fBoundingRadius);
   const float fScreenSpaceSize = CalculateScreenSpaceSize(bounds, *msg.m_pView->GetCullingCamera());
   float fShadowScreenSize = 0.0f;
-  const float fShadowFadeOut = CalculateShadowFadeOut(bounds, m_fShadowFadeOutRange, *msg.m_pView->GetCullingCamera(), fShadowScreenSize);
+  const float fShadowFadeOut = CalculateShadowFadeOut(bounds, m_fShadowFadeOutRange * fScale, *msg.m_pView->GetCullingCamera(), fShadowScreenSize);
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   VisualizeScreenSpaceSize(msg.m_pView->GetHandle(), bounds, fScreenSpaceSize, fShadowScreenSize, fShadowFadeOut);
@@ -133,9 +136,9 @@ void ezPointLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) 
   auto pRenderData = msg.m_pRenderDataManager->CreateRenderDataForThisFrame<ezPointLightRenderData>(GetOwner());
 
   pRenderData->m_LightColor = GetEffectiveColor();
-  pRenderData->m_fIntensity = m_fIntensity;
+  pRenderData->m_fIntensity = m_fIntensity * ezMath::Square(fScale);
   pRenderData->m_fSpecularMultiplier = m_fSpecularMultiplier;
-  pRenderData->m_fRange = m_fEffectiveRange;
+  pRenderData->m_fRange = fRange;
   pRenderData->m_qGlobalRotation = t.m_qRotation;
   pRenderData->m_fLength = fEffectiveLength;
   pRenderData->m_fRadius = fEffectiveRadius;

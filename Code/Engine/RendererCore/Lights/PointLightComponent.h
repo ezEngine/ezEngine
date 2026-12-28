@@ -50,7 +50,7 @@ public:
   void SetRange(float fRange); // [ property ]
   float GetRange() const;      // [ property ]
 
-  /// Returns the final radius of the lightsource.
+  /// Returns the final radius of the lightsource in world space, i.e. including the global scale of the owner object.
   float GetEffectiveRange() const;
 
   /// Sets the length of the tube. Zero means the light is a point light.
@@ -77,7 +77,7 @@ protected:
   float m_fLength = 0.0f;
   float m_fRadius = 0.0f;
   float m_fRange = 0.0f;
-  float m_fEffectiveRange = 0.0f;
+  float m_fEffectiveRange = 0.0f; // unscaled
   float m_fShadowFadeOutRange = 0.0f;
 
   // ezTextureCubeResourceHandle m_hProjectedTexture;

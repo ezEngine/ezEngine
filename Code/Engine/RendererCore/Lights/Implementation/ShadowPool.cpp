@@ -159,6 +159,13 @@ static float ShadowMapScaleFromScreenSpaceSize(float fScreenSpaceSize, const ezV
   return ezMath::Clamp(fScaleFromScreenSize * fScaleFromView, s_fMinRelativeShadowMapSize, 1.0f);
 }
 
+static float GetNearPlane(float fFarPlane)
+{
+  ///\todo expose somewhere
+  // lights with a small scale can have a range that is shorter than the default near plane distance
+  return ezMath::Min(0.1f, fFarPlane * 0.5f);
+}
+
 static float AddSafeBorder(ezAngle fov, float fPenumbraSize)
 {
   float fHalfHeight = ezMath::Tan(fov * 0.5f);
@@ -588,9 +595,8 @@ ezUInt32 ezShadowPool::AddPointLight(const ezPointLightComponent* pPointLight, f
   float fPenumbraSize = ezMath::Max(pPointLight->GetPenumbraSize(), (0.5f / s_uiMinShadowMapSize)); // at least one texel for hardware pcf
   float fFov = AddSafeBorder(ezAngle::MakeFromDegree(90.0f), fPenumbraSize);
 
-  ///\todo expose somewhere
-  float fNearPlane = 0.1f;
   float fFarPlane = pPointLight->GetEffectiveRange();
+  float fNearPlane = GetNearPlane(fFarPlane);
 
   ezStringBuilder tmp;
 
@@ -681,8 +687,8 @@ ezUInt32 ezShadowPool::AddSpotLight(const ezSpotLightComponent* pSpotLight, floa
     ezVec3 vUp = pOwner->GetGlobalDirUp();
 
     float fFov = AddSafeBorder(pSpotLight->GetOuterSpotAngle(), pSpotLight->GetPenumbraSize());
-    float fNearPlane = 0.1f; ///\todo expose somewhere
     float fFarPlane = pSpotLight->GetEffectiveRange();
+    float fNearPlane = GetNearPlane(fFarPlane);
 
     ezCamera& camera = shadowView.m_Camera;
     camera.LookAt(vPosition, vPosition + vForward, vUp);

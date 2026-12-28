@@ -90,7 +90,7 @@ public:
   void SetIntensity(float fIntensity);                // [ property ]
   float GetIntensity() const { return m_fIntensity; } // [ property ]
 
-  /// Sets the radius of the light source.
+  /// Sets the radius of the light source. This is multiplied with the global scale of the owner object.
   void SetRange(float fRange);                                    // [ property ]
   float GetRange() const { return m_fRange; }                     // [ property ]
 

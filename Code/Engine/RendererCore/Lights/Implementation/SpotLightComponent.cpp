@@ -142,7 +142,7 @@ float ezSpotLightComponent::GetRange() const
 
 float ezSpotLightComponent::GetEffectiveRange() const
 {
-  return m_fEffectiveRange;
+  return m_fEffectiveRange * GetGlobalLightScale();
 }
 
 void ezSpotLightComponent::SetRadius(float fRadius)
@@ -237,16 +237,19 @@ void ezSpotLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) c
   if (msg.m_OverrideCategory != ezInvalidRenderDataCategory || msg.m_pView->GetCameraUsageHint() == ezCameraUsageHint::Shadow)
     return;
 
-  if (m_fIntensity <= 0.0f || m_fEffectiveRange <= 0.0f || m_OuterSpotAngle.GetRadian() <= 0.0f)
+  const float fScale = GetGlobalLightScale();
+  const float fRange = m_fEffectiveRange * fScale;
+
+  if (m_fIntensity <= 0.0f || fRange <= 0.0f || m_OuterSpotAngle.GetRadian() <= 0.0f)
     return;
 
   const ezTransform t = GetOwner()->GetGlobalTransform();
-  ezBoundingSphere bounds = CalculateBoundingSphere(t, m_fEffectiveRange);
+  ezBoundingSphere bounds = CalculateBoundingSphere(t, fRange);
   bounds.m_vCenter = (bounds.m_vCenter + t.m_vPosition) * 0.5f; // Halfway between light origin and cone center
 
   const float fScreenSpaceSize = CalculateScreenSpaceSize(bounds, *msg.m_pView->GetCullingCamera());
   float fShadowScreenSize = 0.0f;
-  const float fShadowFadeOut = CalculateShadowFadeOut(bounds, m_fShadowFadeOutRange, *msg.m_pView->GetCullingCamera(), fShadowScreenSize);
+  const float fShadowFadeOut = CalculateShadowFadeOut(bounds, m_fShadowFadeOutRange * fScale, *msg.m_pView->GetCullingCamera(), fShadowScreenSize);
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   VisualizeScreenSpaceSize(msg.m_pView->GetHandle(), bounds, fScreenSpaceSize, fShadowScreenSize, fShadowFadeOut);
@@ -255,12 +258,12 @@ void ezSpotLightComponent::OnMsgExtractRenderData(ezMsgExtractRenderData& msg) c
   auto pRenderData = msg.m_pRenderDataManager->CreateRenderDataForThisFrame<ezSpotLightRenderData>(GetOwner());
 
   pRenderData->m_LightColor = GetEffectiveColor();
-  pRenderData->m_fIntensity = m_fIntensity;
+  pRenderData->m_fIntensity = m_fIntensity * ezMath::Square(fScale);
   pRenderData->m_fSpecularMultiplier = m_fSpecularMultiplier;
 
   pRenderData->m_qGlobalRotation = t.m_qRotation;
-  pRenderData->m_fRange = m_fEffectiveRange;
-  pRenderData->m_fRadius = m_fRadius;
+  pRenderData->m_fRange = fRange;
+  pRenderData->m_fRadius = m_fRadius * fScale;
   pRenderData->m_InnerSpotAngle = m_InnerSpotAngle;
   pRenderData->m_OuterSpotAngle = m_OuterSpotAngle;
   pRenderData->m_CookieId = m_CookieId;

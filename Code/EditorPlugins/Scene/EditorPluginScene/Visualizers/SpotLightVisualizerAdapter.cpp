@@ -80,11 +80,13 @@ void ezSpotLightVisualizerAdapter::Update()
 
 void ezSpotLightVisualizerAdapter::UpdateGizmoTransform()
 {
+  // Lights are always scaled uniformly, using the largest axis.
   ezTransform t = GetObjectTransform();
-  t.m_vScale = t.m_vScale.CompMul(ezVec3(1.0f, m_fAngleScale, m_fAngleScale) * m_fScale);
+  const float fScale = t.GetMaxScale();
+  t.m_vScale = ezVec3(1.0f, m_fAngleScale, m_fAngleScale) * (m_fScale * fScale);
   m_hGizmo.SetTransformation(t);
 
   ezTransform tRadius = GetObjectTransform();
-  tRadius.m_vScale *= m_fRadius;
+  tRadius.m_vScale.Set(m_fRadius * fScale);
   m_hRadiusGizmo.SetTransformation(tRadius);
 }

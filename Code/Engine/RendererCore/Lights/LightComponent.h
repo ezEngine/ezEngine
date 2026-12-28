@@ -25,6 +25,11 @@ public:
 };
 
 /// Base class for dynamic light components.
+///
+/// The global scale of the owner object affects all sizes of a light (range, length, radius, ...). Lights can only be scaled uniformly,
+/// for a non-uniform scale the largest axis is used. The intensity is scaled by the square of the scale, because of the inverse square falloff.
+/// This way a scaled light illuminates an equally scaled environment exactly like the unscaled light does with the unscaled environment.
+/// All properties are the unscaled values.
 class EZ_RENDERERCORE_DLL ezLightComponent : public ezRenderComponent
 {
   EZ_DECLARE_ABSTRACT_COMPONENT_TYPE(ezLightComponent, ezRenderComponent);
@@ -95,6 +100,9 @@ public:
   static float CalculateScreenSpaceSize(const ezBoundingSphere& sphere, const ezCamera& camera);
 
 protected:
+  /// The scale to apply to all sizes of the light source. This is the same scale that is applied to the bounds of the owner.
+  float GetGlobalLightScale() const;
+
   float CalculateShadowFadeOut(const ezBoundingSphere& sphere, float fShadowFadeOutRange, const ezCamera& camera, float& out_fShadowScreenSize) const;
 
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
