@@ -28,6 +28,7 @@ private:
     ST_CollectionUnknownEntry,
     ST_CollectionSceneCycle,
     ST_BrokenAssetInPackageCycle,
+    ST_DuplicateAsset,
   };
 
   virtual void SetupSubTests() override;
@@ -45,6 +46,7 @@ private:
   void CollectionUnknownEntry();
   void CollectionSceneCycle();
   void BrokenAssetInPackageCycle();
+  void DuplicateAsset();
 
   /// The cached curator data of an asset, read without triggering a re-computation.
   struct AssetSnapshot

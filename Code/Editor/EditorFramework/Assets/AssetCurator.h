@@ -337,6 +337,19 @@ public:
   /// Only main assets are included (not sub-assets).
   void GetAllAssetsInFolder(ezStringView sFolderPath, ezDynamicArray<ezString>& out_assetGuids) const;
 
+  /// Creates a copy of the asset document in the same folder.
+  ///
+  /// The copy gets the name of the original with the trailing number increased, until a free file name is found. The number of digits is kept
+  /// ('Rock_01' -> 'Rock_02', 'Rock_99' -> 'Rock_100'). If the name has no trailing number, '_2' is appended ('Rock' -> 'Rock_2').
+  ///
+  /// This copies the file on disk, unsaved changes of an open document are not included. Duplicating a scene also duplicates its layers.
+  ///
+  /// \param assetGuid
+  ///   The asset to copy. For a sub-asset, the main asset is copied.
+  /// \param out_sNewPath
+  ///   The absolute path of the copy.
+  ezStatus DuplicateAsset(const ezUuid& assetGuid, ezStringBuilder& out_sNewPath);
+
   /// Uses knowledge about all existing files on disk to find the best match for a file. Very slow.
   ///
   /// \param sFile
@@ -521,6 +534,7 @@ private:
 
   mutable ezCuratorMutex m_CuratorMutex;       // Global lock
   ezTaskGroupID m_InitializeCuratorTaskID;
+  bool m_bInitialized = false;                 ///< Set once all assets that already existed when the project was opened are known.
 
   ezAtomicInteger32 m_iOutdatedAssetInfoSaves; ///< See NotifyOfOutdatedAssetInfoSaved()
 

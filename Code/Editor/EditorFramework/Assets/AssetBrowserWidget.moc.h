@@ -93,6 +93,7 @@ private Q_SLOTS:
   void ImportSelection();
   void OnOpenImportReferenceAsset();
   void RenameCurrent();
+  void DuplicateSelection();
   void DeleteSelection(bool bAskUser);
   void DeleteAndReplaceSelection();
   void OnImportAsAboutToShow();

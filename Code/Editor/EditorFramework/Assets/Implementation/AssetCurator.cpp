@@ -180,6 +180,7 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
   BuildFileExtensionSet(m_ValidAssetExtensions);
 
   m_bRunUpdateTask = true;
+  m_bInitialized = false;
   m_FileSystemConfig = cfg;
 
   ezFileSystemModel::GetSingleton()->m_FileChangedEvents.AddEventHandler(ezMakeDelegate(&ezAssetCurator::OnFileChangedEvent, this));
@@ -215,6 +216,7 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
           it.Value()->m_ExistanceState = ezAssetExistanceState::FileUnchanged;
         }
       }
+      m_bInitialized = true;
 
       // Re-save caches after we made a full CheckFileSystem pass.
       ezFileSystemModel::FilesMap referencedFiles;
@@ -1133,6 +1135,67 @@ void ezAssetCurator::GetAllAssetsInFolder(ezStringView sFolderPath, ezDynamicArr
       out_assetGuids.PushBack(sTemp);
     }
   }
+}
+
+ezStatus ezAssetCurator::DuplicateAsset(const ezUuid& assetGuid, ezStringBuilder& out_sNewPath)
+{
+  ezStringBuilder sSourcePath;
+  ezAssetDocumentManager* pManager = nullptr;
+
+  {
+    const ezLockedSubAsset pSubAsset = GetSubAsset(assetGuid);
+    if (!pSubAsset)
+      return ezStatus("The asset to duplicate is unknown.");
+
+    sSourcePath = pSubAsset->m_pAssetInfo->m_Path.GetAbsolutePath();
+    pManager = pSubAsset->m_pAssetInfo->GetManager();
+  }
+
+  // split the file name into the base name and the trailing number
+  const ezStringBuilder sFileName = sSourcePath.GetFileName();
+  ezStringBuilder sBaseName = sFileName;
+  ezUInt32 uiNumDigits = 0;
+
+  while (uiNumDigits < sFileName.GetElementCount() && ezStringUtils::IsDecimalDigit(sFileName.GetData()[sFileName.GetElementCount() - uiNumDigits - 1]))
+  {
+    ++uiNumDigits;
+  }
+
+  sBaseName.Shrink(0, uiNumDigits);
+
+  ezUInt32 uiNumber = 1;
+  if (uiNumDigits > 0 && ezConversionUtils::StringToUInt(sFileName.GetData() + sBaseName.GetElementCount(), uiNumber).Succeeded() && uiNumber < 1000000000)
+  {
+    // number successfully extracted
+  }
+  else
+  {
+    // no number, or one that is too large to be a simple counter
+    sBaseName = sFileName;
+    uiNumDigits = 0;
+    uiNumber = 1;
+
+    if (!sBaseName.EndsWith("_"))
+      sBaseName.Append("_");
+  }
+
+  ezStringBuilder sNewName, sDataFolder;
+  do
+  {
+    ++uiNumber;
+    sNewName.SetFormat("{}{}", sBaseName, ezArgU(uiNumber, static_cast<ezUInt8>(uiNumDigits), true));
+
+    out_sNewPath = sSourcePath;
+    out_sNewPath.ChangeFileName(sNewName);
+
+    // the layers of a scene are stored in this folder, don't overwrite leftovers of another scene
+    sDataFolder = out_sNewPath;
+    sDataFolder.RemoveFileExtension();
+    sDataFolder.Append("_data");
+  } while (ezOSFile::ExistsFile(out_sNewPath) || ezOSFile::ExistsDirectory(sDataFolder));
+
+  ezUuid newGuid = ezUuid::MakeUuid();
+  return pManager->CloneDocument(sSourcePath, out_sNewPath, newGuid);
 }
 
 ezResult ezAssetCurator::FindBestMatchForFile(ezStringBuilder& ref_sFile, ezArrayPtr<ezString> allowedFileExtensions) const
