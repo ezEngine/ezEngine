@@ -73,6 +73,19 @@
          </widget>
         </item>
         <item>
+         <widget class="QCheckBox" name="CheckAutoScroll">
+          <property name="toolTip">
+           <string>Follow the end of the timeline while assets are processed. Turns off when you scroll the timeline.</string>
+          </property>
+          <property name="text">
+           <string>Auto Scroll</string>
+          </property>
+          <property name="checked">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QToolButton" name="ClearHistory">
           <property name="toolTip">
            <string>Clear History</string>

@@ -97,6 +97,8 @@ ezQtAssetCuratorPanel::ezQtAssetCuratorPanel(ads::CDockManager* pDockManager)
 
   ProcessorProgress->SetGridBarWidget(ProcessorProgressGridBar);
   ProcessorProgress->SetScrollBarWidget(ProcessorScrollBar);
+  connect(CheckAutoScroll, &QCheckBox::toggled, ProcessorProgress, &ezQtAssetProcessorProgressWidget::SetAutoScroll);
+  connect(ProcessorProgress, &ezQtAssetProcessorProgressWidget::AutoScrollChanged, CheckAutoScroll, &QCheckBox::setChecked);
 
   m_pFilter = new ezQtAssetCuratorFilter(this);
   m_Model = QSharedPointer<ezQtAssetBrowserModel>(new ezQtAssetBrowserModel(this, m_pFilter));

@@ -110,6 +110,10 @@ void ezQtAssetProcessorProgressWidget::HistoryState::OnProgressEvent(const ezAss
   }
   else if (e.m_Type == ezAssetProcessorProgressEvent::Type::ProcessingFinished)
   {
+    // The history may have been cleared while the asset was being processed.
+    if (history.IsEmpty())
+      return;
+
     ProcessorTask& task = history.PeekBack();
     EZ_ASSERT_DEBUG(task.m_AssetGuid == e.m_AssetGuid, "Processing finished should always map to the previously started asset");
     EZ_ASSERT_DEBUG(!task.IsFinished(), "Last task should not be finished if ProcessingFinished is emitted");
@@ -276,8 +280,10 @@ void ezQtAssetProcessorProgressWidget::SetScrollBarWidget(QScrollBar* pScrollBar
   m_pScrollBar = pScrollBar;
 
   // When the scrollbar value changes, it provides milliseconds. Convert to seconds.
+  // UpdateGridBarConfig() blocks this signal, so it is only emitted when the user scrolls.
   connect(m_pScrollBar, &QScrollBar::valueChanged, this, [this](int v)
     {
+      SetAutoScroll(false);
       m_fSceneTranslationX = static_cast<double>(v) / 1000.0;
       ClampZoomPan();
       UpdateGridBarConfig();
@@ -295,11 +301,26 @@ void ezQtAssetProcessorProgressWidget::ClearHistory()
 {
   EZ_ASSERT_DEBUG(ezThreadUtils::IsMainThread(), "ClearHistory must be called on the main thread via queued connection");
   m_pHistoryState->ClearHistory();
-  m_TimelineLength = ezTime::MakeFromMinutes(1);
+  m_TimelineLength = ezTime::MakeZero();
   m_fSceneTranslationX = 0;
   ClampZoomPan();
   UpdateGridBarConfig();
   update();
+}
+
+void ezQtAssetProcessorProgressWidget::SetAutoScroll(bool bEnable)
+{
+  if (m_bAutoScroll == bEnable)
+    return;
+
+  m_bAutoScroll = bEnable;
+
+  if (m_bAutoScroll)
+  {
+    ScrollToEnd();
+  }
+
+  Q_EMIT AutoScrollChanged(m_bAutoScroll);
 }
 
 void ezQtAssetProcessorProgressWidget::paintEvent(QPaintEvent* event)
@@ -339,8 +360,13 @@ void ezQtAssetProcessorProgressWidget::mouseMoveEvent(QMouseEvent* e)
   if (m_EditState == EditState::Panning)
   {
     setCursor(Qt::ClosedHandCursor);
+    const double fPrevTranslationX = m_fSceneTranslationX;
     m_fSceneTranslationX = m_fSceneTranslationX - moveX;
     ClampZoomPan();
+    if (m_fSceneTranslationX != fPrevTranslationX)
+    {
+      SetAutoScroll(false);
+    }
     UpdateGridBarConfig();
     update();
   }
@@ -464,6 +490,18 @@ void ezQtAssetProcessorProgressWidget::wheelEvent(QWheelEvent* e)
   m_AssetNameCache.Clear();
 
   ClampZoomPan();
+
+  if (m_bAutoScroll)
+  {
+    // While assets are processed, the view would jump back to the end with the next update anyway.
+    // When idle, zoom towards the cursor as usual.
+    EZ_LOCK(m_pHistoryState->m_HistoryMutex);
+    if (m_pHistoryState->m_bCurrentOffsetValid)
+    {
+      m_fSceneTranslationX = GetMaxSceneTranslationX();
+    }
+  }
+
   UpdateGridBarConfig();
   update();
 }
@@ -476,6 +514,21 @@ void ezQtAssetProcessorProgressWidget::changeEvent(QEvent* e)
   {
     InvalidatePaintCaches();
   }
+}
+
+void ezQtAssetProcessorProgressWidget::resizeEvent(QResizeEvent* e)
+{
+  QWidget::resizeEvent(e);
+
+  // The visible time span depends on the width, and with it the grid, the scroll range and the zoom limit.
+  ClampZoomPan();
+
+  if (m_bAutoScroll)
+  {
+    m_fSceneTranslationX = GetMaxSceneTranslationX();
+  }
+
+  UpdateGridBarConfig();
 }
 
 QSize ezQtAssetProcessorProgressWidget::sizeHint() const
@@ -503,6 +556,8 @@ void ezQtAssetProcessorProgressWidget::OnUpdateTimer()
       m_pHistoryState->m_bCurrentOffsetValid = false;
       m_pHistoryState->m_SkipOffsets.PushBack(latestTaskTime);
     }
+    // Running tasks grow without sending events.
+    UpdateTimelineLength();
     // Trigger repaint for smooth timeline scrolling
     update();
   }
@@ -521,16 +576,34 @@ void ezQtAssetProcessorProgressWidget::OnHistoryChanged()
     setMinimumHeight(minHeight);
   }
 
-  // Extend timeline length
-  ezTime latestTime = m_pHistoryState->GetLatestTaskTime();
-  ezUInt32 minutes = ezMath::Max(1, ezMath::CeilToInt(latestTime.GetMinutes()));
-  ezTime newTimelineLength = ezTime::MakeFromMinutes(minutes);
-  if (newTimelineLength != m_TimelineLength)
+  UpdateTimelineLength();
+}
+
+void ezQtAssetProcessorProgressWidget::UpdateTimelineLength()
+{
+  const ezTime latestTime = m_pHistoryState->GetLatestTaskTime();
+  if (latestTime <= m_TimelineLength)
+    return;
+
+  m_TimelineLength = latestTime;
+
+  if (m_bAutoScroll)
   {
-    m_TimelineLength = newTimelineLength;
+    ScrollToEnd();
+  }
+  else
+  {
     ClampZoomPan();
     UpdateGridBarConfig();
   }
+}
+
+void ezQtAssetProcessorProgressWidget::ScrollToEnd()
+{
+  ClampZoomPan();
+  m_fSceneTranslationX = GetMaxSceneTranslationX();
+  UpdateGridBarConfig();
+  update();
 }
 
 void ezQtAssetProcessorProgressWidget::OnProcessorStateChanged()
@@ -584,11 +657,22 @@ QRectF ezQtAssetProcessorProgressWidget::ComputeViewportSceneRect() const
   return QRectF(m_fSceneTranslationX - leftLimit, 0, viewWidthSeconds, 1);
 }
 
+double ezQtAssetProcessorProgressWidget::GetVisibleSeconds() const
+{
+  return ezMath::Max(1, width() - s_iLeftMargin) / m_SceneToPixelScale.x();
+}
+
+double ezQtAssetProcessorProgressWidget::GetMaxSceneTranslationX() const
+{
+  return ezMath::Max(0.0, m_TimelineLength.GetSeconds() - GetVisibleSeconds());
+}
+
 void ezQtAssetProcessorProgressWidget::ClampZoomPan()
 {
-  double minPixelPerSecond = width() / m_TimelineLength.GetSeconds();
+  // Allow zooming out until the entire timeline is visible, but always at least one minute.
+  const double minPixelPerSecond = ezMath::Max(1, width() - s_iLeftMargin) / ezMath::Max(60.0, m_TimelineLength.GetSeconds());
   m_SceneToPixelScale.setX(ezMath::Clamp(m_SceneToPixelScale.x(), minPixelPerSecond, 500.0));
-  m_fSceneTranslationX = ezMath::Clamp(m_fSceneTranslationX, 0.0, m_TimelineLength.GetSeconds());
+  m_fSceneTranslationX = ezMath::Clamp(m_fSceneTranslationX, 0.0, GetMaxSceneTranslationX());
 }
 
 void ezQtAssetProcessorProgressWidget::UpdateGridBarConfig() const
@@ -614,10 +698,10 @@ void ezQtAssetProcessorProgressWidget::UpdateGridBarConfig() const
 
   ezQtScopedBlockSignals bs(m_pScrollBar);
   m_pScrollBar->setMinimum(0);
-  m_pScrollBar->setMaximum((int)m_TimelineLength.GetMilliseconds());
+  m_pScrollBar->setMaximum((int)(GetMaxSceneTranslationX() * 1000.0));
   m_pScrollBar->setSliderPosition((int)(m_fSceneTranslationX * 1000.0));
   m_pScrollBar->setSingleStep(100);
-  m_pScrollBar->setPageStep(10000);
+  m_pScrollBar->setPageStep(ezMath::Max(1, (int)(GetVisibleSeconds() * 1000.0)));
 }
 
 const ezString& ezQtAssetProcessorProgressWidget::GetAssetPath(const ezUuid& assetGuid) const

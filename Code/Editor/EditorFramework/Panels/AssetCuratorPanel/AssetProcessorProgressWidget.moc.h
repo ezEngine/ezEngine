@@ -34,6 +34,14 @@ public:
 public Q_SLOTS:
   void ClearHistory();
 
+  /// If enabled, the view follows the end of the timeline while assets are being processed.
+  ///
+  /// Gets disabled automatically when the user scrolls or pans the timeline. Zooming does not disable it.
+  void SetAutoScroll(bool bEnable);
+
+Q_SIGNALS:
+  void AutoScrollChanged(bool bEnabled);
+
 protected:
   virtual void paintEvent(QPaintEvent* event) override;
   virtual void mousePressEvent(QMouseEvent* e) override;
@@ -42,6 +50,7 @@ protected:
   virtual void mouseDoubleClickEvent(QMouseEvent* e) override;
   virtual void wheelEvent(QWheelEvent* e) override;
   virtual void changeEvent(QEvent* e) override;
+  virtual void resizeEvent(QResizeEvent* e) override;
   virtual QSize sizeHint() const override;
   virtual QSize minimumSizeHint() const override;
 
@@ -108,7 +117,11 @@ private:
   QPoint MapFromScene(const QPointF& pos) const;
   QPointF MapToScene(const QPoint& pos) const;
   QRectF ComputeViewportSceneRect() const;
+  double GetVisibleSeconds() const;
+  double GetMaxSceneTranslationX() const;
   void ClampZoomPan();
+  void ScrollToEnd();
+  void UpdateTimelineLength();
   void UpdateGridBarConfig() const;
 
   const ezString& GetAssetPath(const ezUuid& assetGuid) const;
@@ -132,8 +145,9 @@ private:
   // Display and interaction settings
   EditState m_EditState = EditState::None;
 
-  ezTime m_TimelineLength = ezTime::MakeFromMinutes(1); // Multiple of 1min, resize when current time exceeds this.
-  double m_fSceneTranslationX = 0;                      // Scene horizontal pan offset (in seconds)
+  bool m_bAutoScroll = true;
+  ezTime m_TimelineLength;         // End of the latest task. Only grows until the history is cleared.
+  double m_fSceneTranslationX = 0; // Scene horizontal pan offset (in seconds)
   QPointF m_SceneToPixelScale = QPointF(20, 1);
   QPoint m_StartMousePos = {0, 0};
   QPoint m_LastMousePos = {0, 0};
