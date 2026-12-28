@@ -4,6 +4,7 @@
 #include <Mcp/McpJsonWriter.h>
 #include <Mcp/Tools/McpCVarTool.h>
 
+#include <Foundation/Application/Application.h>
 #include <Foundation/Configuration/CVar.h>
 
 // clang-format off
@@ -117,6 +118,12 @@ void ezMcpCVarTool::WriteCVar(ezMcpJsonWriter& ref_writer, const ezCVar* pCVar)
   ref_writer.AddVariableString("type", CVarTypeToString(pCVar->GetType()));
   WriteValue(ref_writer, "value", pCVar, ezCVarValue::Current);
 
+  if (pCVar->IsTemporarilyChanged())
+  {
+    ref_writer.AddVariableBool("temporary", true);
+    WriteValue(ref_writer, "savedValue", pCVar, ezCVarValue::BeforeTemporaryChange);
+  }
+
   // Only when it differs, per the 'omit empty fields' rule - a CVar sitting at its default is the
   // common case and repeating the same number twice costs tokens without saying anything.
   if (!IsAtDefaultValue(pCVar))
@@ -158,6 +165,27 @@ void ezMcpCVarTool::WriteCVar(ezMcpJsonWriter& ref_writer, const ezCVar* pCVar)
   ref_writer.EndObject();
 }
 
+void ezMcpCVarTool::OnDeactivate()
+{
+  // When the process is quitting there is nothing to restore: temporary values are never saved, and the
+  // systems that would react to the change events may be shut down already.
+  const ezApplication* pApp = ezApplication::GetApplicationInstance();
+
+  if (pApp == nullptr || !pApp->ShouldApplicationQuit())
+  {
+    for (const ezString& sName : m_TemporaryCVars)
+    {
+      // nullptr if the declaring plugin was unloaded in the meantime
+      if (ezCVar* pCVar = ezCVar::FindCVarByName(sName))
+      {
+        pCVar->EndTemporaryChange();
+      }
+    }
+  }
+
+  m_TemporaryCVars.Clear();
+}
+
 void ezMcpCVarTool::GetSupportedTools(ezDynamicArray<ezMcpToolDesc>& out_tools) const
 {
   {
@@ -169,11 +197,13 @@ void ezMcpCVarTool::GetSupportedTools(ezDynamicArray<ezMcpToolDesc>& out_tools) 
                           "be toggled at runtime without knowing about each feature in advance. Filter, do not dump: a process "
                           "registers hundreds. 'default' is only reported when the CVar has been changed away from it, and "
                           "'requiresRestart' marks the ones whose new value the engine will not read until the owning "
-                          "subsystem syncs it.";
+                          "subsystem syncs it. CVars that were changed temporarily are marked 'temporary', with the value "
+                          "that stays persisted in 'savedValue'.";
     desc.m_sInputSchema = R"({"type":"object","properties":{)"
                           R"("contains":{"type":"string","description":"Only return CVars whose name or description contains this, case insensitive."},)"
                           R"("plugin":{"type":"string","description":"Only return CVars declared by this plugin, case insensitive. Use cvar_list without filters first to see which plugin names exist."},)"
-                          R"("changedOnly":{"type":"boolean","description":"Only return CVars whose value differs from their default. Cheap way to see what this process was configured with. Default false."})"
+                          R"("changedOnly":{"type":"boolean","description":"Only return CVars whose value differs from their default. Cheap way to see what this process was configured with. Default false."},)"
+                          R"("temporaryOnly":{"type":"boolean","description":"Only return CVars with an active temporary change, i.e. what cvar_reset would undo. Default false."})"
                           R"(}})";
   }
 
@@ -184,11 +214,28 @@ void ezMcpCVarTool::GetSupportedTools(ezDynamicArray<ezMcpToolDesc>& out_tools) 
                           "sent as a JSON number or as a string. Returns what the value was and what it is now.\n"
                           "If the CVar is flagged 'requiresRestart', the write goes to a pending value and what the engine "
                           "reads does NOT change until the owning subsystem syncs it - the response says so explicitly, "
-                          "because re-reading the CVar afterwards would otherwise look as though the write was ignored.";
+                          "because re-reading the CVar afterwards would otherwise look as though the write was ignored.\n"
+                          "Many CVars are saved to the user's settings when the process exits. For tests and experiments "
+                          "always pass 'temporary': true, then the value is never saved and cvar_reset restores the "
+                          "previous one. Without it, the new value is permanent, also for a CVar that was changed "
+                          "temporarily before.";
     desc.m_sInputSchema = R"({"type":"object","properties":{)"
                           R"("name":{"type":"string","description":"The CVar to change. Case insensitive. Use cvar_list to find it."},)"
-                          R"("value":{"description":"The new value. Converted to the CVar's type; booleans also accept 'true'/'false' and 0/1."})"
+                          R"("value":{"description":"The new value. Converted to the CVar's type; booleans also accept 'true'/'false' and 0/1."},)"
+                          R"("temporary":{"type":"boolean","description":"Never save this value and allow to undo it with cvar_reset. Recommended for tests. Default false."})"
                           R"(},"required":["name","value"]})";
+  }
+
+  {
+    ezMcpToolDesc& desc = out_tools.ExpandAndGetRef();
+    desc.m_sName = "cvar_reset";
+    desc.m_sDescription = "Undoes temporary CVar changes (cvar_set with 'temporary': true): the CVar gets the value back that "
+                          "it had before the first temporary write. Call it without 'name' when done testing, to undo all of "
+                          "them. Permanent changes can't be reset this way. For a CVar flagged 'requiresRestart' the restored "
+                          "value is pending, like any other write to it.";
+    desc.m_sInputSchema = R"({"type":"object","properties":{)"
+                          R"("name":{"type":"string","description":"The CVar to reset. Case insensitive. Omit to reset all temporarily changed CVars."})"
+                          R"(}})";
   }
 }
 
@@ -202,6 +249,10 @@ void ezMcpCVarTool::Execute(ezStringView sToolName, const ezVariantDictionary& a
   {
     ExecuteSet(arguments, out_result);
   }
+  else if (sToolName == "cvar_reset")
+  {
+    ExecuteReset(arguments, out_result);
+  }
 }
 
 void ezMcpCVarTool::ExecuteList(const ezVariantDictionary& arguments, ezMcpToolResult& out_result)
@@ -209,6 +260,7 @@ void ezMcpCVarTool::ExecuteList(const ezVariantDictionary& arguments, ezMcpToolR
   const ezStringView sContains = ezMcpJson::GetString(arguments, "contains");
   const ezStringView sPlugin = ezMcpJson::GetString(arguments, "plugin");
   const bool bChangedOnly = ezMcpJson::GetBool(arguments, "changedOnly", false);
+  const bool bTemporaryOnly = ezMcpJson::GetBool(arguments, "temporaryOnly", false);
 
   ezMcpJsonWriter writer;
   writer.BeginObject();
@@ -234,6 +286,9 @@ void ezMcpCVarTool::ExecuteList(const ezVariantDictionary& arguments, ezMcpToolR
     }
 
     if (bChangedOnly && IsAtDefaultValue(pCVar))
+      continue;
+
+    if (bTemporaryOnly && !pCVar->IsTemporarilyChanged())
       continue;
 
     ++uiTotalMatches;
@@ -289,15 +344,19 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
     return;
   }
 
+  // checked strictly, since a misread flag would persist a value that was meant to be temporary
+  const bool bTemporary = ezMcpJson::GetBool(arguments, "temporary", false);
+
+  if (bTemporary != ezMcpJson::GetBool(arguments, "temporary", true) && arguments.Contains("temporary"))
+  {
+    out_result.SetError("'temporary' must be a boolean, true or false.");
+    return;
+  }
+
   // The target's type decides the conversion, not the type the client happened to send: AI clients send
   // numbers as strings and booleans as 0/1, and refusing those would be a type check dressed up as
   // validation. Everything below fails only when the value genuinely cannot be read as that type.
-  ezMcpJsonWriter writer;
-  writer.BeginObject();
-  writer.AddVariableString("name", pCVar->GetName());
-  writer.AddVariableString("type", CVarTypeToString(pCVar->GetType()));
-  WriteValue(writer, "previousValue", pCVar, ezCVarValue::Current);
-
+  ezVariant newValue;
   ezStringBuilder sConversionError;
 
   switch (pCVar->GetType())
@@ -309,7 +368,7 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
       if (res.Failed())
         sConversionError.SetFormat("Value '{}' cannot be read as an integer.", pValue->ConvertTo<ezString>());
       else
-        *static_cast<ezCVarInt*>(pCVar) = iValue;
+        newValue = iValue;
       break;
     }
     case ezCVarType::Float:
@@ -319,7 +378,7 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
       if (res.Failed())
         sConversionError.SetFormat("Value '{}' cannot be read as a float.", pValue->ConvertTo<ezString>());
       else
-        *static_cast<ezCVarFloat*>(pCVar) = fValue;
+        newValue = fValue;
       break;
     }
     case ezCVarType::Bool:
@@ -329,7 +388,7 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
       if (res.Failed())
         sConversionError.SetFormat("Value '{}' cannot be read as a boolean. Use true/false, \"true\"/\"false\" or 1/0.", pValue->ConvertTo<ezString>());
       else
-        *static_cast<ezCVarBool*>(pCVar) = bValue;
+        newValue = bValue;
       break;
     }
     case ezCVarType::String:
@@ -339,7 +398,7 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
       if (res.Failed())
         sConversionError = "Value cannot be read as a string.";
       else
-        *static_cast<ezCVarString*>(pCVar) = sValue.GetView();
+        newValue = sValue;
       break;
     }
     default:
@@ -349,14 +408,64 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
 
   if (!sConversionError.IsEmpty())
   {
-    // Abandoned rather than finished: the object was opened before the conversion was attempted, and
-    // returning from inside it would trip the JSON writer's 'stream was not closed' assert.
-    writer.EndAll();
     out_result.SetError(sConversionError);
     return;
   }
 
+  ezMcpJsonWriter writer;
+  writer.BeginObject();
+  writer.AddVariableString("name", pCVar->GetName());
+  writer.AddVariableString("type", CVarTypeToString(pCVar->GetType()));
+  WriteValue(writer, "previousValue", pCVar, ezCVarValue::Current);
+
+  // before the assignment, so that event handlers which save the CVars already see the right state
+  const bool bMadePermanent = !bTemporary && pCVar->IsTemporarilyChanged();
+
+  if (bTemporary)
+  {
+    pCVar->BeginTemporaryChange();
+
+    if (!m_TemporaryCVars.Contains(pCVar->GetName()))
+      m_TemporaryCVars.PushBack(pCVar->GetName());
+  }
+  else
+  {
+    pCVar->MakeTemporaryChangePermanent();
+    m_TemporaryCVars.RemoveAndCopy(pCVar->GetName());
+  }
+
+  switch (pCVar->GetType())
+  {
+    case ezCVarType::Int:
+      *static_cast<ezCVarInt*>(pCVar) = newValue.Get<ezInt32>();
+      break;
+    case ezCVarType::Float:
+      *static_cast<ezCVarFloat*>(pCVar) = newValue.Get<float>();
+      break;
+    case ezCVarType::Bool:
+      *static_cast<ezCVarBool*>(pCVar) = newValue.Get<bool>();
+      break;
+    case ezCVarType::String:
+      *static_cast<ezCVarString*>(pCVar) = newValue.Get<ezString>().GetView();
+      break;
+    default:
+      break;
+  }
+
   WriteValue(writer, "value", pCVar, ezCVarValue::Current);
+
+  if (bTemporary)
+  {
+    writer.AddVariableBool("temporary", true);
+    WriteValue(writer, "savedValue", pCVar, ezCVarValue::BeforeTemporaryChange);
+  }
+  else if (bMadePermanent)
+  {
+    writer.AddVariableBool("madePermanent", true);
+    writer.AddVariableString("temporaryNote",
+      "This CVar had a temporary change. The new value is permanent and cvar_reset no longer undoes it. Pass 'temporary': true to "
+      "keep it temporary.");
+  }
 
   if (pCVar->GetFlags().IsSet(ezCVarFlags::RequiresDelayedSync))
   {
@@ -368,6 +477,79 @@ void ezMcpCVarTool::ExecuteSet(const ezVariantDictionary& arguments, ezMcpToolRe
       "is not a failed write.");
   }
 
+  writer.EndObject();
+  out_result.m_sText = writer.GetResult();
+}
+
+void ezMcpCVarTool::ExecuteReset(const ezVariantDictionary& arguments, ezMcpToolResult& out_result)
+{
+  const ezStringView sName = ezMcpJson::GetString(arguments, "name");
+
+  // an unreadable name must not fall through to 'reset everything'
+  if (sName.IsEmpty() && arguments.Contains("name"))
+  {
+    out_result.SetError("'name' must be a non-empty string. Omit it to reset all temporarily changed CVars.");
+    return;
+  }
+
+  ezHybridArray<ezCVar*, 16> cvars;
+
+  if (!sName.IsEmpty())
+  {
+    ezCVar* pCVar = ezCVar::FindCVarByName(sName);
+
+    if (pCVar == nullptr)
+    {
+      ezStringBuilder sError;
+      sError.SetFormat("No CVar named '{}' exists in this process. Use cvar_list to find the right name.", sName);
+      out_result.SetError(sError);
+      return;
+    }
+
+    if (!pCVar->IsTemporarilyChanged())
+    {
+      ezStringBuilder sError;
+      sError.SetFormat("CVar '{}' has no temporary change to reset. Only writes with cvar_set 'temporary': true can be undone, "
+                       "cvar_list with 'temporaryOnly' lists them.",
+        pCVar->GetName());
+      out_result.SetError(sError);
+      return;
+    }
+
+    cvars.PushBack(pCVar);
+  }
+  else
+  {
+    for (ezCVar* pCVar = ezCVar::GetFirstInstance(); pCVar != nullptr; pCVar = pCVar->GetNextInstance())
+    {
+      if (pCVar->IsTemporarilyChanged())
+        cvars.PushBack(pCVar);
+    }
+  }
+
+  ezMcpJsonWriter writer;
+  writer.BeginObject();
+  writer.BeginArray("reset");
+
+  for (ezCVar* pCVar : cvars)
+  {
+    pCVar->EndTemporaryChange();
+    m_TemporaryCVars.RemoveAndCopy(pCVar->GetName());
+
+    writer.BeginObject();
+    writer.AddVariableString("name", pCVar->GetName());
+    WriteValue(writer, "value", pCVar, ezCVarValue::Current);
+
+    if (HasPendingValue(pCVar))
+    {
+      WriteValue(writer, "pendingValue", pCVar, ezCVarValue::DelayedSync);
+      writer.AddVariableBool("requiresRestart", true);
+    }
+
+    writer.EndObject();
+  }
+
+  writer.EndArray();
   writer.EndObject();
   out_result.m_sText = writer.GetResult();
 }

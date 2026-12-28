@@ -260,25 +260,25 @@ void ezCVar::WriteCVarsToStringInternal(ezStringBuilder& out_sContent, const ezD
       case ezCVarType::Int:
       {
         ezCVarInt* pInt = (ezCVarInt*)pCVar;
-        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pInt->GetValue(ezCVarValue::DelayedSync));
+        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pInt->GetPersistedValue());
       }
       break;
       case ezCVarType::Bool:
       {
         ezCVarBool* pBool = (ezCVarBool*)pCVar;
-        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pBool->GetValue(ezCVarValue::DelayedSync) ? "true" : "false");
+        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pBool->GetPersistedValue() ? "true" : "false");
       }
       break;
       case ezCVarType::Float:
       {
         ezCVarFloat* pFloat = (ezCVarFloat*)pCVar;
-        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pFloat->GetValue(ezCVarValue::DelayedSync));
+        sTemp.SetFormat("{0} = {1}\n", pCVar->GetName(), pFloat->GetPersistedValue());
       }
       break;
       case ezCVarType::String:
       {
         ezCVarString* pString = (ezCVarString*)pCVar;
-        sTemp.SetFormat("{0} = \"{1}\"\n", pCVar->GetName(), pString->GetValue(ezCVarValue::DelayedSync));
+        sTemp.SetFormat("{0} = \"{1}\"\n", pCVar->GetName(), pString->GetPersistedValue());
       }
       break;
       default:
@@ -500,6 +500,7 @@ void ezCVar::LoadCVarsFromFileInternal(ezStringView path, const ezDynamicArray<e
               if (bAssignValue)
               {
                 pTyped->m_Values[ezCVarValue::Stored] = Value;
+                pTyped->MakeTemporaryChangePermanent();
                 *pTyped = Value;
               }
             }
@@ -515,6 +516,7 @@ void ezCVar::LoadCVarsFromFileInternal(ezStringView path, const ezDynamicArray<e
             if (bAssignValue)
             {
               pTyped->m_Values[ezCVarValue::Stored] = Value;
+              pTyped->MakeTemporaryChangePermanent();
               *pTyped = Value;
             }
           }
@@ -530,6 +532,7 @@ void ezCVar::LoadCVarsFromFileInternal(ezStringView path, const ezDynamicArray<e
               if (bAssignValue)
               {
                 pTyped->m_Values[ezCVarValue::Stored] = static_cast<float>(Value);
+                pTyped->MakeTemporaryChangePermanent();
                 *pTyped = static_cast<float>(Value);
               }
             }
@@ -545,6 +548,7 @@ void ezCVar::LoadCVarsFromFileInternal(ezStringView path, const ezDynamicArray<e
             if (bAssignValue)
             {
               pTyped->m_Values[ezCVarValue::Stored] = Value;
+              pTyped->MakeTemporaryChangePermanent();
               *pTyped = Value;
             }
           }
@@ -605,6 +609,7 @@ void ezCVar::LoadCVarsFromCommandLine(bool bOnlyNewOnes /*= true*/, bool bSetAsC
 
       // has been specified on the command line -> mark it as 'has been loaded'
       pCVar->m_bHasNeverBeenLoaded = false;
+      pCVar->MakeTemporaryChangePermanent();
 
       switch (pCVar->GetType())
       {
