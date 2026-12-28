@@ -713,6 +713,10 @@ void ezMaterialManager::MaterialShaderConstants::UpdateMaterial(ezMaterialResour
 
   MaterialData& md = *itMaterial.Value();
   ezArrayPtr<ezUInt8> data = m_MaterialsData.GetArrayPtr().GetSubArray(id.m_InstanceIndex * m_pLayout->m_uiTotalSize, m_pLayout->m_uiTotalSize);
+
+  // After a layout change or when the slot was reused, the memory contains unrelated data, which must not show up in constants that the material has no value for.
+  ezMemoryUtils::ZeroFill(data.GetPtr(), data.GetCount());
+
   for (const auto& param : md.m_Parameters)
   {
     auto it = m_ParameterNameToLayoutIndex.Find(param.m_Name);

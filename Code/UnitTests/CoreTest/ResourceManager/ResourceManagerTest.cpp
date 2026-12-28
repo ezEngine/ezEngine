@@ -144,6 +144,44 @@ namespace
     }
   };
 
+  /// Blocks in OpenDataStream() until it is told to continue.
+  class BlockingTestResourceTypeLoader : public TestResourceTypeLoader
+  {
+  public:
+    virtual ezResourceLoadData OpenDataStream(const ezResource* pResource) override
+    {
+      m_iNumLoads.Increment();
+
+      while (m_bBlock)
+      {
+        ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(1));
+      }
+
+      return TestResourceTypeLoader::OpenDataStream(pResource);
+    }
+
+    ezAtomicBool m_bBlock;
+    ezAtomicInteger32 m_iNumLoads;
+  };
+
+  /// Custom loaders are destroyed after they were used, therefore the counter is stored externally.
+  class CountingTestResourceTypeLoader : public TestResourceTypeLoader
+  {
+  public:
+    CountingTestResourceTypeLoader(ezAtomicInteger32* pNumLoads)
+      : m_pNumLoads(pNumLoads)
+    {
+    }
+
+    virtual ezResourceLoadData OpenDataStream(const ezResource* pResource) override
+    {
+      m_pNumLoads->Increment();
+      return TestResourceTypeLoader::OpenDataStream(pResource);
+    }
+
+    ezAtomicInteger32* m_pNumLoads = nullptr;
+  };
+
   EZ_RESOURCE_IMPLEMENT_COMMON_CODE(TestResource);
   EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(TestResource, 1, ezRTTIDefaultAllocator<TestResource>)
   EZ_END_DYNAMIC_REFLECTED_TYPE;
@@ -380,4 +418,105 @@ EZ_CREATE_SIMPLE_TEST(ResourceManager, NestedLoading)
 
     EZ_TEST_INT(ezResourceManager::GetAllResourcesOfType<TestResource>()->GetCount(), 0);
   }
+}
+
+EZ_CREATE_SIMPLE_TEST(ResourceManager, ReloadWhileLoading)
+{
+  BlockingTestResourceTypeLoader TypeLoader;
+  ezResourceManager::AllowResourceTypeAcquireDuringUpdateContent<TestResource, TestResource>();
+  ezResourceManager::SetResourceTypeLoader<TestResource>(&TypeLoader);
+  EZ_SCOPE_EXIT(ezResourceManager::SetResourceTypeLoader<TestResource>(nullptr));
+
+  auto WaitFor = [](const ezDelegate<bool()>& condition, double fSeconds = 10.0)
+  {
+    const ezTime tEnd = ezTime::Now() + ezTime::MakeFromSeconds(fSeconds);
+    while (!condition() && ezTime::Now() < tEnd)
+    {
+      ezResourceManager::PerFrameUpdate();
+      ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(1));
+    }
+    return condition();
+  };
+
+  auto TestReload = [&](const char* szResource, bool bForce, ezInt32 iExpectedLoads)
+  {
+    TypeLoader.m_iNumLoads = 0;
+    TypeLoader.m_bBlock = true;
+
+    TestResourceHandle hResource = ezResourceManager::LoadResource<TestResource>(szResource);
+    ezResourceManager::PreloadResource(hResource);
+    EZ_TEST_BOOL(WaitFor([&]()
+      { return TypeLoader.m_iNumLoads == 1; }));
+
+    // the loader may already have read the data that is now outdated
+    EZ_TEST_BOOL(!ezResourceManager::ReloadResource(hResource, bForce));
+    ezResourceManager::PerFrameUpdate();
+    EZ_TEST_INT(TypeLoader.m_iNumLoads, 1);
+
+    TypeLoader.m_bBlock = false;
+
+    WaitFor([&]()
+      { return TypeLoader.m_iNumLoads == 2; }, iExpectedLoads == 2 ? 10.0 : 0.2);
+    EZ_TEST_INT(TypeLoader.m_iNumLoads, iExpectedLoads);
+
+    ezResourceLock<TestResource> pResource(hResource, ezResourceAcquireMode::BlockTillLoaded_NeverFail);
+    EZ_TEST_BOOL(pResource.GetAcquireResult() == ezResourceAcquireResult::Final);
+  };
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Forced reload")
+  {
+    TestReload("ReloadWhileLoading-Forced", true, 2);
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Unforced reload")
+  {
+    TestReload("ReloadWhileLoading-Unforced", false, 1);
+  }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Custom loaders")
+  {
+    TypeLoader.m_iNumLoads = 0;
+    TypeLoader.m_bBlock = true;
+
+    TestResourceHandle hResource = ezResourceManager::LoadResource<TestResource>("ReloadWhileLoading-Custom");
+    ezResourceManager::PreloadResource(hResource);
+    EZ_TEST_BOOL(WaitFor([&]()
+      { return TypeLoader.m_iNumLoads == 1; }));
+
+    // the resource is currently being loaded, so this has to be applied afterwards
+    ezAtomicInteger32 iNumLoads1;
+    ezResourceManager::UpdateResourceWithCustomLoader(hResource, EZ_DEFAULT_NEW(CountingTestResourceTypeLoader, &iNumLoads1));
+
+    TypeLoader.m_bBlock = false;
+
+    {
+      ezResourceLock<TestResource> pResource(hResource, ezResourceAcquireMode::BlockTillLoaded_NeverFail);
+      EZ_TEST_BOOL(pResource.GetAcquireResult() == ezResourceAcquireResult::Final);
+    }
+
+    // the loading state is changed shortly before the resource can be reloaded
+    ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(100));
+
+    // Without calling PerFrameUpdate() in between, this replaces the previous loader and is applied right away.
+    // The data must not be replaced by the default loader afterwards.
+    ezAtomicInteger32 iNumLoads2;
+    ezResourceManager::UpdateResourceWithCustomLoader(hResource, EZ_DEFAULT_NEW(CountingTestResourceTypeLoader, &iNumLoads2));
+
+    // wait until the loader is in use, before PerFrameUpdate() handles the postponed reload
+    for (ezUInt32 i = 0; i < 1000 && iNumLoads2 == 0; ++i)
+    {
+      ezThreadUtils::Sleep(ezTime::MakeFromMilliseconds(1));
+    }
+
+    WaitFor([&]()
+      { return TypeLoader.m_iNumLoads > 1; }, 0.5);
+    EZ_TEST_INT(TypeLoader.m_iNumLoads, 1);
+    EZ_TEST_INT(iNumLoads1, 0);
+    EZ_TEST_INT(iNumLoads2, 1);
+  }
+
+  // if a resource is in a loading queue, unloading it can actually 'fail' for a short time
+  WaitFor([&]()
+    { ezResourceManager::FreeAllUnusedResources(); return ezResourceManager::GetAllResourcesOfType<TestResource>()->IsEmpty(); }, 5.0);
+  EZ_TEST_INT(ezResourceManager::GetAllResourcesOfType<TestResource>()->GetCount(), 0);
 }

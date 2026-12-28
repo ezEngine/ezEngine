@@ -49,10 +49,16 @@ public:
   /// WriteDependencyFile(), so it should be called before that, to store the latest state.
   void StoreCurrentTimeStamp();
 
+  /// Makes sure that the next check retrieves all time stamps from the filesystem.
+  ///
+  /// Time stamps are cached for a short duration. Call this when it is known that a file was just modified and the change must not be missed.
+  static void ClearTimeStampCache();
+
 private:
   static ezResult RetrieveFileTimeStamp(ezStringView sFile, ezTimestamp& out_Result);
 
   ezHybridArray<ezString, 16> m_AssetTransformDependencies;
+  ezSIUnitOfTime::Enum m_TimeStampUnit = ezSIUnitOfTime::Microsecond; ///< Older files only store seconds.
   ezInt64 m_iMaxTimeStampStored = 0;
   ezUInt64 m_uiSumTimeStampStored = 0;
 

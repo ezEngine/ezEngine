@@ -28,6 +28,7 @@ struct ezMaterialVisualShaderEvent
     TransformFailed,
     TransformSucceeded,
     VisualShaderNotUsed,
+    MaterialTransformed, ///< The material asset was written. Sent for all shader modes.
   };
 
   Type m_Type;
@@ -137,6 +138,13 @@ public:
 protected:
   ezUuid GetSeedFromBaseMaterial(const ezAbstractObjectGraph* pBaseGraph);
   static ezUuid GetMaterialNodeGuid(const ezAbstractObjectGraph& graph);
+
+  /// Adds shader properties, that the instance has but the base graphs don't, with their default value to the base graphs.
+  ///
+  /// When a parameter is added to the shader of the base material, all materials that use it get that parameter as well, initialized with the default value.
+  /// The previous version of the base material doesn't contain the parameter, though. Without adding it there, the default value in this material would
+  /// be considered to be an override and the value that is set in the base material would never be inherited.
+  void AddMissingShaderProperties(const ezAbstractObjectGraph& instanceGraph, ezArrayPtr<ezAbstractObjectGraph*> baseGraphs) const;
   virtual void UpdatePrefabObject(ezDocumentObject* pObject, const ezUuid& PrefabAsset, const ezUuid& PrefabSeed, ezStringView sBasePrefab) override;
   virtual void InitializeAfterLoading(bool bFirstTimeCreation) override;
 

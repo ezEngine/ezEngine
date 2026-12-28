@@ -49,6 +49,9 @@ public:
   /// Returns nullptr if the shader has no [MATERIALCONSTANTS] section.
   const ezSharedPtr<ezShaderConstantBufferLayout>& GetMaterialLayout() const { return m_pLayout; }
 
+  /// Returns a hash of the shader file. Changes to the first line are ignored, because generated shaders store the asset hash there.
+  ezUInt64 GetContentHash() const { return m_uiContentHash; }
+
 private:
   virtual ezResourceLoadDesc UnloadData(Unload WhatToUnload) override;
   virtual ezResourceLoadDesc UpdateContent(ezStreamReader* Stream) override;
@@ -57,5 +60,6 @@ private:
 private:
   ezHybridArray<ezHashedString, 16> m_PermutationVarsUsed;
   ezSharedPtr<ezShaderConstantBufferLayout> m_pLayout;
+  ezUInt64 m_uiContentHash = 0;
   bool m_bShaderResourceIsValid = false;
 };

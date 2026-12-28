@@ -38,6 +38,13 @@ void ezResourceManagerWorkerDataLoad::Execute()
       pResourceToLoad->m_Flags.Remove(ezResourceFlags::HasCustomDataLoader);
       pResourceToLoad->m_Flags.Add(ezResourceFlags::PreventFileReload);
     }
+
+    // This load starts after the forced reload was requested, so it already fulfills that request.
+    // Reloading once more would be redundant and, if a custom loader is used now, would replace its data with the file from disk.
+    if (pCustomLoader != nullptr || pResourceToLoad->GetLoadingState() <= ezResourceState::LoadedResourceMissing)
+    {
+      ezResourceManager::s_pState->m_ResourcesToReloadAfterLoading.Remove(ezTypelessResourceHandle(pResourceToLoad));
+    }
   }
 
   if (pLoader == nullptr)

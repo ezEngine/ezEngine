@@ -291,7 +291,7 @@ ezShaderPermutationResourceHandle ezShaderManager::PreloadSinglePermutation(ezSh
   ezTempHybridArray<ezPermutationVar, 64> filteredPermutationVariables;
   ezUInt32 uiPermutationHash = FilterPermutationVars(pShader->GetUsedPermutationVars(), permVars, filteredPermutationVariables);
 
-  return PreloadSinglePermutationInternal(pShader->GetResourceID(), pShader->GetResourceIDHash(), uiPermutationHash, filteredPermutationVariables);
+  return PreloadSinglePermutationInternal(pShader->GetResourceID(), pShader->GetResourceIDHash(), uiPermutationHash, filteredPermutationVariables, pShader->GetContentHash());
 }
 
 
@@ -326,7 +326,7 @@ ezUInt32 ezShaderManager::FilterPermutationVars(ezArrayPtr<const ezHashedString>
 
 
 
-ezShaderPermutationResourceHandle ezShaderManager::PreloadSinglePermutationInternal(ezStringView sResourceId, ezUInt64 uiResourceIdHash, ezUInt32 uiPermutationHash, ezArrayPtr<ezPermutationVar> filteredPermutationVariables)
+ezShaderPermutationResourceHandle ezShaderManager::PreloadSinglePermutationInternal(ezStringView sResourceId, ezUInt64 uiResourceIdHash, ezUInt32 uiPermutationHash, ezArrayPtr<ezPermutationVar> filteredPermutationVariables, ezUInt64 uiShaderContentHash)
 {
   const ezUInt64 uiPermutationKey = (ezUInt64)ezHashingUtils::StringHashTo32(uiResourceIdHash) << 32 | uiPermutationHash;
 
@@ -351,6 +351,17 @@ ezShaderPermutationResourceHandle ezShaderManager::PreloadSinglePermutationInter
     if (!pShaderPermutation->IsShaderValid())
     {
       pShaderPermutation->m_PermutationVars = filteredPermutationVariables;
+    }
+
+    if (pShaderPermutation->m_uiShaderContentHash != uiShaderContentHash)
+    {
+      const bool bShaderWasModified = pShaderPermutation->m_uiShaderContentHash != 0;
+      pShaderPermutation->m_uiShaderContentHash = uiShaderContentHash;
+
+      if (bShaderWasModified)
+      {
+        ezResourceManager::ReloadResource(hShaderPermutation, true);
+      }
     }
   }
 

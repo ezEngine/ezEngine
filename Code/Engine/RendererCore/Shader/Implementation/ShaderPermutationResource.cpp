@@ -191,8 +191,32 @@ ezResult ezShaderPermutationResourceLoader::RunCompiler(const ezResource* pResou
 
     ezArrayPtr<const ezPermutationVar> permutationVars = static_cast<const ezShaderPermutationResource*>(pResource)->GetPermutationVars();
 
+#if EZ_ENABLED(EZ_SUPPORTS_FILE_STATS)
+    // The permutation binary stores the file time stamps from after the compilation. If the shader gets modified while it is being compiled,
+    // the result would be considered up to date even though it was built from the previous version, so it has to be compiled again.
+    for (ezUInt32 uiTry = 0; uiTry < 4; ++uiTry)
+    {
+      ezFileStats statsBefore;
+      ezFileStats statsAfter;
+      const bool bStatsBefore = ezFileSystem::GetFileStats(sPermutationFile, statsBefore).Succeeded();
+
+      ezShaderCompiler sc;
+      const ezResult result = sc.CompileShaderPermutationForPlatforms(sPermutationFile, permutationVars, ezLog::GetThreadLocalLogSystem(), ezShaderManager::GetActivePlatform());
+
+      const bool bStatsAfter = ezFileSystem::GetFileStats(sPermutationFile, statsAfter).Succeeded();
+
+      if (!bStatsBefore || !bStatsAfter || statsBefore.m_LastModificationTime.Compare(statsAfter.m_LastModificationTime, ezTimestamp::CompareMode::Identical))
+        return result;
+
+      ezLog::Dev("Shader '{}' was modified while it was being compiled, compiling it again.", sPermutationFile);
+      ezDependencyFile::ClearTimeStampCache();
+    }
+
+    return EZ_FAILURE;
+#else
     ezShaderCompiler sc;
     return sc.CompileShaderPermutationForPlatforms(sPermutationFile, permutationVars, ezLog::GetThreadLocalLogSystem(), ezShaderManager::GetActivePlatform());
+#endif
   }
   else
   {

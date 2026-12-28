@@ -898,7 +898,11 @@ void ezQtPropertyPointerWidget::SetSelection(const ezArrayPtr<ezPropertySelectio
   if (m_pTypeWidget)
   {
     m_pGroupLayout->removeWidget(m_pTypeWidget);
-    delete m_pTypeWidget;
+    // This can be called while a property event is being broadcast, in which case the type widget may still get called afterwards.
+    // Therefore it must not be deleted right away.
+    m_pTypeWidget->PrepareToDie();
+    m_pTypeWidget->hide();
+    m_pTypeWidget->deleteLater();
     m_pTypeWidget = nullptr;
   }
 
@@ -1176,7 +1180,11 @@ void ezQtPropertyTypeWidget::SetSelection(const ezArrayPtr<ezPropertySelection>&
   if (m_pTypeWidget)
   {
     pLayout->removeWidget(m_pTypeWidget);
-    delete m_pTypeWidget;
+    // This can be called while a property event is being broadcast, in which case the type widget may still get called afterwards.
+    // Therefore it must not be deleted right away.
+    m_pTypeWidget->PrepareToDie();
+    m_pTypeWidget->hide();
+    m_pTypeWidget->deleteLater();
     m_pTypeWidget = nullptr;
   }
 

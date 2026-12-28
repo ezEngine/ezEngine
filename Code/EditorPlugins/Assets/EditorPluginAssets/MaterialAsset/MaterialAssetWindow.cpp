@@ -80,6 +80,8 @@ ezQtMaterialAssetDocumentWindow::ezQtMaterialAssetDocumentWindow(ezMaterialAsset
   GetDocument()->GetSelectionManager()->m_Events.AddEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::SelectionEventHandler, this));
 
   pDocument->m_VisualShaderEvents.AddEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::VisualShaderEventHandler, this));
+  ezAssetCurator::GetSingleton()->m_Events.AddEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::AssetCuratorEventHandler, this));
+  ezPhantomRttiManager::s_Events.AddEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::PhantomTypeEventHandler, this));
 
   // Menu Bar
   {
@@ -203,6 +205,8 @@ ezQtMaterialAssetDocumentWindow::ezQtMaterialAssetDocumentWindow(ezMaterialAsset
 
 ezQtMaterialAssetDocumentWindow::~ezQtMaterialAssetDocumentWindow()
 {
+  ezPhantomRttiManager::s_Events.RemoveEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::PhantomTypeEventHandler, this));
+  ezAssetCurator::GetSingleton()->m_Events.RemoveEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::AssetCuratorEventHandler, this));
   GetMaterialDocument()->m_VisualShaderEvents.RemoveEventHandler(ezMakeDelegate(&ezQtMaterialAssetDocumentWindow::VisualShaderEventHandler, this));
 
   RestoreResource();
@@ -368,10 +372,70 @@ void ezQtMaterialAssetDocumentWindow::PropertyEventHandler(const ezDocumentObjec
       e.m_sProperty == "BLEND_MODE" ||
       e.m_sProperty == "BaseMaterial")
   {
-    ezDocumentConfigMsgToEngine msg;
-    msg.m_sWhatToDo = "InvalidateCache";
+    InvalidateRenderDataCache();
+  }
+}
 
-    GetEditorEngineConnection()->SendMessage(&msg);
+void ezQtMaterialAssetDocumentWindow::ReloadShader()
+{
+  // The shader that this material generates is already reloaded after it was transformed.
+  // Materials with a base material may inherit a shader file, though.
+  if (GetMaterialDocument()->GetProperties()->GetShaderMode() == ezMaterialShaderMode::Custom)
+    return;
+
+  const ezString sShaderPath = GetMaterialDocument()->GetProperties()->ResolveRelativeShaderPath();
+  if (sShaderPath.IsEmpty())
+    return;
+
+  ezReloadResourceMsgToEngine msg;
+  msg.m_sResourceType = "Shader";
+  msg.m_sResourceID = sShaderPath;
+  ezEditorEngineProcessConnection::GetSingleton()->SendMessage(&msg);
+}
+
+void ezQtMaterialAssetDocumentWindow::InvalidateRenderDataCache()
+{
+  ezDocumentConfigMsgToEngine msg;
+  msg.m_sWhatToDo = "InvalidateCache";
+
+  GetEditorEngineConnection()->SendMessage(&msg);
+}
+
+void ezQtMaterialAssetDocumentWindow::QueueUpdatePreview()
+{
+  if (m_bPreviewUpdateQueued.Set(true))
+    return;
+
+  QMetaObject::invokeMethod(this, [this]()
+    {
+      m_bPreviewUpdateQueued.Set(false);
+
+      ReloadShader();
+      UpdatePreview();
+      InvalidateRenderDataCache(); }, Qt::QueuedConnection);
+}
+
+void ezQtMaterialAssetDocumentWindow::AssetCuratorEventHandler(const ezAssetCuratorEvent& e)
+{
+  if (e.m_Type != ezAssetCuratorEvent::Type::AssetUpdated || e.m_AssetGuid != GetDocument()->GetGuid())
+    return;
+
+  const ezAssetInfo::TransformState state = e.m_pInfo->m_pAssetInfo->m_TransformState;
+  if (state == ezAssetInfo::TransformState::UpToDate || state == ezAssetInfo::TransformState::NeedsThumbnail)
+  {
+    QueueUpdatePreview();
+  }
+}
+
+void ezQtMaterialAssetDocumentWindow::PhantomTypeEventHandler(const ezPhantomRttiManagerEvent& e)
+{
+  if (e.m_Type != ezPhantomRttiManagerEvent::Type::TypeChanged)
+    return;
+
+  const ezDocumentObject* pShaderProperties = GetMaterialDocument()->GetShaderPropertyObject();
+  if (pShaderProperties != nullptr && pShaderProperties->GetType() == e.m_pChangedType)
+  {
+    QueueUpdatePreview();
   }
 }
 
@@ -465,6 +529,12 @@ void ezQtMaterialAssetDocumentWindow::OnVseConfigChanged(ezStringView sFilename,
 
 void ezQtMaterialAssetDocumentWindow::VisualShaderEventHandler(const ezMaterialVisualShaderEvent& e)
 {
+  if (e.m_Type == ezMaterialVisualShaderEvent::MaterialTransformed)
+  {
+    QueueUpdatePreview();
+    return;
+  }
+
   ezStringBuilder text;
 
   if (e.m_Type == ezMaterialVisualShaderEvent::VisualShaderNotUsed)

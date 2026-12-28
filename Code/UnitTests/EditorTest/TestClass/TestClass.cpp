@@ -10,6 +10,7 @@
 #include <Foundation/IO/OSFile.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <Foundation/Profiling/ProfilingUtils.h>
+#include <Foundation/System/Process.h>
 #include <GameEngine/GameApplication/GameApplication.h>
 #include <GuiFoundation/Action/ActionManager.h>
 #include <QMimeData>
@@ -162,6 +163,9 @@ ezResult ezEditorTest::InitializeTest()
 
 ezResult ezEditorTest::DeInitializeTest()
 {
+  // Test objects are never destroyed before the check for memory leaks, so an image that was not consumed by GetImage() would be reported.
+  m_CapturedImage.Clear();
+
   ezQtUiServices::s_TickEvent.RemoveEventHandler(m_UIServicesTickEventHandlerID);
   CloseCurrentProject();
 
@@ -312,7 +316,8 @@ void ezEditorTest::ExecuteDocumentAction(const char* szActionName, ezDocument* p
 ezResult ezEditorTest::CaptureImage(ezQtDocumentWindow* pWindow, const char* szImageName)
 {
   ezStringBuilder sImgPath = ezOSFile::GetUserDataFolder("EditorTests");
-  sImgPath.AppendFormat("/{}.tga", szImageName);
+  // the folder is shared by all instances of the test that run at the same time
+  sImgPath.AppendFormat("/{}_{}.tga", szImageName, ezProcess::GetCurrentProcessID());
 
   ezOSFile::DeleteFile(sImgPath).IgnoreResult();
 
@@ -331,9 +336,10 @@ ezResult ezEditorTest::CaptureImage(ezQtDocumentWindow* pWindow, const char* szI
   if (!ezOSFile::ExistsFile(sImgPath))
     return EZ_FAILURE;
 
-  EZ_SUCCEED_OR_RETURN(m_CapturedImage.LoadFrom(sImgPath));
+  const ezResult res = m_CapturedImage.LoadFrom(sImgPath);
+  ezOSFile::DeleteFile(sImgPath).IgnoreResult();
 
-  return EZ_SUCCESS;
+  return res;
 }
 
 void ezEditorTest::CloseCurrentProject()

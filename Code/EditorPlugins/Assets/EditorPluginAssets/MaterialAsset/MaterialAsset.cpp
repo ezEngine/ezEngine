@@ -401,7 +401,10 @@ void ezMaterialAssetProperties::CreateProperties(const char* szShaderPath)
     ezAssetFileHeader AssetHeader;
     AssetHeader.SetFileHashAndVersion(0, m_pDocument->GetAssetTypeVersion());
     m_pDocument->RecreateVisualShaderFile(AssetHeader).LogFailure();
-    pType = ezShaderTypeRegistry::GetSingleton()->GetShaderType(szShaderPath);
+
+    // There is no shader as long as the graph is incomplete, which is always the case for new materials.
+    // The object has to be created regardless, otherwise the parameters wouldn't show up once the shader gets generated.
+    pType = ezShaderTypeRegistry::GetSingleton()->GetShaderType(GetAutoGenShaderPathAbs(), true);
   }
 
   if (pType)
@@ -692,6 +695,55 @@ ezUuid ezMaterialAssetDocument::GetMaterialNodeGuid(const ezAbstractObjectGraph&
   return ezUuid();
 }
 
+void ezMaterialAssetDocument::AddMissingShaderProperties(const ezAbstractObjectGraph& instanceGraph, ezArrayPtr<ezAbstractObjectGraph*> baseGraphs) const
+{
+  const ezDocumentObject* pShaderProperties = GetShaderPropertyObject();
+  if (pShaderProperties == nullptr)
+    return;
+
+  auto GetShaderPropertiesNode = [](const ezAbstractObjectGraph& graph) -> const ezAbstractObjectNode*
+  {
+    const ezAbstractObjectNode* pMaterialNode = graph.GetNode(GetMaterialNodeGuid(graph));
+    const ezAbstractObjectNode::Property* pProperty = pMaterialNode ? pMaterialNode->FindProperty("ShaderProperties") : nullptr;
+    return (pProperty && pProperty->m_Value.IsA<ezUuid>()) ? graph.GetNode(pProperty->m_Value.Get<ezUuid>()) : nullptr;
+  };
+
+  const ezAbstractObjectNode* pInstanceNode = GetShaderPropertiesNode(instanceGraph);
+  if (pInstanceNode == nullptr)
+    return;
+
+  ezTempHybridArray<const ezAbstractProperty*, 32> properties;
+  pShaderProperties->GetType()->GetAllProperties(properties);
+
+  for (ezAbstractObjectGraph* pBaseGraph : baseGraphs)
+  {
+    ezAbstractObjectNode* pBaseNode = const_cast<ezAbstractObjectNode*>(GetShaderPropertiesNode(*pBaseGraph));
+    if (pBaseNode == nullptr)
+      continue;
+
+    for (const ezAbstractProperty* pProperty : properties)
+    {
+      if (pProperty->GetCategory() != ezPropertyCategory::Member)
+        continue;
+
+      if (pInstanceNode->FindProperty(pProperty->GetPropertyName()) == nullptr || pBaseNode->FindProperty(pProperty->GetPropertyName()) != nullptr)
+        continue;
+
+      ezVariant value = ezToolsReflectionUtils::GetStorageDefault(pProperty);
+
+      if (pProperty->GetFlags().IsAnySet(ezPropertyFlags::IsEnum | ezPropertyFlags::Bitflags))
+      {
+        // graphs store these as strings
+        ezStringBuilder sValue;
+        ezReflectionUtils::EnumerationToString(pProperty->GetSpecificType(), value.ConvertTo<ezInt64>(), sValue);
+        value = sValue.GetData();
+      }
+
+      pBaseNode->AddProperty(pProperty->GetPropertyName(), value);
+    }
+  }
+}
+
 void ezMaterialAssetDocument::UpdatePrefabObject(ezDocumentObject* pObject, const ezUuid& PrefabAsset, const ezUuid& PrefabSeed, ezStringView sBasePrefab)
 {
   // Base
@@ -722,6 +774,11 @@ void ezMaterialAssetDocument::UpdatePrefabObject(ezDocumentObject* pObject, cons
     ezDocumentObjectConverterWriter writer(&rightGraph, pObject->GetDocumentObjectManager());
     writer.AddObjectToGraph(pObject);
     rightGraph.ReMapNodeGuids(PrefabSeed, true);
+  }
+
+  {
+    ezAbstractObjectGraph* graphs[] = {&baseGraph, &leftGraph};
+    AddMissingShaderProperties(rightGraph, graphs);
   }
 
   // Merge diffs relative to base
@@ -955,7 +1012,20 @@ ezTransformStatus ezMaterialAssetDocument::InternalTransformAsset(ezStreamWriter
 {
   EZ_ASSERT_DEV(sOutputTag.IsEmpty(), "Additional output '{0}' not implemented!", sOutputTag);
 
-  return WriteMaterialAsset(stream, pAssetProfile, true);
+  if (GetProperties()->m_ShaderMode != ezMaterialShaderMode::Custom)
+  {
+    // The shader file may have been modified, make sure to write the current set of parameters.
+    // For Visual Shaders this is already done when the shader is generated.
+    InvalidateCachedShader();
+  }
+
+  EZ_SUCCEED_OR_RETURN(WriteMaterialAsset(stream, pAssetProfile, true));
+
+  ezMaterialVisualShaderEvent e;
+  e.m_Type = ezMaterialVisualShaderEvent::MaterialTransformed;
+  m_VisualShaderEvents.Broadcast(e);
+
+  return ezStatus(EZ_SUCCESS);
 }
 
 ezTransformStatus ezMaterialAssetDocument::InternalCreateThumbnail(const ThumbnailInfo& ThumbnailInfo)
@@ -1246,7 +1316,9 @@ ezStatus ezMaterialAssetDocument::WriteMaterialAsset(ezStreamWriter& inout_strea
     // render data category
     {
       ezVariantDictionary materialConfig;
-      if (pObject != nullptr)
+      // The shader of a Visual Shader material may not have been generated yet, in which case the type has no properties.
+      // However, existing shaders without any material parameters may still have a material config.
+      if (pObject != nullptr && (!pObject->GetType()->GetProperties().IsEmpty() || ezFileSystem::ExistsFile(sRelativeShaderPath)))
       {
         EZ_SUCCEED_OR_RETURN(ParseMaterialConfig(sRelativeShaderPath, pObject, materialConfig));
       }
@@ -1392,7 +1464,8 @@ void ezMaterialAssetDocument::InvalidateCachedShader()
   }
   else
   {
-    sShader = GetProperties()->GetShader();
+    // the shader property of a material with a base material may be the guid of the material that generates the shader
+    sShader = GetProperties()->ResolveRelativeShaderPath();
   }
 
   // This should update the shader parameter section in all affected materials

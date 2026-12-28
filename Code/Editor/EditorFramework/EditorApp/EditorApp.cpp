@@ -971,6 +971,10 @@ void ezQtEditorApp::ReloadEngineResources()
   msg.m_sWhatToDo = "ReloadResources";
   msg.m_sPayload = "ReloadAllResources";
   ezEditorEngineProcessConnection::GetSingleton()->SendMessage(&msg);
+
+  ezEditorAppEvent e;
+  e.m_Type = ezEditorAppEvent::Type::ReloadResources;
+  m_Events.Broadcast(e);
 }
 
 void ezQtEditorApp::OpenOrCreateMainScene()
