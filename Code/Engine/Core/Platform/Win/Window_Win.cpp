@@ -8,6 +8,63 @@
 #  include <Foundation/Platform/Win/Utils/IncludeWindows.h>
 #  include <Foundation/Platform/Win/Utils/WinDpiUtils.h>
 #  include <Foundation/System/SystemInformation.h>
+#  include <Foundation/Threading/AtomicInteger.h>
+
+using PFN_DwmSetWindowAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
+
+static PFN_DwmSetWindowAttribute s_DwmSetWindowAttributeFunc = nullptr;
+static ezAtomicBool s_bWindowsCloaked;
+
+static void CloakWindow(HWND hWnd)
+{
+  // only top-level windows can be cloaked, child windows are cloaked together with their parent
+  if ((GetWindowLongPtrW(hWnd, GWL_STYLE) & WS_CHILD) != 0)
+    return;
+
+  const BOOL bCloak = TRUE;
+  s_DwmSetWindowAttributeFunc(hWnd, 13 /* DWMWA_CLOAK */, &bCloak, sizeof(bCloak));
+}
+
+static LRESULT CALLBACK CloakMessageHook(int iCode, WPARAM wparam, LPARAM lparam)
+{
+  if (iCode == HC_ACTION)
+  {
+    const CWPSTRUCT* pMsg = reinterpret_cast<const CWPSTRUCT*>(lparam);
+
+    // The hook is called before the window handles the message, so the window is cloaked before it is displayed.
+    // The second case is for child windows that were turned into top-level windows later on.
+    if (pMsg->message == WM_CREATE ||
+        (pMsg->message == WM_WINDOWPOSCHANGING && (reinterpret_cast<const WINDOWPOS*>(pMsg->lParam)->flags & SWP_SHOWWINDOW) != 0))
+    {
+      CloakWindow(pMsg->hwnd);
+    }
+  }
+
+  return CallNextHookEx(nullptr, iCode, wparam, lparam);
+}
+
+static LRESULT CALLBACK PreventActivationHook(int iCode, WPARAM wparam, LPARAM lparam)
+{
+  // any other value than zero prevents that the window gets activated
+  if (iCode == HCBT_ACTIVATE)
+    return 1;
+
+  return CallNextHookEx(nullptr, iCode, wparam, lparam);
+}
+
+/// Windows runs processes that don't have any visible window with a coarser timer resolution and possibly at a lower clock speed.
+static void DisablePowerThrottling()
+{
+  // separate calls, because older versions of Windows don't know the second flag
+  for (ULONG uiFlag : {PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION})
+  {
+    PROCESS_POWER_THROTTLING_STATE state = {};
+    state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    state.ControlMask = uiFlag;
+    state.StateMask = 0;
+    SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state));
+  }
+}
 
 /// Computes the Windows styles that correspond to the given window description.
 ///
@@ -166,7 +223,8 @@ ezResult ezWindowWin::InitializeWindow()
   }
 
   // setup fullscreen mode
-  if (m_CreationDescription.m_WindowMode == ezWindowMode::FullscreenFixedResolution)
+  // a cloaked window must not change the resolution of the display that the user is looking at
+  if (m_CreationDescription.m_WindowMode == ezWindowMode::FullscreenFixedResolution && !AreWindowsCloaked())
   {
     ezLog::Dev("Changing display resolution for fullscreen mode to {0}*{1}", m_CreationDescription.m_Resolution.width, m_CreationDescription.m_Resolution.height);
 
@@ -241,8 +299,9 @@ ezResult ezWindowWin::InitializeWindow()
   SetWindowLongPtrW(windowHandle, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(this));
 
   // show window and activate if required
-  ShowWindow(windowHandle, m_CreationDescription.m_bSetForegroundOnInit ? SW_SHOWDEFAULT : SW_SHOWNOACTIVATE);
-  if (m_CreationDescription.m_bSetForegroundOnInit)
+  const bool bActivateWindow = m_CreationDescription.m_bSetForegroundOnInit && !AreWindowsCloaked();
+  ShowWindow(windowHandle, bActivateWindow ? SW_SHOWDEFAULT : SW_SHOWNOACTIVATE);
+  if (bActivateWindow)
   {
     SetActiveWindow(windowHandle);
     SetFocus(windowHandle);
@@ -296,7 +355,7 @@ void ezWindowWin::DestroyWindow()
 
   m_pInputDevice = nullptr;
 
-  if (m_CreationDescription.m_WindowMode == ezWindowMode::FullscreenFixedResolution)
+  if (m_CreationDescription.m_WindowMode == ezWindowMode::FullscreenFixedResolution && !AreWindowsCloaked())
     ChangeDisplaySettingsW(nullptr, 0);
 
   HWND hWindow = ezMinWindows::ToNative(GetNativeWindowHandle());
@@ -441,6 +500,35 @@ void ezWindowWin::ProcessWindowMessages()
 ezWindowHandle ezWindowWin::GetNativeWindowHandle() const
 {
   return m_hWindowHandle;
+}
+
+void ezWindowPlatformShared::CloakWindowsOfCurrentThread()
+{
+  if (s_DwmSetWindowAttributeFunc == nullptr)
+  {
+    if (HMODULE hDwmApi = LoadLibraryW(L"dwmapi.dll"))
+    {
+      s_DwmSetWindowAttributeFunc = reinterpret_cast<PFN_DwmSetWindowAttribute>(GetProcAddress(hDwmApi, "DwmSetWindowAttribute"));
+    }
+  }
+
+  // the OS removes the hooks when the thread ends
+  if (s_DwmSetWindowAttributeFunc == nullptr ||
+      SetWindowsHookExW(WH_CALLWNDPROC, CloakMessageHook, nullptr, GetCurrentThreadId()) == nullptr ||
+      SetWindowsHookExW(WH_CBT, PreventActivationHook, nullptr, GetCurrentThreadId()) == nullptr)
+  {
+    ezLog::Error("Failed to cloak the application windows (error code '{0}').", ezArgErrorCode(GetLastError()));
+    return;
+  }
+
+  DisablePowerThrottling();
+
+  s_bWindowsCloaked = true;
+}
+
+bool ezWindowPlatformShared::AreWindowsCloaked()
+{
+  return s_bWindowsCloaked;
 }
 
 #endif

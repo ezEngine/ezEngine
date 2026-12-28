@@ -1,5 +1,6 @@
 #include <GuiFoundation/GuiFoundationPCH.h>
 
+#include <Core/System/Window.h>
 #include <Foundation/Logging/Log.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <GuiFoundation/Action/ActionMapManager.h>
@@ -10,13 +11,13 @@
 #include <GuiFoundation/ContainerWindow/ContainerWindow.moc.h>
 #include <GuiFoundation/DocumentWindow/DocumentWindow.moc.h>
 #include <GuiFoundation/UIServices/UIServices.moc.h>
+#include <QGuiApplication>
 #include <QLabel>
 #include <QMessageBox>
+#include <QScreen>
 #include <QSettings>
 #include <QStatusBar>
 #include <ToolsFoundation/Document/Document.h>
-#include <QGuiApplication>
-#include <QScreen>
 #include <ads/DockAreaWidget.h>
 #include <ads/DockManager.h>
 #include <ads/DockWidget.h>
@@ -276,7 +277,8 @@ void ezQtDocumentWindow::UIServicesTickEventHandler(const ezQtUiServices::TickEv
       iTargetFramerate = iSystemFramerate;
 
     // if the application does not have focus, drastically reduce the update rate to limit CPU draw etc.
-    if (QApplication::activeWindow() == nullptr)
+    // cloaked windows never have the focus, but should behave as if they were in use
+    if (QApplication::activeWindow() == nullptr && !ezWindow::AreWindowsCloaked())
       iTargetFramerate = ezMath::Max(10, iTargetFramerate / 4);
 
     // We do not hit the requested framerate directly if the system framerate can't be evenly divided. We will chose the next higher framerate.

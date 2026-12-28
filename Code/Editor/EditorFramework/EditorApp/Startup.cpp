@@ -1,5 +1,6 @@
 #include <EditorFramework/EditorFrameworkPCH.h>
 
+#include <Core/System/Window.h>
 #include <EditorFramework/Actions/AssetActions.h>
 #include <EditorFramework/Actions/CameraModeSwitchActions.h>
 #include <EditorFramework/Actions/CameraViewActions.h>
@@ -277,6 +278,15 @@ ezCommandLineOptionBool opt_Unattended("_Editor", "-unattended",
   "Without this, a dialog that nobody closes blocks the editor indefinitely.",
   false);
 
+ezCommandLineOptionBool opt_Cloaked("_Editor", "-cloaked",
+  "The editor runs and renders as usual, but its windows are not displayed and never take the keyboard focus.\n"
+  "This way an automated tool can use it without disturbing the user of the PC.\n"
+  "This includes the windows of the engine process, for example when playing the game.\n"
+  "The windows can't be made visible again, so make sure that something quits the editor in the end.\n"
+  "Sound and dialogs are not affected, combine this with '-unattended'.\n"
+  "Only supported on Windows.",
+  false);
+
 ezCommandLineOptionPath opt_CreateProject("_Editor", "-createProject",
   "Creates a new project in the given (absolute) directory and opens it.\n"
   "\n"
@@ -363,6 +373,12 @@ void ezQtEditorApp::SetupSilentAsserts()
 
 void ezQtEditorApp::StartupEditor()
 {
+  // has to happen before the first window is displayed, which may be a message box or the splash screen
+  if (opt_Cloaked.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified))
+  {
+    ezWindow::CloakWindowsOfCurrentThread();
+  }
+
   // Has to happen before anything below can ask a question - the startup flags, which the other
   // StartupEditor() overload derives this from, are only set further down.
   const bool bUnattended = opt_Unattended.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified);

@@ -4,6 +4,7 @@
 #include <Core/Input/InputManager.h>
 #include <Core/Interfaces/SoundInterface.h>
 #include <Core/ResourceManager/ResourceManager.h>
+#include <Core/System/Window.h>
 #include <Core/System/WindowManager.h>
 #include <Core/World/World.h>
 #include <Foundation/Communication/GlobalEvent.h>
@@ -78,11 +79,26 @@ void ezGameApplication::SetOverrideDefaultDeviceCreator(ezDelegate<ezGALDevice*(
   s_DefaultDeviceCreator = creator;
 }
 
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
+ezCommandLineOptionBool opt_Cloaked("_App", "-cloaked",
+  "The application runs and renders as usual, but its windows are not displayed and never take the keyboard focus.\n"
+  "This way an automated tool can use it without disturbing the user of the PC.\n"
+  "The windows can't be made visible again, so make sure that something quits the application in the end.\n"
+  "Sound and dialogs are not affected, combine this with '-unattended'.\n"
+  "Only supported on Windows.",
+  false);
+#endif
+
 ezResult ezGameApplication::BeforeCoreSystemsStartup()
 {
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
   // before anything else may log, so that '-logfile' contains the entire startup
   Unattended_Setup();
+
+  if (opt_Cloaked.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified))
+  {
+    ezWindow::CloakWindowsOfCurrentThread();
+  }
 #endif
 
   return SUPER::BeforeCoreSystemsStartup();

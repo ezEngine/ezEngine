@@ -282,6 +282,24 @@ public:
   /// The function also broadcasts ezWindowEvent::Type::ContentScaleChanged.
   virtual void OnContentScaleChanged(float fNewContentScale);
 
+  /// Cloaks every top-level window that the calling thread displays from now on, including dialogs, menus and tooltips.
+  ///
+  /// A cloaked window counts as visible and keeps rendering, but is not displayed to the user.
+  /// That is different from a hidden or minimized window, for which rendering and other functionality is suspended.
+  /// Cloaked windows also never become the active window, otherwise they would take the keyboard focus away from
+  /// the application that the user is working with.
+  ///
+  /// This affects all windows of the thread, not only the ones that are created through ezWindow.
+  /// Must be called before the first window is displayed, and stays in effect until the thread ends.
+  ///
+  /// Does nothing on platforms that don't support this.
+  static void CloakWindowsOfCurrentThread();
+
+  /// Whether CloakWindowsOfCurrentThread() was successfully called by any thread of this process.
+  ///
+  /// Code that affects the entire desktop, such as clipping the mouse cursor, has to be skipped in this case.
+  static bool AreWindowsCloaked();
+
   /// Returns the input device that is attached to this window and typically provides mouse / keyboard input.
   ezInputDevice* GetInputDevice() const { return m_pInputDevice.Borrow(); }
 
