@@ -30,7 +30,7 @@ ezParticleEffectInstance::~ezParticleEffectInstance()
   Destruct();
 }
 
-void ezParticleEffectInstance::Construct(ezParticleEffectHandle hEffectHandle, const ezParticleEffectResourceHandle& hResource, ezWorld* pWorld, ezParticleWorldModule* pOwnerModule, ezUInt64 uiRandomSeed, ezUInt64 uiInitialSeed, bool bIsShared, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams)
+void ezParticleEffectInstance::Construct(ezParticleEffectHandle hEffectHandle, const ezParticleEffectResourceHandle& hResource, ezWorld* pWorld, ezParticleWorldModule* pOwnerModule, ezUInt64 uiRandomSeed, bool bIsShared, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams)
 {
   m_hEffectHandle = hEffectHandle;
   m_pWorld = pWorld;
@@ -49,11 +49,10 @@ void ezParticleEffectInstance::Construct(ezParticleEffectHandle hEffectHandle, c
   m_vVelocityForNextFrame.SetZero();
   m_TotalEffectLifeTime = ezTime::MakeZero();
   m_pVisibleIf = nullptr;
-  m_uiRandomSeed = uiRandomSeed;
   m_hOwnerObject.Invalidate();
   m_bAttachedToOwner = false;
 
-  m_Random.Initialize(uiInitialSeed);
+  m_Random.Initialize(uiRandomSeed);
 
   Reconfigure(true, floatParams, colorParams);
 }

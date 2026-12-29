@@ -32,7 +32,7 @@ public:
   virtual void Initialize() override;
   virtual void Deinitialize() override;
 
-  /// If uiRandomSeed is zero, a non-shared effect draws its initial seed from ref_seedGenerator.
+  /// If uiRandomSeed is zero, a non-shared effect draws its seed from ref_seedGenerator.
   ezParticleEffectHandle CreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, ezRandom& ref_seedGenerator, const char* szSharedName /*= nullptr*/, const void*& inout_pSharedInstanceOwner, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams);
 
   /// This does not actually the effect, it first stops it from emitting and destroys it once all particles have actually died of old age.
@@ -91,7 +91,7 @@ private:
   void ResourceEventHandler(const ezResourceEvent& e);
   void ReconfigureEffects();
   ezParticleEffectHandle InternalCreateSharedEffectInstance(const char* szSharedName, const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, const void* pSharedInstanceOwner);
-  ezParticleEffectHandle InternalCreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, ezUInt64 uiInitialSeed, bool bIsShared, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams);
+  ezParticleEffectHandle InternalCreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, bool bIsShared, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams);
 
   void ConfigureParticleStreams();
   void ClearParticleStreams();

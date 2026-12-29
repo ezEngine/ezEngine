@@ -276,8 +276,6 @@ void ezParticleEventReaction_Effect::ProcessEvent(ezParticleEffectInstance* pOwn
   ezParticleComponent* pComponent = nullptr;
   ezParticleComponent::CreateComponent(pObject, pComponent);
 
-  pComponent->m_uiRandomSeed = pOwner->GetRandomSeed();
-
   pComponent->m_bIfContinuousStopRightAway = true;
   pComponent->m_OnFinishedAction = ezOnComponentFinishedAction2::DeleteGameObject;
   pComponent->SetParticleEffect(m_hEffect);

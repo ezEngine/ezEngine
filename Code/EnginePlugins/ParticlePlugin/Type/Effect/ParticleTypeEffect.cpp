@@ -136,14 +136,12 @@ void ezParticleTypeEffect::Process(const ezParticleModuleContext& ctx, ezUInt64 
 
   data.m_fMaxEffectRadius = 0.0f;
 
-  const ezUInt64 uiRandomSeed = ctx.GetEffect()->GetRandomSeed();
-
   for (ezUInt32 i = 0; i < uiNumElements; ++i)
   {
     if (pEffectID[i] == 0) // always an invalid ID
     {
       const void* pDummy = nullptr;
-      ezParticleEffectHandle hInstance = pWorldModule->CreateEffectInstance(m_hEffect, uiRandomSeed, ctx.GetRNG(), /*m_sSharedInstanceName*/ nullptr, pDummy, ezArrayPtr<ezParticleEffectFloatParam>(), ezArrayPtr<ezParticleEffectColorParam>());
+      ezParticleEffectHandle hInstance = pWorldModule->CreateEffectInstance(m_hEffect, /*uiRandomSeed*/ 0, ctx.GetRNG(), /*m_sSharedInstanceName*/ nullptr, pDummy, ezArrayPtr<ezParticleEffectFloatParam>(), ezArrayPtr<ezParticleEffectColorParam>());
 
       pEffectID[i] = hInstance.GetInternalID().m_Data;
     }
