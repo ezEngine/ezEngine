@@ -2,6 +2,7 @@
 
 #include <Core/CoreDLL.h>
 #include <Foundation/Basics.h>
+#include <Foundation/Containers/DynamicArray.h>
 #include <Foundation/Reflection/Reflection.h>
 
 class ezWorld;
@@ -54,6 +55,32 @@ public:
 
   /// Sets the position for listener N. Index -1 is used for the override mode listener.
   virtual void SetListener(ezInt32 iIndex, const ezVec3& vPosition, const ezVec3& vForward, const ezVec3& vUp, const ezVec3& vVelocity) = 0;
+
+  /// Disconnects the mixer from the audio device, so that the sound output can be pulled by the caller with RenderOffline().
+  ///
+  /// Meant for recording: sounds only advance by as much as is pulled, no matter how much real time passes, and nothing is played
+  /// on the speakers. UpdateSound() still has to be called once per frame. Returns the format of the samples that RenderOffline() delivers.
+  /// Fails if the sound system doesn't support this, or if it is already rendering offline.
+  virtual ezResult BeginOfflineRendering(ezUInt32& out_uiSampleRate, ezUInt8& out_uiNumChannels)
+  {
+    EZ_IGNORE_UNUSED(out_uiSampleRate);
+    EZ_IGNORE_UNUSED(out_uiNumChannels);
+    return EZ_FAILURE;
+  }
+
+  /// Mixes the next uiNumFrames sample frames into out_samples as interleaved floats (number of frames times number of channels).
+  ///
+  /// The master volume applies, muting doesn't, as it only concerns the speakers. While the master channel is paused, silence is returned.
+  /// Only valid between BeginOfflineRendering() and EndOfflineRendering().
+  virtual ezResult RenderOffline(ezUInt32 uiNumFrames, ezDynamicArray<float>& out_samples)
+  {
+    EZ_IGNORE_UNUSED(uiNumFrames);
+    EZ_IGNORE_UNUSED(out_samples);
+    return EZ_FAILURE;
+  }
+
+  /// Returns to playing on the audio device. Does nothing if not rendering offline.
+  virtual void EndOfflineRendering() {}
 
   /// Plays a sound once. Callced by ezSoundInterface::PlaySound().
   virtual ezResult OneShotSound(ezWorld* pWorld, ezStringView sResourceID, const ezTransform& globalPosition, float fPitch = 1.0f, float fVolume = 1.0f, bool bBlockIfNotLoaded = true) = 0;
