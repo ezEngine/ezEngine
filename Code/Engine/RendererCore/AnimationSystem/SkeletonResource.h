@@ -18,7 +18,7 @@ struct ezSkeletonResourceGeometry
   ezUInt16 m_uiAttachedToJoint = 0;
   ezEnum<ezSkeletonJointGeometryType> m_Type;
 
-  ezDynamicArray<ezVec3> m_VertexPositions;  ///< For convex geometry
+  ezDynamicArray<ezVec3> m_VertexPositions;  ///< For convex geometry. In the space of the mesh file (without the root transform), for the rest pose of the skeleton. Not relative to the joint.
   ezDynamicArray<ezUInt8> m_TriangleIndices; ///< For convex geometry
 };
 
@@ -36,6 +36,13 @@ struct EZ_RENDERERCORE_DLL ezSkeletonResourceDescriptor
   ezResult Deserialize(ezStreamReader& inout_stream);
 
   ezUInt64 GetHeapMemoryUsage() const;
+
+  /// Returns the position and rotation that a joint has in the rest pose, including the root transform.
+  ///
+  /// Scale and mirroring affect the position, but are not part of the result (its scale is always 1).
+  /// This matches how physics shapes are attached to bones.
+  /// The transform is computed from the entire parent chain on every call.
+  ezTransform ComputeRestPoseWithoutScale(ezUInt16 uiJointIdx) const;
 
   ezTransform m_RootTransform = ezTransform::MakeIdentity();
   ezSkeleton m_Skeleton;

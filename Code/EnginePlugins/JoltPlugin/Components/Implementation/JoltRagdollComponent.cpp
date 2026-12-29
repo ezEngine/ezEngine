@@ -1098,7 +1098,7 @@ void ezJoltRagdollComponent::CreateLimb(const ezSkeletonResource& skeletonResour
   CreateAllLimbGeoShapes(thisLimbInfo, geometries, thisLimbJoint, skeletonResource, fObjectScale, pRagdollSettings);
 }
 
-JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const LimbConstructionInfo& limbConstructionInfo, const ezSkeletonResourceGeometry& geo, const ezJoltMaterial* pJoltMaterial, const ezQuat& qBoneDirAdjustment, const ezTransform& skeletonRootTransform, ezTransform& out_shapeTransform, float fObjectScale)
+JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceDescriptor& skeletonDesc, const ezSkeletonResourceGeometry& geo, const ezJoltMaterial* pJoltMaterial, const ezQuat& qBoneDirAdjustment, ezTransform& out_shapeTransform, float fObjectScale)
 {
   out_shapeTransform.SetIdentity();
   out_shapeTransform.m_vPosition = qBoneDirAdjustment * geo.m_Transform.m_vPosition * fObjectScale;
@@ -1170,20 +1170,24 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const LimbConstructionInf
 
     case ezSkeletonJointGeometryType::ConvexMesh:
     {
-      // convex mesh vertices are in "global space" of the mesh file format
-      // so first move them into global space of the EZ convention (skeletonRootTransform)
-      // then move them to the global position of the ragdoll object
-      // then apply the inverse global transform of the limb, to move everything into local space of the limb
+      // convex mesh vertices are in "global space" of the mesh file format, for the rest pose of the skeleton
+      // so first move them into global space of the EZ convention (root transform)
+      // then apply the inverse rest pose transform of the limb, to move everything into local space of the limb
+      // this must not use the current pose of the limb, since the ragdoll may start with an animated pose
+      //
+      // the root transform may contain mirroring and scale, which out_shapeTransform can't pass on to Jolt,
+      // therefore the vertices have to be transformed directly
 
-      out_shapeTransform = limbConstructionInfo.m_GlobalTransform.GetInverse() * GetOwner()->GetGlobalTransform() * skeletonRootTransform;
-      out_shapeTransform.m_vPosition *= fObjectScale;
+      out_shapeTransform.SetIdentity();
+
+      const ezTransform tMeshToLimb = skeletonDesc.ComputeRestPoseWithoutScale(geo.m_uiAttachedToJoint).GetInverse() * skeletonDesc.m_RootTransform;
 
       ezTempHybridArray<JPH::Vec3, 256> verts;
       verts.SetCountUninitialized(geo.m_VertexPositions.GetCount());
 
       for (ezUInt32 i = 0; i < verts.GetCount(); ++i)
       {
-        verts[i] = ezJoltConversionUtils::ToVec3(geo.m_VertexPositions[i] * fObjectScale);
+        verts[i] = ezJoltConversionUtils::ToVec3((tMeshToLimb * geo.m_VertexPositions[i]) * fObjectScale);
       }
 
       JPH::ConvexHullShapeSettings shape(verts.GetData(), (int)verts.GetCount());
@@ -1223,8 +1227,6 @@ void ezJoltRagdollComponent::CreateAllLimbGeoShapes(const LimbConstructionInfo& 
     }
   }
 
-  const ezTransform& skeletonRootTransform = skeletonResource.GetDescriptor().m_RootTransform;
-
   const auto srcBoneDir = skeletonResource.GetDescriptor().m_Skeleton.m_BoneDirection;
   const ezQuat qBoneDirAdjustment = ezBasisAxis::GetBasisRotation(ezBasisAxis::PositiveX, srcBoneDir);
 
@@ -1237,7 +1239,7 @@ void ezJoltRagdollComponent::CreateAllLimbGeoShapes(const LimbConstructionInfo& 
     for (const ezSkeletonResourceGeometry* pGeo : geometries)
     {
       ezTransform shapeTransform;
-      if (JPH::Shape* pSubShape = CreateLimbGeoShape(limbConstructionInfo, *pGeo, pJoltMaterial, qBoneDirAdjustment, skeletonRootTransform, shapeTransform, fObjectScale))
+      if (JPH::Shape* pSubShape = CreateLimbGeoShape(skeletonResource.GetDescriptor(), *pGeo, pJoltMaterial, qBoneDirAdjustment, shapeTransform, fObjectScale))
       {
         compound.AddShape(ezJoltConversionUtils::ToVec3(shapeTransform.m_vPosition), ezJoltConversionUtils::ToQuat(shapeTransform.m_qRotation), pSubShape);
         pSubShape->Release(); // had to manual AddRef once
@@ -1256,7 +1258,7 @@ void ezJoltRagdollComponent::CreateAllLimbGeoShapes(const LimbConstructionInfo& 
   else
   {
     ezTransform shapeTransform;
-    JPH::Shape* pSubShape = CreateLimbGeoShape(limbConstructionInfo, *geometries[0], pJoltMaterial, qBoneDirAdjustment, skeletonRootTransform, shapeTransform, fObjectScale);
+    JPH::Shape* pSubShape = CreateLimbGeoShape(skeletonResource.GetDescriptor(), *geometries[0], pJoltMaterial, qBoneDirAdjustment, shapeTransform, fObjectScale);
 
     if (!shapeTransform.IsEqual(ezTransform::MakeIdentity(), 0.001f))
     {

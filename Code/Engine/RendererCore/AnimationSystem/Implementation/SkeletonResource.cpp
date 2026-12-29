@@ -93,13 +93,33 @@ ezSkeletonResourceDescriptor::ezSkeletonResourceDescriptor(ezSkeletonResourceDes
 
 void ezSkeletonResourceDescriptor::operator=(ezSkeletonResourceDescriptor&& rhs)
 {
+  m_RootTransform = rhs.m_RootTransform;
   m_Skeleton = std::move(rhs.m_Skeleton);
+  m_fMaxImpulse = rhs.m_fMaxImpulse;
+  m_uiLeftFootJoint = rhs.m_uiLeftFootJoint;
+  m_uiRightFootJoint = rhs.m_uiRightFootJoint;
   m_Geometry = std::move(rhs.m_Geometry);
 }
 
 ezUInt64 ezSkeletonResourceDescriptor::GetHeapMemoryUsage() const
 {
   return m_Geometry.GetHeapMemoryUsage() + m_Skeleton.GetHeapMemoryUsage();
+}
+
+ezTransform ezSkeletonResourceDescriptor::ComputeRestPoseWithoutScale(ezUInt16 uiJointIdx) const
+{
+  ezMat4 mModelTransform = ezMat4::MakeIdentity();
+
+  for (ezUInt16 uiCurIdx = uiJointIdx; uiCurIdx != ezInvalidJointIndex; uiCurIdx = m_Skeleton.GetJointByIndex(uiCurIdx).GetParentIndex())
+  {
+    mModelTransform = m_Skeleton.GetJointByIndex(uiCurIdx).GetRestPoseLocalTransform().GetAsMat4() * mModelTransform;
+  }
+
+  ezMat4 mFullTransform;
+  ezQuat qRotation;
+  ezMsgAnimationPoseUpdated::ComputeFullBoneTransform(m_RootTransform.GetAsMat4(), mModelTransform, mFullTransform, qRotation);
+
+  return ezTransform(mFullTransform.GetTranslationVector(), qRotation);
 }
 
 ezResult ezSkeletonResourceDescriptor::Serialize(ezStreamWriter& inout_stream) const
