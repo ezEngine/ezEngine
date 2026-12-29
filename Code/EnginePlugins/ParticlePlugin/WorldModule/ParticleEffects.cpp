@@ -47,6 +47,10 @@ ezParticleEffectHandle ezParticleWorldModule::InternalCreateSharedEffectInstance
 
   if (!pEffect)
   {
+    // the same for every run, but different for every group of shared instances
+    if (uiRandomSeed == 0)
+      uiRandomSeed = ezHashingUtils::StringHash(fullName);
+
     it.Value() =
       InternalCreateEffectInstance(hResource, uiRandomSeed, true, ezArrayPtr<ezParticleEffectFloatParam>(), ezArrayPtr<ezParticleEffectColorParam>());
     TryGetEffectInstance(it.Value(), pEffect);
@@ -59,7 +63,7 @@ ezParticleEffectHandle ezParticleWorldModule::InternalCreateSharedEffectInstance
 }
 
 
-ezParticleEffectHandle ezParticleWorldModule::CreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, const char* szSharedName, const void*& inout_pSharedInstanceOwner, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams)
+ezParticleEffectHandle ezParticleWorldModule::CreateEffectInstance(const ezParticleEffectResourceHandle& hResource, ezUInt64 uiRandomSeed, ezRandom& ref_seedGenerator, const char* szSharedName, const void*& inout_pSharedInstanceOwner, ezArrayPtr<ezParticleEffectFloatParam> floatParams, ezArrayPtr<ezParticleEffectColorParam> colorParams)
 {
   EZ_ASSERT_DEBUG(hResource.IsValid(), "Invalid Particle Effect resource handle");
 
@@ -74,6 +78,10 @@ ezParticleEffectHandle ezParticleWorldModule::CreateEffectInstance(const ezParti
   if (!bIsShared)
   {
     inout_pSharedInstanceOwner = nullptr;
+
+    if (uiRandomSeed == 0)
+      uiRandomSeed = ref_seedGenerator.UInt();
+
     return InternalCreateEffectInstance(hResource, uiRandomSeed, false, floatParams, colorParams);
   }
   else

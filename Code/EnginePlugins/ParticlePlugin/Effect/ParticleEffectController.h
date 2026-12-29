@@ -10,7 +10,7 @@ public:
   ezParticleEffectController(const ezParticleEffectController& rhs);
   void operator=(const ezParticleEffectController& rhs);
 
-  void Create(const ezParticleEffectResourceHandle& hEffectResource, ezParticleWorldModule* pModule, ezUInt64 uiRandomSeed,
+  void Create(const ezParticleEffectResourceHandle& hEffectResource, ezParticleWorldModule* pModule, ezUInt64 uiRandomSeed, ezRandom& ref_seedGenerator,
     const char* szSharedName /*= nullptr*/, const void* pSharedInstanceOwner /*= nullptr*/, ezArrayPtr<ezParticleEffectFloatParam> floatParams,
     ezArrayPtr<ezParticleEffectColorParam> colorParams);
 

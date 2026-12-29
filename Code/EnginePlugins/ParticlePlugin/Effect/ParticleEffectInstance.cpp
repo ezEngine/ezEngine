@@ -49,14 +49,10 @@ void ezParticleEffectInstance::Construct(ezParticleEffectHandle hEffectHandle, c
   m_vVelocityForNextFrame.SetZero();
   m_TotalEffectLifeTime = ezTime::MakeZero();
   m_pVisibleIf = nullptr;
-  m_uiRandomSeed = uiRandomSeed;
   m_hOwnerObject.Invalidate();
   m_bAttachedToOwner = false;
 
-  if (uiRandomSeed == 0)
-    m_Random.InitializeFromCurrentTime();
-  else
-    m_Random.Initialize(uiRandomSeed);
+  m_Random.Initialize(uiRandomSeed);
 
   Reconfigure(true, floatParams, colorParams);
 }

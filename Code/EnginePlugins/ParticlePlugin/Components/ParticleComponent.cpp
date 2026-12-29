@@ -234,7 +234,7 @@ bool ezParticleComponent::StartEffect()
   {
     ezParticleWorldModule* pModule = GetWorld()->GetOrCreateModule<ezParticleWorldModule>();
 
-    m_EffectController.Create(m_hEffectResource, pModule, m_uiRandomSeed, m_sSharedInstanceName, this, m_FloatParams, m_ColorParams);
+    m_EffectController.Create(m_hEffectResource, pModule, m_uiRandomSeed, GetWorld()->GetRandomNumberGenerator(), m_sSharedInstanceName, this, m_FloatParams, m_ColorParams);
 
     m_EffectController.SetOwnerObject(GetOwner()->GetHandle());
     UpdatePfxTransformAndBounds();
