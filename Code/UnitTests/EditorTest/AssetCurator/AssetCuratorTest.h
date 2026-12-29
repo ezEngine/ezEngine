@@ -22,6 +22,7 @@ private:
     ST_PackageDependencyBroken,
     ST_ErrorClearsWhenFixed,
     ST_RepeatedTransformError,
+    ST_DependencyAddedLater,
     ST_CircularPackageDependencies,
     ST_CircularTransformDependencies,
     ST_MixedDependencyCycle,
@@ -29,6 +30,8 @@ private:
     ST_CollectionSceneCycle,
     ST_BrokenAssetInPackageCycle,
     ST_DuplicateAsset,
+    ST_BackgroundTransformOrder,
+    ST_BackgroundOpenDocumentsFirst,
   };
 
   virtual void SetupSubTests() override;
@@ -40,6 +43,7 @@ private:
   void PackageDependencyBroken();
   void ErrorClearsWhenFixed();
   void RepeatedTransformError();
+  void DependencyAddedLater();
   void CircularPackageDependencies();
   void CircularTransformDependencies();
   void MixedDependencyCycle();
@@ -47,6 +51,8 @@ private:
   void CollectionSceneCycle();
   void BrokenAssetInPackageCycle();
   void DuplicateAsset();
+  void BackgroundTransformOrder();
+  void BackgroundOpenDocumentsFirst();
 
   /// The cached curator data of an asset, read without triggering a re-computation.
   struct AssetSnapshot
@@ -75,6 +81,22 @@ private:
   /// Returns the state the curator computes, re-computing it if it is stale.
   ezAssetInfo::TransformState UpdateState(const ezUuid& assetGuid, bool bForce = false);
   AssetSnapshot GetSnapshot(const ezUuid& assetGuid);
+
+  /// An asset that the background processing started to work on, and why.
+  struct ProcessingStep
+  {
+    ezUuid m_Guid;
+    ezAssetInfo::TransformState m_State;
+  };
+
+  /// Creates a texture, a material that uses it and a mesh that uses the material. The results are returned in this order.
+  bool CreateTexturedMesh(ezStringView sName, ezStringView sImage, ezArrayPtr<ezUuid> out_guids, ezArrayPtr<ezString> out_outputs);
+
+  /// Deletes all generated files of the project and makes sure that the given assets have to be transformed again.
+  void DeleteAssetCache(ezArrayPtr<const ezUuid> guids);
+
+  /// Runs the background processing with a single process until all given assets are in the expected state.
+  void RunBackgroundProcessing(ezArrayPtr<const ezUuid> guids, ezArrayPtr<const ezAssetInfo::TransformState> expected, ezDynamicArray<ProcessingStep>& out_steps);
 
   static ezString ToString(const ezUuid& guid);
 

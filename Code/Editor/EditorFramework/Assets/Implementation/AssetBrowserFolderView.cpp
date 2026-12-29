@@ -572,6 +572,9 @@ void eqQtAssetBrowserFolderView::UpdateDirectoryTree()
 
   m_uiKnownAssetFolderCount = Folders->GetCount();
 
+  // With sorting enabled, the tree is re-sorted for every inserted item.
+  setSortingEnabled(false);
+
   for (const auto& sDir : *Folders)
   {
     if (m_pFilter && !m_pFilter->GetShowPluginDataDirs() && m_pFilter->IsInPluginDataDir(sDir.Key().GetDataDirParentRelativePath()))
@@ -620,7 +623,8 @@ void eqQtAssetBrowserFolderView::BuildDirectoryTree(const ezDataDirPath& path, e
   if (sQtFolderName == "AssetCache")
     return;
 
-  for (ezInt32 i = 0; i < pParent->childCount(); ++i)
+  // UpdateDirectoryTree() adds the folders in sorted order, so the item is usually the last one that was added.
+  for (ezInt32 i = pParent->childCount() - 1; i >= 0; --i)
   {
     if (pParent->child(i)->text(0) == sQtFolderName)
     {

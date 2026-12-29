@@ -11,6 +11,11 @@ bool ezDataDirPath::UpdateDataDirInfos(ezArrayPtr<ezString> dataDirRoots, ezUInt
     EZ_ASSERT_DEBUG(!dataDirRoots[uiCurrentIndex].EndsWith_NoCase("/"), "");
     if (m_sAbsolutePath.StartsWith_NoCase(dataDirRoots[uiCurrentIndex]) && !dataDirRoots[uiCurrentIndex].IsEmpty())
     {
+      // "C:/Data/Base2/File" is not inside "C:/Data/Base"
+      const char cNext = m_sAbsolutePath.GetData()[dataDirRoots[uiCurrentIndex].GetElementCount()];
+      if (cNext != '\0' && cNext != '/')
+        continue;
+
       m_uiDataDirIndex = static_cast<ezUInt8>(uiCurrentIndex);
       const char* szParentFolder = ezPathUtils::FindPreviousSeparator(m_sAbsolutePath.GetData(), m_sAbsolutePath.GetData() + dataDirRoots[uiCurrentIndex].GetElementCount());
       m_uiDataDirParent = static_cast<ezUInt16>(szParentFolder - m_sAbsolutePath.GetData());

@@ -326,9 +326,13 @@ ezResult ezAssetCurator::EnsureAssetInfoUpdated(const ezDataDirPath& absFilePath
 
 void ezAssetCurator::TrackDependencies(ezAssetInfo* pAssetInfo)
 {
-  UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_TransformDependencies, m_InverseTransformDeps, m_UnresolvedTransformDeps, true);
-  UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_ThumbnailDependencies, m_InverseThumbnailDeps, m_UnresolvedThumbnailDeps, true);
-  UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_PackageDependencies, m_InversePackageDeps, m_UnresolvedPackageDeps, true);
+  m_bOpenDocumentAssetsOutdated = true;
+
+  bool bAllTracked = true;
+  bAllTracked &= UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_TransformDependencies, m_InverseTransformDeps, m_UnresolvedTransformDeps, true);
+  bAllTracked &= UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_ThumbnailDependencies, m_InverseThumbnailDeps, m_UnresolvedThumbnailDeps, true);
+  bAllTracked &= UpdateTrackedFiles(pAssetInfo->m_Info->m_DocumentID, pAssetInfo->m_Info->m_PackageDependencies, m_InversePackageDeps, m_UnresolvedPackageDeps, true);
+  pAssetInfo->m_bHasUntrackedDependencies = !bAllTracked;
 
   const ezString sTargetFile = pAssetInfo->GetManager()->GetAbsoluteOutputFileName(pAssetInfo->m_pDocumentTypeDescriptor, pAssetInfo->m_Path, "");
   auto it = m_InverseThumbnailDeps.FindOrAdd(sTargetFile);
@@ -342,9 +346,9 @@ void ezAssetCurator::TrackDependencies(ezAssetInfo* pAssetInfo)
 
   // Depending on the order of loading, dependencies might be unresolved until the dependency itself is loaded into the curator.
   // If pAssetInfo was previously an unresolved dependency, these two calls will update the inverse dep tables now that it can be resolved.
-  UpdateUnresolvedTrackedFiles(m_InverseTransformDeps, m_UnresolvedTransformDeps);
-  UpdateUnresolvedTrackedFiles(m_InverseThumbnailDeps, m_UnresolvedThumbnailDeps);
-  UpdateUnresolvedTrackedFiles(m_InversePackageDeps, m_UnresolvedPackageDeps);
+  UpdateUnresolvedTrackedFiles(pAssetInfo, m_InverseTransformDeps, m_UnresolvedTransformDeps);
+  UpdateUnresolvedTrackedFiles(pAssetInfo, m_InverseThumbnailDeps, m_UnresolvedThumbnailDeps);
+  UpdateUnresolvedTrackedFiles(pAssetInfo, m_InversePackageDeps, m_UnresolvedPackageDeps);
 }
 
 void ezAssetCurator::UntrackDependencies(ezAssetInfo* pAssetInfo)
@@ -392,8 +396,10 @@ ezResult ezAssetCurator::CheckForCircularDependencies(ezAssetInfo* pAssetInfo)
   return res;
 }
 
-void ezAssetCurator::UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezString>& files, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved, bool bAdd)
+bool ezAssetCurator::UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezString>& files, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved, bool bAdd)
 {
+  bool bAllTracked = true;
+
   for (const auto& dep : files)
   {
     ezString sPath = dep;
@@ -408,23 +414,42 @@ void ezAssetCurator::UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezS
 
       if (!bAdd)
       {
-        unresolved.Remove(std::tuple<ezUuid, ezUuid>(assetGuid, guid));
+        unresolved.Remove(std::tuple<ezUuid, ezUuid>(guid, assetGuid));
         if (pInfo == nullptr)
           continue;
       }
 
       if (pInfo == nullptr && bAdd)
       {
-        unresolved.Insert(std::tuple<ezUuid, ezUuid>(assetGuid, guid));
+        unresolved.Insert(std::tuple<ezUuid, ezUuid>(guid, assetGuid));
         continue;
       }
 
       sPath = pInfo->m_Path.GetAbsolutePath();
     }
+    else if (!m_bInitialized)
+    {
+      // Resolving a path checks every data directory on disk and many assets have the same dependencies (e.g. shaders).
+      bool bExisted = false;
+      auto itResolved = m_ResolvedDependencyPaths.FindOrAdd(dep, &bExisted);
+      if (!bExisted && ezQtEditorApp::GetSingleton()->MakeDataDirectoryRelativePathAbsolute(sPath))
+      {
+        itResolved.Value() = sPath;
+      }
+
+      if (itResolved.Value().IsEmpty())
+      {
+        bAllTracked = false;
+        continue;
+      }
+
+      sPath = itResolved.Value();
+    }
     else
     {
       if (!ezQtEditorApp::GetSingleton()->MakeDataDirectoryRelativePathAbsolute(sPath))
       {
+        bAllTracked = false;
         continue;
       }
     }
@@ -438,26 +463,25 @@ void ezAssetCurator::UpdateTrackedFiles(const ezUuid& assetGuid, const ezSet<ezS
       it.Value().RemoveAndCopy(assetGuid);
     }
   }
+
+  return bAllTracked;
 }
 
-void ezAssetCurator::UpdateUnresolvedTrackedFiles(ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved)
+void ezAssetCurator::UpdateUnresolvedTrackedFiles(const ezAssetInfo* pAssetInfo, ezMap<ezString, ezHybridArray<ezUuid, 1>>& inverseTracker, ezSet<std::tuple<ezUuid, ezUuid>>& unresolved)
 {
-  for (auto it = unresolved.GetIterator(); it.IsValid();)
+  const ezUuid& depGuid = pAssetInfo->m_Info->m_DocumentID;
+
+  // The set is sorted by the dependency first, so all assets that wait for this one are next to each other.
+  auto it = unresolved.LowerBound(std::tuple<ezUuid, ezUuid>(depGuid, ezUuid::MakeInvalid()));
+  if (!it.IsValid() || std::get<0>(*it) != depGuid)
+    return;
+
+  auto itTracker = inverseTracker.FindOrAdd(pAssetInfo->m_Path.GetAbsolutePath());
+
+  while (it.IsValid() && std::get<0>(*it) == depGuid)
   {
-    auto& t = *it;
-    const ezUuid& assetGuid = std::get<0>(t);
-    const ezUuid& depGuid = std::get<1>(t);
-    if (const ezAssetInfo* pInfo = GetAssetInfo(depGuid))
-    {
-      ezString sPath = pInfo->m_Path.GetAbsolutePath();
-      auto itTracker = inverseTracker.FindOrAdd(sPath);
-      itTracker.Value().PushBack(assetGuid);
-      it = unresolved.Remove(it);
-    }
-    else
-    {
-      ++it;
-    }
+    itTracker.Value().PushBack(std::get<1>(*it));
+    it = unresolved.Remove(it);
   }
 }
 
@@ -468,6 +492,7 @@ ezResult ezAssetCurator::ReadAssetDocumentInfo(const ezDataDirPath& absFilePath,
 
   out_assetInfo = EZ_DEFAULT_NEW(ezAssetInfo);
   out_assetInfo->m_Path = absFilePath;
+  out_assetInfo->m_InfoTimestamp = stat.m_LastModified;
 
   // figure out which manager should handle this asset type
   {
@@ -507,6 +532,8 @@ ezResult ezAssetCurator::ReadAssetDocumentInfo(const ezDataDirPath& absFilePath,
     }
   }
 
+  m_bCachesOutdated = true;
+
   // try to read the asset file
   ezStatus infoStatus(EZ_SUCCESS);
   ezResult res = pFiles->ReadDocument(absFilePath, [&out_assetInfo, &infoStatus](const ezFileStatus& stat, ezStreamReader& ref_reader)
@@ -520,6 +547,104 @@ ezResult ezAssetCurator::ReadAssetDocumentInfo(const ezDataDirPath& absFilePath,
 
   EZ_ASSERT_DEV(out_assetInfo->m_Info != nullptr, "Info should be valid on suceess.");
   return res;
+}
+
+bool ezAssetCurator::IsAssetInfoOutdated(const ezDataDirPath& absFilePath, const ezFileStatus& stat) const
+{
+  EZ_LOCK(m_CuratorMutex);
+
+  const ezAssetInfo* pAssetInfo = GetAssetInfo(stat.m_DocumentID);
+
+  if (pAssetInfo == nullptr || pAssetInfo->m_ExistanceState == ezAssetExistanceState::FileRemoved || pAssetInfo->m_Path != absFilePath)
+    return true;
+
+  // Dependencies on files that don't exist are not tracked. They may exist by now, so the dependencies have to be set up again.
+  // m_MissingTransformDeps etc. can't be used for this, they are cleared when the state is computed again after the file was added.
+  if (pAssetInfo->m_bHasUntrackedDependencies)
+    return true;
+
+  return !stat.m_LastModified.Compare(pAssetInfo->m_InfoTimestamp, ezTimestamp::CompareMode::Identical);
+}
+
+void ezAssetCurator::PrefetchAssetDocuments()
+{
+  EZ_PROFILE_SCOPE("PrefetchAssetDocuments");
+
+  ezDynamicArray<ezString> documents;
+
+  ezStringBuilder sPath, sExt;
+  for (const auto& dd : m_FileSystemConfig.m_DataDirs)
+  {
+    if (ezFileSystem::ResolveSpecialDirectory(dd.m_sDataDirSpecialPath, sPath).Failed())
+      continue;
+
+    sPath.MakeCleanPath();
+    sPath.Trim(nullptr, "/");
+
+    ezFileSystemIterator it;
+    it.StartSearch(sPath, ezFileSystemIteratorFlags::ReportFilesAndFoldersRecursive);
+
+    while (it.IsValid())
+    {
+      const ezFileStats& stats = it.GetStats();
+
+      if (stats.m_bIsDirectory)
+      {
+        // Assets should never be in an AssetCache folder.
+        if (stats.m_sName == "AssetCache")
+          it.SkipFolder();
+        else
+          it.Next();
+
+        continue;
+      }
+
+      sExt = ezPathUtils::GetFileExtension(stats.m_sName);
+      sExt.ToLower();
+
+      if (m_ValidAssetExtensions.Contains(sExt))
+      {
+        // Has to be the same string that ezFileSystemModel uses, as it is the key in m_CachedAssets.
+        sPath = it.GetCurrentPath();
+        sPath.AppendPath(stats.m_sName);
+        sPath.MakeCleanPath();
+        ezPathUtils::NormalizeWindowsDriveLetter(sPath);
+
+        bool bCached = false;
+        {
+          EZ_LOCK(m_CachedAssetsMutex);
+          auto itFile = m_CachedFiles.Find(sPath);
+          bCached = itFile.IsValid() && m_CachedAssets.Contains(sPath) && itFile.Value().m_LastModified.Compare(stats.m_LastModificationTime, ezTimestamp::CompareMode::Identical);
+        }
+
+        if (!bCached)
+        {
+          documents.PushBack(sPath);
+        }
+      }
+
+      it.Next();
+    }
+  }
+
+  if (documents.IsEmpty())
+    return;
+
+  // The files are opened in parallel, because a virus scanner may check each file when it is opened for the first time.
+  ezTaskSystem::ParallelForSingle(documents.GetArrayPtr(), [](const ezString& sDocument)
+    {
+      // Failures are ignored, ReadAssetDocumentInfo() opens the file again and reports them.
+      ezOSFile file;
+      if (file.Open(sDocument, ezFileOpenMode::Read).Failed())
+        return;
+
+      ezUInt8 buffer[1024 * 16];
+      while (file.Read(buffer, sizeof(buffer)) == sizeof(buffer))
+      {
+      }
+      //
+    },
+    "Prefetch Asset Documents");
 }
 
 ezResult ezAssetCurator::UpdateSubAssets(ezAssetInfo& assetInfo)
@@ -616,20 +741,42 @@ void ezAssetCurator::RemoveAssetTransformState(const ezUuid& assetGuid)
 {
   EZ_LOCK(m_CuratorMutex);
 
-  for (int i = 0; i < ezAssetInfo::TransformState::COUNT; i++)
-  {
-    m_TransformState[i].Remove(assetGuid);
-  }
+  RemoveFromTransformStateSets(assetGuid);
   m_TransformStateStale.Remove(assetGuid);
+}
+
+void ezAssetCurator::RemoveFromTransformStateSets(const ezUuid& assetGuid)
+{
+  for (auto& assets : m_TransformState)
+  {
+    assets.Remove(assetGuid);
+  }
+
+  for (auto& assets : m_NeedsTransformByPriority)
+  {
+    assets.Remove(assetGuid);
+  }
 }
 
 
 void ezAssetCurator::InvalidateAssetTransformState(const ezUuid& assetGuid)
 {
+  ezSet<ezUuid> assetGuids;
+  assetGuids.Insert(assetGuid);
+  InvalidateAssetTransformStates(assetGuids);
+}
+
+void ezAssetCurator::InvalidateAssetTransformStates(const ezSet<ezUuid>& assetGuids)
+{
   EZ_LOCK(m_CuratorMutex);
 
   ezSet<ezUuid> hull;
+  for (const ezUuid& assetGuid : assetGuids)
   {
+    // everything that is already in the hull has been visited, including its dependents
+    if (hull.Contains(assetGuid))
+      continue;
+
     ezAssetInfo* pAssetInfo = nullptr;
     if (m_KnownAssets.TryGetValue(assetGuid, pAssetInfo))
     {
@@ -690,11 +837,13 @@ void ezAssetCurator::UpdateAssetTransformState(const ezUuid& assetGuid, ezAssetI
     }
 
     m_TransformStateStale.Remove(assetGuid);
-    for (int i = 0; i < ezAssetInfo::TransformState::COUNT; i++)
-    {
-      m_TransformState[i].Remove(assetGuid);
-    }
+    RemoveFromTransformStateSets(assetGuid);
     m_TransformState[state].Insert(assetGuid);
+
+    if (state == ezAssetInfo::TransformState::NeedsTransform)
+    {
+      m_NeedsTransformByPriority[(int)pAssetInfo->m_pDocumentTypeDescriptor->m_TransformPriority].Insert(assetGuid);
+    }
 
     const ezAssetInfo::TransformState previousState = pAssetInfo->m_TransformState;
     const bool bStateChanged = previousState != state;

@@ -14,6 +14,7 @@ EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezProcessAssetMsg, 1, ezRTTIDefaultAllocator<ezP
     EZ_MEMBER_PROPERTY("AssetPath", m_sAssetPath),
     EZ_MEMBER_PROPERTY("Platform", m_sPlatform),
     EZ_ARRAY_MEMBER_PROPERTY("DepRefHull", m_DepRefHull),
+    EZ_MEMBER_PROPERTY("SkipThumbnail", m_bSkipThumbnail),
   }
   EZ_END_PROPERTIES;
 }

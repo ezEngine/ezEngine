@@ -18,6 +18,7 @@ public:
   ezString m_sAssetPath;
   ezString m_sPlatform;
   ezDynamicArray<ezString> m_DepRefHull;
+  bool m_bSkipThumbnail = false; ///< See ezTransformFlags::SkipThumbnail
 };
 
 class EZ_EDITORFRAMEWORK_DLL ezProcessAssetResponseMsg : public ezProcessMessage

@@ -1,6 +1,8 @@
 #include <EditorFramework/EditorFrameworkPCH.h>
 
 #include <EditorFramework/Assets/AssetDocumentInfo.h>
+#include <Foundation/Serialization/BinarySerializer.h>
+#include <Foundation/Serialization/ReflectionSerializer.h>
 
 // clang-format off
 EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezAssetDocumentInfo, 2, ezRTTIDefaultAllocator<ezAssetDocumentInfo>)
@@ -70,6 +72,71 @@ void ezAssetDocumentInfo::ClearMetaData()
     }
   }
   m_MetaInfo.Clear();
+}
+
+void ezAssetDocumentInfo::WriteToCache(ezStreamWriter& inout_stream) const
+{
+  inout_stream << m_DocumentID;
+  inout_stream << m_uiSettingsHash;
+  inout_stream << m_sAssetsDocumentTypeName;
+  inout_stream << m_sAssetsDocumentTags;
+
+  inout_stream.WriteSet(m_TransformDependencies).AssertSuccess();
+  inout_stream.WriteSet(m_ThumbnailDependencies).AssertSuccess();
+  inout_stream.WriteSet(m_PackageDependencies).AssertSuccess();
+  inout_stream.WriteSet(m_Outputs).AssertSuccess();
+
+  ezUInt32 uiNumMetaInfos = 0;
+  for (const ezReflectedClass* pObj : m_MetaInfo)
+  {
+    uiNumMetaInfos += (pObj != nullptr) ? 1 : 0;
+  }
+
+  inout_stream << uiNumMetaInfos;
+  for (const ezReflectedClass* pObj : m_MetaInfo)
+  {
+    if (pObj != nullptr)
+    {
+      inout_stream << pObj->GetDynamicRTTI()->GetTypeName();
+      ezReflectionSerializer::WriteObjectToBinary(inout_stream, pObj->GetDynamicRTTI(), pObj);
+    }
+  }
+}
+
+ezResult ezAssetDocumentInfo::ReadFromCache(ezStreamReader& inout_stream)
+{
+  inout_stream >> m_DocumentID;
+  inout_stream >> m_uiSettingsHash;
+  inout_stream >> m_sAssetsDocumentTypeName;
+  inout_stream >> m_sAssetsDocumentTags;
+
+  EZ_SUCCEED_OR_RETURN(inout_stream.ReadSet(m_TransformDependencies));
+  EZ_SUCCEED_OR_RETURN(inout_stream.ReadSet(m_ThumbnailDependencies));
+  EZ_SUCCEED_OR_RETURN(inout_stream.ReadSet(m_PackageDependencies));
+  EZ_SUCCEED_OR_RETURN(inout_stream.ReadSet(m_Outputs));
+
+  ClearMetaData();
+
+  ezUInt32 uiNumMetaInfos = 0;
+  inout_stream >> uiNumMetaInfos;
+  for (ezUInt32 i = 0; i < uiNumMetaInfos; ++i)
+  {
+    ezStringBuilder sType;
+    inout_stream >> sType;
+
+    const ezRTTI* pType = ezRTTI::FindTypeByName(sType);
+    if (pType == nullptr || !pType->IsDerivedFrom<ezReflectedClass>())
+    {
+      // The type may belong to a plugin that isn't loaded anymore, skip the data.
+      ezAbstractObjectGraph graph;
+      ezAbstractGraphBinarySerializer::Read(inout_stream, &graph);
+      continue;
+    }
+
+    m_MetaInfo.PushBack(static_cast<ezReflectedClass*>(ezReflectionSerializer::ReadObjectFromBinary(inout_stream, pType)));
+  }
+
+  return EZ_SUCCESS;
 }
 
 const char* ezAssetDocumentInfo::GetAssetsDocumentTypeName() const

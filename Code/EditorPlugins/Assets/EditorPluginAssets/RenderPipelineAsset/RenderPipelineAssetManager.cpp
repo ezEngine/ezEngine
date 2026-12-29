@@ -21,6 +21,7 @@ ezRenderPipelineAssetManager::ezRenderPipelineAssetManager()
 
   m_DocTypeDesc.m_sResourceFileExtension = "ezBinRenderPipeline";
   m_DocTypeDesc.m_AssetDocumentFlags = ezAssetDocumentFlags::AutoTransformOnSave;
+  m_DocTypeDesc.m_TransformPriority = ezAssetTransformPriority::Highest;
 
   ezQtImageCache::GetSingleton()->RegisterTypeImage("RenderPipeline", QPixmap(":/AssetIcons/RenderPipeline.svg"));
 }

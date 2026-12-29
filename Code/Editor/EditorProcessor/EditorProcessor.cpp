@@ -197,7 +197,10 @@ public:
 
           if (state == ezAssetInfo::NeedsThumbnail || state == ezAssetInfo::NeedsTransform)
           {
-            msg.m_Status = ezAssetCurator::GetSingleton()->TransformAsset(pMsg->m_AssetGuid, ezTransformFlags::BackgroundProcessing, ezAssetCurator::GetSingleton()->GetAssetProfile(uiPlatform));
+            ezBitflags<ezTransformFlags> transformFlags = ezTransformFlags::BackgroundProcessing;
+            transformFlags.AddOrRemove(ezTransformFlags::SkipThumbnail, pMsg->m_bSkipThumbnail);
+
+            msg.m_Status = ezAssetCurator::GetSingleton()->TransformAsset(pMsg->m_AssetGuid, transformFlags, ezAssetCurator::GetSingleton()->GetAssetProfile(uiPlatform));
 
             if (msg.m_Status.Failed())
             {

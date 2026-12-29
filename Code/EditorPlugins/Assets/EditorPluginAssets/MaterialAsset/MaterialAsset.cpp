@@ -1134,6 +1134,9 @@ void ezMaterialAssetDocument::UpdateAssetDocumentInfo(ezAssetDocumentInfo* pInfo
 
     /// \todo The Visual Shader node configuration files would need to be a dependency of the auto-generated shader.
   }
+
+  // has to come last, because unused thumbnail dependencies are removed above
+  ezMaterialAssetDocumentManager::AddTextureTransformDependencies(*pInfo);
 }
 
 ezStatus ezMaterialAssetDocument::WriteMaterialAsset(ezStreamWriter& inout_stream0, const ezPlatformProfile* pAssetProfile, bool bEmbedLowResData) const

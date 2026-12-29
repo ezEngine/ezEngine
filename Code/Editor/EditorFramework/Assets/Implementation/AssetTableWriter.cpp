@@ -6,6 +6,7 @@
 #include <EditorFramework/IPC/EngineProcessConnection.h>
 #include <Foundation/IO/FileSystem/DeferredFileWriter.h>
 #include <Foundation/IO/FileSystem/FileSystem.h>
+#include <Foundation/IO/OSFile.h>
 
 ezResult ezAssetTable::WriteAssetTable()
 {
@@ -47,7 +48,10 @@ ezResult ezAssetTable::WriteAssetTable()
 
   // We don't write anything on a background process as the main editor process will have already written any dirty tables before sending an RPC request. We still want to engine process to reload any potential changes though and be able to check which resources to reload so the tables are kept up to date in memory.
   if (ezQtEditorApp::GetSingleton()->IsBackgroundMode())
+  {
+    m_bDirty = false;
     return EZ_SUCCESS;
+  }
 
   ezDeferredFileWriter file;
   file.SetOutput(m_sTargetFile);
@@ -78,6 +82,16 @@ ezResult ezAssetTable::WriteAssetTable()
 
   m_bDirty = false;
   return EZ_SUCCESS;
+}
+
+bool ezAssetTable::HasFileChanged()
+{
+  ezFileStats stats;
+  if (ezOSFile::GetFileStats(m_sTargetFile, stats).Failed() || stats.m_LastModificationTime.Compare(m_LastFileModification, ezTimestamp::CompareMode::Identical))
+    return false;
+
+  m_LastFileModification = stats.m_LastModificationTime;
+  return true;
 }
 
 void ezAssetTable::Remove(const ezSubAsset& subAsset)
@@ -254,6 +268,8 @@ ezResult ezAssetTableWriter::WriteAssetTables(const ezPlatformProfile* pAssetPro
   EZ_LOG_BLOCK("ezAssetCurator::WriteAssetTables");
   EZ_ASSERT_DEV(pAssetProfile != nullptr, "WriteAssetTables: pAssetProfile must be set.");
 
+  const bool bBackgroundMode = ezQtEditorApp::GetSingleton()->IsBackgroundMode();
+
   ezResult res = EZ_SUCCESS;
   bool bAnyChanged = false;
   {
@@ -273,7 +289,8 @@ ezResult ezAssetTableWriter::WriteAssetTables(const ezPlatformProfile* pAssetPro
         continue;
       }
 
-      bAnyChanged |= (table->m_bReset || table->m_bDirty);
+      // The main editor process writes the files, possibly after this process has already noticed the change of an asset.
+      bAnyChanged |= bBackgroundMode ? table->HasFileChanged() : (table->m_bReset || table->m_bDirty);
       if (!bForce && !table->m_bDirty && !table->m_bReset)
         continue;
 

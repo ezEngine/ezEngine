@@ -18,7 +18,7 @@
 #include <ToolsFoundation/Object/ObjectAccessorBase.h>
 
 #define EZ_CURATOR_CACHE_VERSION 2      // Change this to delete and re-gen all asset caches.
-#define EZ_CURATOR_CACHE_FILE_VERSION 8 // Change this if for cache format changes.
+#define EZ_CURATOR_CACHE_FILE_VERSION 11 // Change this if for cache format changes.
 
 EZ_IMPLEMENT_SINGLETON(ezAssetCurator);
 
@@ -62,6 +62,7 @@ void ezAssetInfo::Update(ezUniquePtr<ezAssetInfo>& rhs)
   m_pDocumentTypeDescriptor = rhs->m_pDocumentTypeDescriptor;
   m_Path = std::move(rhs->m_Path);
   m_Info = std::move(rhs->m_Info);
+  m_InfoTimestamp = rhs->m_InfoTimestamp;
 
   m_AssetHash = rhs->m_AssetHash;
   m_ThumbHash = rhs->m_ThumbHash;
@@ -181,6 +182,7 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
 
   m_bRunUpdateTask = true;
   m_bInitialized = false;
+  m_bCachesOutdated = false;
   m_FileSystemConfig = cfg;
 
   ezFileSystemModel::GetSingleton()->m_FileChangedEvents.AddEventHandler(ezMakeDelegate(&ezAssetCurator::OnFileChangedEvent, this));
@@ -192,11 +194,12 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
 
   m_pAssetTableWriter = EZ_DEFAULT_NEW(ezAssetTableWriter, m_FileSystemConfig);
 
-  ezSharedPtr<ezDelegateTask<void>> pInitTask = EZ_DEFAULT_NEW(ezDelegateTask<void>, "AssetCuratorUpdateCache", ezTaskNesting::Never, [this]()
+  ezSharedPtr<ezDelegateTask<void>> pInitTask = EZ_DEFAULT_NEW(ezDelegateTask<void>, "AssetCuratorUpdateCache", ezTaskNesting::Maybe, [this]()
     {
       EZ_LOCK(m_CuratorMutex);
 
       m_CuratorMutex.Unlock();
+      PrefetchAssetDocuments();
       CheckFileSystem();
       m_CuratorMutex.Lock();
 
@@ -217,6 +220,17 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
         }
       }
       m_bInitialized = true;
+      m_ResolvedDependencyPaths.Clear();
+
+      {
+        // Every entry that was used has been removed from m_CachedAssets, so what is left belongs to files that don't exist anymore.
+        EZ_LOCK(m_CachedAssetsMutex);
+        if (!m_bCachesOutdated && m_CachedAssets.IsEmpty())
+        {
+          m_CachedFiles.Clear();
+          return;
+        }
+      }
 
       // Re-save caches after we made a full CheckFileSystem pass.
       ezFileSystemModel::FilesMap referencedFiles;
@@ -228,7 +242,7 @@ void ezAssetCurator::StartInitialize(const ezApplicationFileSystemConfig& cfg)
       }
       SaveCaches(referencedFiles, referencedFolders); //
     });
-  pInitTask->ConfigureTask("Initialize Curator", ezTaskNesting::Never);
+  pInitTask->ConfigureTask("Initialize Curator", ezTaskNesting::Maybe);
   m_InitializeCuratorTaskID = ezTaskSystem::StartSingleTask(pInitTask, ezTaskPriority::FileAccessHighPriority);
 
   {
@@ -290,6 +304,15 @@ void ezAssetCurator::Deinitialize()
     {
       m_TransformState[i].Clear();
     }
+
+    for (auto& assets : m_NeedsTransformByPriority)
+    {
+      assets.Clear();
+    }
+
+    m_OpenDocuments.Clear();
+    m_OpenDocumentAssets.Clear();
+    m_bOpenDocumentAssetsOutdated = true;
   }
 
   // Broadcast reset.
@@ -389,6 +412,8 @@ void ezAssetCurator::MainThreadTick(bool bTopLevel)
   {
     EZ_DEFAULT_DELETE(pInfo);
   }
+
+  UpdateOpenDocumentAssets();
 
   RunNextUpdateTask();
 
@@ -878,12 +903,7 @@ ezAssetInfo::TransformState ezAssetCurator::IsAssetUpToDate(const ezUuid& assetG
     ezSet<ezUuid> transitiveHull;
     GenerateTransitiveAssetHull(assetGuid, transitiveHull, ezDependencyFlags::Transform | ezDependencyFlags::Thumbnail | ezDependencyFlags::Package);
     // Mark hull as not up to date
-    EZ_LOCK(m_CuratorMutex);
-    for (auto& asset : transitiveHull)
-    {
-      InvalidateAssetTransformState(asset);
-      // UpdateAssetTransformState(asset, ezAssetInfo::TransformState::Unknown);
-    }
+    InvalidateAssetTransformStates(transitiveHull);
   }
 
   // Running this will update the state of every asset marked as Unknown in the transitive hull.
@@ -1830,15 +1850,18 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
   }
 
   ezTransformStatus resReferences;
-  for (const auto& ref : pAssetInfo->m_Info->m_ThumbnailDependencies)
+  if (!transformFlags.IsSet(ezTransformFlags::SkipThumbnail))
   {
-    ezBitflags<ezTransformFlags> transformFlagsRefs = transformFlags;
-    transformFlagsRefs.Remove(ezTransformFlags::ForceTransform);
-    if (ezAssetInfo* pInfo = GetAssetInfo(ref))
+    for (const auto& ref : pAssetInfo->m_Info->m_ThumbnailDependencies)
     {
-      resReferences = ProcessAsset(pInfo, pAssetProfile, transformFlagsRefs);
-      if (resReferences.Failed())
-        break;
+      ezBitflags<ezTransformFlags> transformFlagsRefs = transformFlags;
+      transformFlagsRefs.Remove(ezTransformFlags::ForceTransform);
+      if (ezAssetInfo* pInfo = GetAssetInfo(ref))
+      {
+        resReferences = ProcessAsset(pInfo, pAssetProfile, transformFlagsRefs);
+        if (resReferences.Failed())
+          break;
+      }
     }
   }
 
@@ -1900,6 +1923,11 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
   if (state == ezAssetInfo::TransformState::UpToDate)
     return ezStatus(EZ_SUCCESS);
 
+  // Only the thumbnail is missing, so there is nothing to do and no need to open the document.
+  // If the thumbnail is a by-product of the transform, the state is NeedsTransform instead.
+  if (transformFlags.IsSet(ezTransformFlags::SkipThumbnail) && state == ezAssetInfo::TransformState::NeedsThumbnail)
+    return ezStatus(EZ_SUCCESS);
+
   if (state == ezAssetInfo::TransformState::MissingTransformDependency)
   {
     ezStringBuilder sMissing;
@@ -1950,7 +1978,7 @@ ezTransformStatus ezAssetCurator::ProcessAsset(ezAssetInfo* pAssetInfo, const ez
     return ezTransformStatus(ezFmt("Missing thumbnail dependency for asset '{0}', can't create thumbnail.", pAssetInfo->m_Path.GetAbsolutePath()));
   }
 
-  if (opt_AssetThumbnails.GetOptionValue(ezCommandLineOption::LogMode::FirstTimeIfSpecified) != 1)
+  if (!transformFlags.IsSet(ezTransformFlags::SkipThumbnail) && opt_AssetThumbnails.GetOptionValue(ezCommandLineOption::LogMode::FirstTimeIfSpecified) != 1)
   {
     // skip thumbnail generation, if disabled globally
 
@@ -2020,6 +2048,64 @@ ezAssetInfo* ezAssetCurator::GetAssetInfo(const ezString& sAssetGuid)
   }
 
   return nullptr;
+}
+
+void ezAssetCurator::UpdateOpenDocumentAssets()
+{
+  EZ_LOCK(m_CuratorMutex);
+
+  ezTempHybridArray<ezUuid, 32> openDocuments;
+  for (const ezDocumentManager* pManager : ezDocumentManager::GetAllDocumentManagers())
+  {
+    for (const ezDocument* pDocument : pManager->GetAllOpenDocuments())
+    {
+      openDocuments.PushBack(pDocument->GetGuid());
+    }
+  }
+
+  if (!m_bOpenDocumentAssetsOutdated && m_OpenDocuments == openDocuments)
+    return;
+
+  CURATOR_PROFILE("UpdateOpenDocumentAssets");
+
+  m_bOpenDocumentAssetsOutdated = false;
+  m_OpenDocuments = openDocuments;
+  m_OpenDocumentAssets.Clear();
+
+  ezTempHybridArray<const ezAssetInfo*, 64> toDoList;
+
+  auto AddAsset = [&](const ezUuid& guid)
+  {
+    // Dependencies may be sub-assets, but only main assets get transformed. Unknown assets and documents that aren't assets are ignored.
+    const ezSubAsset* pSubAsset = GetSubAssetInternal(guid);
+    if (pSubAsset != nullptr && pSubAsset->m_pAssetInfo != nullptr && !m_OpenDocumentAssets.Insert(pSubAsset->m_pAssetInfo->m_Info->m_DocumentID))
+    {
+      toDoList.PushBack(pSubAsset->m_pAssetInfo);
+    }
+  };
+
+  for (const ezUuid& guid : m_OpenDocuments)
+  {
+    AddAsset(guid);
+  }
+
+  while (!toDoList.IsEmpty())
+  {
+    const ezAssetDocumentInfo* pInfo = toDoList.PeekBack()->m_Info.Borrow();
+    toDoList.PopBack();
+
+    // Package dependencies are what is needed to display a document.
+    for (const ezSet<ezString>* pDependencies : {&pInfo->m_TransformDependencies, &pInfo->m_ThumbnailDependencies, &pInfo->m_PackageDependencies})
+    {
+      for (const ezString& sDependency : *pDependencies)
+      {
+        if (ezConversionUtils::IsStringUuid(sDependency))
+        {
+          AddAsset(ezConversionUtils::ConvertStringToUuid(sDependency));
+        }
+      }
+    }
+  }
 }
 
 ezSubAsset* ezAssetCurator::GetSubAssetInternal(const ezUuid& assetGuid)
@@ -2110,6 +2196,10 @@ void ezAssetCurator::OnFileChangedEvent(const ezFileChangedEvent& e)
       {
         return;
       }
+
+      // CheckFileSystem() reports all files as changed. The transform states were already invalidated above.
+      if (e.m_Type == ezFileChangedEvent::Type::FileChanged && !IsAssetInfoOutdated(e.m_Path, e.m_Status))
+        return;
 
       EnsureAssetInfoUpdated(e.m_Path, e.m_Status).IgnoreResult();
     }
@@ -2311,10 +2401,42 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
   EZ_LOCK(m_CuratorMutex);
 
   ezStopwatch sw;
+
+  // Has to result in the same strings that ezFileSystemModel uses.
+  ezHybridArray<ezString, 16> dataDirRoots;
   for (const auto& dd : m_FileSystemConfig.m_DataDirs)
   {
     ezStringBuilder sDataDir;
-    ezFileSystem::ResolveSpecialDirectory(dd.m_sDataDirSpecialPath, sDataDir).IgnoreResult();
+    if (ezFileSystem::ResolveSpecialDirectory(dd.m_sDataDirSpecialPath, sDataDir).Failed())
+    {
+      dataDirRoots.PushBack({});
+      continue;
+    }
+
+    sDataDir.MakeCleanPath();
+    sDataDir.Trim(nullptr, "/");
+    dataDirRoots.PushBack(sDataDir);
+  }
+
+  for (ezUInt32 uiDataDir = 0; uiDataDir < dataDirRoots.GetCount(); ++uiDataDir)
+  {
+    const ezString& sDataDir = dataDirRoots[uiDataDir];
+    if (sDataDir.IsEmpty())
+      continue;
+
+    // All paths are stored relative to the data directory, so that the cache stays valid when the directory is moved.
+    ezStringBuilder sRelativePath, sAbsolutePath;
+    auto ReadPath = [&](ezStreamReader& inout_stream) -> ezDataDirPath
+    {
+      inout_stream >> sRelativePath;
+      sAbsolutePath = sDataDir;
+
+      // the path of the data directory itself is empty
+      if (!sRelativePath.IsEmpty())
+        sAbsolutePath.Append("/", sRelativePath);
+
+      return ezDataDirPath(sAbsolutePath, dataDirRoots, uiDataDir);
+    };
 
     ezStringBuilder sCacheFile = sDataDir;
     sCacheFile.AppendPath("AssetCache", "AssetCurator.ezCache");
@@ -2349,22 +2471,29 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
 
       {
         EZ_PROFILE_SCOPE("Assets");
+        bool bFailed = false;
         ezUInt32 uiAssetCount = 0;
         reader >> uiAssetCount;
         for (ezUInt32 i = 0; i < uiAssetCount; i++)
         {
-          ezString sPath;
-          reader >> sPath;
+          ezString sPath = ReadPath(reader).GetAbsolutePath();
 
-          const ezRTTI* pType = nullptr;
-          ezAssetDocumentInfo* pEntry = static_cast<ezAssetDocumentInfo*>(ezReflectionSerializer::ReadObjectFromBinary(reader, pType));
-          EZ_ASSERT_DEBUG(pEntry != nullptr && pType == ezGetStaticRTTI<ezAssetDocumentInfo>(), "Failed to deserialize ezAssetDocumentInfo!");
-          m_CachedAssets.Insert(sPath, ezUniquePtr<ezAssetDocumentInfo>(pEntry, ezFoundation::GetDefaultAllocator()));
+          ezUniquePtr<ezAssetDocumentInfo> pEntry = EZ_DEFAULT_NEW(ezAssetDocumentInfo);
+          if (pEntry->ReadFromCache(reader).Failed())
+          {
+            ezLog::Error("Failed to read asset cache file '{}'", sCacheFile);
+            bFailed = true;
+            break;
+          }
+          m_CachedAssets.Insert(sPath, std::move(pEntry));
 
           ezFileStatus stat;
           reader >> stat;
           m_CachedFiles.Insert(std::move(sPath), stat);
         }
+
+        if (bFailed)
+          continue;
 
         m_KnownAssets.Reserve(m_CachedAssets.GetCount());
         m_KnownSubAssets.Reserve(m_CachedAssets.GetCount());
@@ -2381,8 +2510,7 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
         reader >> uiFileCount;
         for (ezUInt32 i = 0; i < uiFileCount; i++)
         {
-          ezDataDirPath path;
-          reader >> path;
+          ezDataDirPath path = ReadPath(reader);
           ezFileStatus stat;
           reader >> stat;
           // We invalidate all asset guids as the current cache as stored on disk is missing various bits in the curator that requires the code to go through the found new asset init code on load again.
@@ -2397,8 +2525,7 @@ void ezAssetCurator::LoadCaches(ezFileSystemModel::FilesMap& out_referencedFiles
         reader >> uiFolderCount;
         for (ezUInt32 i = 0; i < uiFolderCount; i++)
         {
-          ezDataDirPath path;
-          reader >> path;
+          ezDataDirPath path = ReadPath(reader);
           ezFileStatus::Status stat;
           reader >> (ezUInt8&)stat;
           out_referencedFolders.Insert(std::move(path), stat);
@@ -2477,8 +2604,8 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezAssetInfo* pAsset = it.Value();
         if (pAsset->m_ExistanceState == ezAssetExistanceState::FileUnchanged && pAsset->m_Path.GetDataDirIndex() == i)
         {
-          writer << pAsset->m_Path.GetAbsolutePath();
-          ezReflectionSerializer::WriteObjectToBinary(writer, ezGetStaticRTTI<ezAssetDocumentInfo>(), pAsset->m_Info.Borrow());
+          writer << pAsset->m_Path.GetDataDirRelativePath();
+          pAsset->m_Info->WriteToCache(writer);
           const ezFileStatus* pStat = referencedFiles.GetValue(it.Value()->m_Path);
           EZ_ASSERT_DEBUG(pStat != nullptr, "");
           writer << *pStat;
@@ -2493,7 +2620,7 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezFileStatus& stat = it.Value();
         if (stat.m_Status == ezFileStatus::Status::Valid && it.Key().GetDataDirIndex() == i)
         {
-          writer << it.Key();
+          writer << it.Key().GetDataDirRelativePath();
           writer << stat;
         }
       }
@@ -2506,7 +2633,7 @@ void ezAssetCurator::SaveCaches(const ezFileSystemModel::FilesMap& referencedFil
         const ezFileStatus::Status stat = it.Value();
         if (stat == ezFileStatus::Status::Valid && it.Key().GetDataDirIndex() == i)
         {
-          writer << it.Key();
+          writer << it.Key().GetDataDirRelativePath();
           writer << (ezUInt8)stat;
         }
       }

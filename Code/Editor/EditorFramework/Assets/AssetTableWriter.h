@@ -30,10 +30,17 @@ struct ezAssetTable
   const ezPlatformProfile* m_pProfile = nullptr;
   bool m_bDirty = true;
   bool m_bReset = true;
+  ezTimestamp m_LastFileModification; ///< Only used in background processes, see HasFileChanged().
   ezMap<ezString, ManagerResource> m_GuidToManagerResource;
   ezMap<ezString, ezString> m_GuidToPath;
 
   ezResult WriteAssetTable();
+
+  /// Returns true, if the table file on disk was modified since the last call. The first call returns true, if the file exists.
+  ///
+  /// Background processes don't write the table files themselves, so this is how they find out that the engine process has to reload them.
+  bool HasFileChanged();
+
   void Remove(const ezSubAsset& subAsset);
   void Update(const ezSubAsset& subAsset);
   void AddManagerResource(ezStringView sGuid, ezStringView sPath, ezStringView sType);
