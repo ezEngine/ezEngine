@@ -5,6 +5,7 @@
 #ifdef BUILDSYSTEM_ENABLE_JOLT_SUPPORT
 
 #  include <Core/Interfaces/PhysicsWorldModule.h>
+#  include <JoltPlugin/Components/JoltHitboxComponent.h>
 #  include <JoltPlugin/Components/JoltRagdollComponent.h>
 #  include <RendererCore/AnimationSystem/SkeletonBuilder.h>
 #  include <RendererCore/AnimationSystem/SkeletonComponent.h>
@@ -17,6 +18,7 @@ namespace RagdollTestDetail
     const char* m_szName = "";
     ezSkeletonJointGeometryType::Enum m_GeometryType = ezSkeletonJointGeometryType::ConvexMesh;
     bool m_bAnimatedPose = false;
+    bool m_bHitbox = false;                                    ///< Test ezJoltHitboxComponent instead of ezJoltRagdollComponent.
     ezTransform m_RootTransform = ezTransform::MakeIdentity(); ///< Root transform of the skeleton, contains mirroring for most imported meshes.
     ezVec3 m_vBoneScale = ezVec3(1);                           ///< Scale of the bone in the rest pose.
     float m_fObjectScale = 1.0f;
@@ -111,10 +113,18 @@ namespace RagdollTestDetail
         ezSkeletonComponent::CreateComponent(pObject, pSkeleton);
         pSkeleton->SetSkeleton(hSkeleton);
 
-        ezJoltRagdollComponent* pRagdoll = nullptr;
-        ezJoltRagdollComponent::CreateComponent(pObject, pRagdoll);
-        pRagdoll->SetGravityFactor(0.0f);
-        pRagdoll->SetStartMode(cfg.m_bAnimatedPose ? ezJoltRagdollStartMode::WithNextAnimPose : ezJoltRagdollStartMode::WithBindPose);
+        if (cfg.m_bHitbox)
+        {
+          ezJoltHitboxComponent* pHitbox = nullptr;
+          ezJoltHitboxComponent::CreateComponent(pObject, pHitbox);
+        }
+        else
+        {
+          ezJoltRagdollComponent* pRagdoll = nullptr;
+          ezJoltRagdollComponent::CreateComponent(pObject, pRagdoll);
+          pRagdoll->SetGravityFactor(0.0f);
+          pRagdoll->SetStartMode(cfg.m_bAnimatedPose ? ezJoltRagdollStartMode::WithNextAnimPose : ezJoltRagdollStartMode::WithBindPose);
+        }
       }
 
       world.Update();
@@ -132,11 +142,18 @@ namespace RagdollTestDetail
         pObject->SendMessage(msg);
       }
 
+      if (cfg.m_bHitbox)
+      {
+        // the physics bodies of the hitboxes only move to the new pose during the next update
+        world.Update();
+        world.Update();
+      }
+
       const ezPhysicsWorldModuleInterface* pPhysics = world.GetModule<ezPhysicsWorldModuleInterface>();
       if (!EZ_TEST_BOOL(pPhysics != nullptr))
         return;
 
-      const ezPhysicsQueryParameters params(0, ezPhysicsShapeType::Ragdoll);
+      const ezPhysicsQueryParameters params(0, cfg.m_bHitbox ? ezPhysicsShapeType::Query : ezPhysicsShapeType::Ragdoll);
 
       // the shape has to move together with the bone
       auto IsInShape = [&](const ezVec3& vRelativePos)
@@ -185,6 +202,7 @@ void ezGameEngineTestRagdoll::SetupSubTests()
   AddSubTest("Convex - Bind Pose", SubTests::ConvexBindPose);
   AddSubTest("Convex - Animated Pose", SubTests::ConvexAnimatedPose);
   AddSubTest("Box - Animated Pose", SubTests::BoxAnimatedPose);
+  AddSubTest("Hitbox - Convex", SubTests::HitboxConvex);
 }
 
 ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 uiInvocationCount)
@@ -195,6 +213,7 @@ ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 u
 
   Config cfg;
   cfg.m_bAnimatedPose = iIdentifier != SubTests::ConvexBindPose;
+  cfg.m_bHitbox = iIdentifier == SubTests::HitboxConvex;
   cfg.m_GeometryType = iIdentifier == SubTests::BoxAnimatedPose ? ezSkeletonJointGeometryType::Box : ezSkeletonJointGeometryType::ConvexMesh;
 
   cfg.m_szName = "Default";

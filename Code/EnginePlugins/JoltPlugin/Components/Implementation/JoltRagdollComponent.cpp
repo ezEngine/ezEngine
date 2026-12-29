@@ -1171,24 +1171,18 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceD
 
     case ezSkeletonJointGeometryType::ConvexMesh:
     {
-      // convex mesh vertices are in "global space" of the mesh file format, for the rest pose of the skeleton
-      // so first move them into global space of the EZ convention (root transform)
-      // then apply the inverse rest pose transform of the limb, to move everything into local space of the limb
-      // this must not use the current pose of the limb, since the ragdoll may start with an animated pose
-      //
-      // the root transform may contain mirroring and scale, which out_shapeTransform can't pass on to Jolt,
-      // therefore the vertices have to be transformed directly
-
+      // the vertices are already relative to the limb, so no additional shape transform is needed
       out_shapeTransform.SetIdentity();
 
-      const ezTransform tMeshToLimb = skeletonDesc.ComputeRestPoseWithoutScale(geo.m_uiAttachedToJoint).GetInverse() * skeletonDesc.m_RootTransform;
+      ezTempHybridArray<ezVec3, 256> limbVertices;
+      skeletonDesc.ComputeConvexVerticesInJointSpace(geo, limbVertices);
 
       ezTempHybridArray<JPH::Vec3, 256> verts;
-      verts.SetCountUninitialized(geo.m_VertexPositions.GetCount());
+      verts.SetCountUninitialized(limbVertices.GetCount());
 
       for (ezUInt32 i = 0; i < verts.GetCount(); ++i)
       {
-        verts[i] = ezJoltConversionUtils::ToVec3((tMeshToLimb * geo.m_VertexPositions[i]) * fObjectScale);
+        verts[i] = ezJoltConversionUtils::ToVec3(limbVertices[i] * fObjectScale);
       }
 
       JPH::ConvexHullShapeSettings shape(verts.GetData(), (int)verts.GetCount());

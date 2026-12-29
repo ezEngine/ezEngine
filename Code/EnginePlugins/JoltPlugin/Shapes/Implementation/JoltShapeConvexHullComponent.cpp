@@ -50,8 +50,24 @@ void ezJoltShapeConvexHullComponent::DeserializeComponent(ezWorldReader& inout_s
   s >> m_hCollisionMesh;
 }
 
+void ezJoltShapeConvexHullComponent::SetCustomVertices(ezArrayPtr<const ezVec3> vertices)
+{
+  m_CustomVertices = vertices;
+
+  if (IsActiveAndInitialized())
+  {
+    GetOwner()->UpdateLocalBounds();
+  }
+}
+
 void ezJoltShapeConvexHullComponent::OnUpdateLocalBounds(ezMsgUpdateLocalBounds& msg) const
 {
+  if (!m_CustomVertices.IsEmpty())
+  {
+    msg.AddBounds(ezBoundingBoxSphere::MakeFromPoints(m_CustomVertices.GetData(), m_CustomVertices.GetCount()), ezInvalidSpatialDataCategory);
+    return;
+  }
+
   if (m_hCollisionMesh.IsValid())
   {
     ezResourceLock<ezJoltMeshResource> pMesh(m_hCollisionMesh, ezResourceAcquireMode::BlockTillLoaded);
@@ -61,6 +77,36 @@ void ezJoltShapeConvexHullComponent::OnUpdateLocalBounds(ezMsgUpdateLocalBounds&
 
 void ezJoltShapeConvexHullComponent::CreateShapes(ezDynamicArray<ezJoltSubShape>& out_Shapes, const ezTransform& rootTransform, float fDensity, const ezJoltMaterial* pMaterial)
 {
+  if (!m_CustomVertices.IsEmpty())
+  {
+    ezTempHybridArray<JPH::Vec3, 256> verts;
+    verts.SetCountUninitialized(m_CustomVertices.GetCount());
+
+    for (ezUInt32 i = 0; i < verts.GetCount(); ++i)
+    {
+      verts[i] = ezJoltConversionUtils::ToVec3(m_CustomVertices[i]);
+    }
+
+    JPH::ConvexHullShapeSettings settings(verts.GetData(), (int)verts.GetCount());
+    settings.mUserData = reinterpret_cast<ezUInt64>(GetUserData());
+    settings.mMaterial = pMaterial;
+    settings.mDensity = fDensity;
+
+    const auto shapeRes = settings.Create();
+
+    if (shapeRes.HasError())
+    {
+      ezLog::Error("Cooking convex hull shape for '{}' failed: {}", GetOwner()->GetName(), shapeRes.GetError().c_str());
+      return;
+    }
+
+    ezJoltSubShape& sub = out_Shapes.ExpandAndGetRef();
+    sub.m_pShape = shapeRes.Get();
+    sub.m_pShape->AddRef(); // released by the actor
+    sub.m_Transform = ezTransform::MakeLocalTransform(rootTransform, GetOwner()->GetGlobalTransform());
+    return;
+  }
+
   if (!m_hCollisionMesh.IsValid())
   {
     ezLog::Warning("ezJoltShapeConvexHullComponent '{0}' has no collision mesh set.", GetOwner()->GetName());

@@ -122,6 +122,22 @@ ezTransform ezSkeletonResourceDescriptor::ComputeRestPoseWithoutScale(ezUInt16 u
   return ezTransform(mFullTransform.GetTranslationVector(), qRotation);
 }
 
+void ezSkeletonResourceDescriptor::ComputeConvexVerticesInJointSpace(const ezSkeletonResourceGeometry& geo, ezDynamicArray<ezVec3>& out_vertices) const
+{
+  // the vertices are in "global space" of the mesh file format, for the rest pose of the skeleton
+  // so first move them into global space of the EZ convention (root transform)
+  // then apply the inverse rest pose transform of the joint
+  // this must not use the current pose of the joint, since that may already be animated
+  const ezTransform tMeshToJoint = ComputeRestPoseWithoutScale(geo.m_uiAttachedToJoint).GetInverse() * m_RootTransform;
+
+  out_vertices.SetCountUninitialized(geo.m_VertexPositions.GetCount());
+
+  for (ezUInt32 i = 0; i < out_vertices.GetCount(); ++i)
+  {
+    out_vertices[i] = tMeshToJoint * geo.m_VertexPositions[i];
+  }
+}
+
 ezResult ezSkeletonResourceDescriptor::Serialize(ezStreamWriter& inout_stream) const
 {
   inout_stream.WriteVersion(8);

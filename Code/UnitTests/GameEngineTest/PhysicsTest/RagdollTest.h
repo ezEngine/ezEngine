@@ -6,7 +6,7 @@
 
 #  include "../TestClass/TestClass.h"
 
-/// Tests that the physics shapes of ragdolls are placed correctly relative to the bones they belong to.
+/// Tests that the physics shapes of ragdolls and hitboxes are placed correctly relative to the bones they belong to.
 ///
 /// The skeletons are created in code and the shapes are checked through physics queries, so nothing is rendered.
 class ezGameEngineTestRagdoll : public ezGameEngineTest
@@ -23,6 +23,7 @@ private:
     ConvexBindPose,
     ConvexAnimatedPose,
     BoxAnimatedPose,
+    HitboxConvex,
   };
 
   virtual void SetupSubTests() override;

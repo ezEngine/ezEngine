@@ -44,6 +44,12 @@ struct EZ_RENDERERCORE_DLL ezSkeletonResourceDescriptor
   /// The transform is computed from the entire parent chain on every call.
   ezTransform ComputeRestPoseWithoutScale(ezUInt16 uiJointIdx) const;
 
+  /// Computes the vertex positions of a convex mesh relative to the joint that it is attached to.
+  ///
+  /// The root transform, including its scale and mirroring, is already applied to the result. The scale of the joint is ignored.
+  /// Physics shapes can use these positions directly, when they are placed at the position and rotation of the joint.
+  void ComputeConvexVerticesInJointSpace(const ezSkeletonResourceGeometry& geo, ezDynamicArray<ezVec3>& out_vertices) const;
+
   ezTransform m_RootTransform = ezTransform::MakeIdentity();
   ezSkeleton m_Skeleton;
   float m_fMaxImpulse = ezMath::HighValue<float>();
