@@ -520,6 +520,15 @@ void ezSkeletonComponent::BuildJointVisualization(ezMsgAnimationPoseUpdated& msg
   const ezQuat qBoneDirBT = ezBasisAxis::GetBasisRotation(ezBasisAxis::PositiveZ, pSkeleton->GetDescriptor().m_Skeleton.m_BoneDirection);
   const ezQuat qBoneDirT2 = ezBasisAxis::GetBasisRotation(ezBasisAxis::NegativeY, pSkeleton->GetDescriptor().m_Skeleton.m_BoneDirection);
 
+  ezHybridBitfield<256> jointsWithShape;
+  jointsWithShape.SetCount(skel.GetJointCount(), false);
+
+  for (const auto& geo : pSkeleton->GetDescriptor().m_Geometry)
+  {
+    if (geo.m_Type != ezSkeletonJointGeometryType::None)
+      jointsWithShape.SetBit(geo.m_uiAttachedToJoint);
+  }
+
   for (ezUInt16 uiJointIdx = 0; uiJointIdx < skel.GetJointCount(); ++uiJointIdx)
   {
     const auto& thisJoint = skel.GetJointByIndex(uiJointIdx);
@@ -532,9 +541,17 @@ void ezSkeletonComponent::BuildJointVisualization(ezMsgAnimationPoseUpdated& msg
 
     const bool bHighlight = bonesToHighlight.IsEmpty() || bonesToHighlight.FindSubString(boneName) != nullptr;
 
+    // Ragdolls connect a limb with the closest parent that also has a shape, and the joint orientation is relative to that one.
+    ezUInt16 uiParentLimbIdx = uiParentIdx;
+    while (uiParentLimbIdx != ezInvalidJointIndex && !jointsWithShape.IsBitSet(uiParentLimbIdx))
+      uiParentLimbIdx = skel.GetJointByIndex(uiParentLimbIdx).GetParentIndex();
+
+    if (uiParentLimbIdx == ezInvalidJointIndex)
+      uiParentLimbIdx = uiParentIdx;
+
     ezMat4 parentTrans;
     ezQuat parentRot; // contains root transform
-    msg.ComputeFullBoneTransform(uiParentIdx, parentTrans, parentRot);
+    msg.ComputeFullBoneTransform(uiParentLimbIdx, parentTrans, parentRot);
 
     ezMat4 thisTrans; // contains root transform
     ezQuat thisRot;   // contains root transform
