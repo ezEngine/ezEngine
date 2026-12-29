@@ -134,6 +134,10 @@ namespace Kraut
 
     // ********* Billboard Leaves *********
     m_bBillboardLeaves = true;
+    m_bAttachedLeaves = false;
+    m_fLeafAngle = 50.0f;
+    m_fJointSize = 0.0f;
+    m_bKnot = false;
     m_bEnable[Kraut::BranchGeometryType::Leaf] = false;
     m_fLeafSize = 0.25f;
     m_fLeafInterval = 0;
@@ -156,7 +160,7 @@ namespace Kraut
 
   void SpawnNodeDesc::Serialize(aeStreamOut& s) const
   {
-    aeUInt32 uiVersion = 43;
+    aeUInt32 uiVersion = 44;
     s << uiVersion;
 
     s << m_bUsed;
@@ -355,6 +359,12 @@ namespace Kraut
     // Version 42
     s << m_fFrondWidth;
     s << m_fFrondHeight;
+
+    // Version 44
+    s << m_fJointSize;
+    s << m_bKnot;
+    s << m_bAttachedLeaves;
+    s << m_fLeafAngle;
   }
 
   void SpawnNodeDesc::Deserialize(aeStreamIn& s)
@@ -716,6 +726,14 @@ namespace Kraut
     {
       s >> m_fFrondWidth;
       s >> m_fFrondHeight;
+    }
+
+    if (uiVersion >= 44)
+    {
+      s >> m_fJointSize;
+      s >> m_bKnot;
+      s >> m_bAttachedLeaves;
+      s >> m_fLeafAngle;
     }
   }
 

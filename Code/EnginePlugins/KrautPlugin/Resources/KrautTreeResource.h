@@ -61,8 +61,8 @@ struct EZ_KRAUTPLUGIN_DLL ezKrautTreeResourceDescriptor
   /// Defines a draw call within a LOD: a contiguous range of triangles sharing a single material.
   struct SubMeshData
   {
-    ezUInt16 m_uiFirstTriangle = 0;
-    ezUInt16 m_uiNumTriangles = 0;
+    ezUInt32 m_uiFirstTriangle = 0;
+    ezUInt32 m_uiNumTriangles = 0;
     ezUInt8 m_uiMaterialIndex = 0xFF; ///< Index into the LOD's material array; 0xFF means no material assigned.
   };
 

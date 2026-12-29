@@ -237,6 +237,8 @@ struct ezKrautAssetBranchType
   ezString m_sBranchMaterial;
   ezSingleCurveData m_BranchContour;
   float m_fRoundnessFactor = 0.5f;
+  bool m_bKnot = false;      ///< The branch broke off long ago, only a hole with a callus around it is left.
+  float m_fJointSize = 0.0f; ///< How far the transition to the parent branch reaches, in multiples of the branch's radius. 0 disables it.
   ezUInt8 m_uiFlares = 0;
   float m_fFlareWidth = 2.0f;
   ezSingleCurveData m_FlareWidthCurve;
@@ -266,6 +268,8 @@ struct ezKrautAssetBranchType
   bool m_bEnableLeaves = true;
   ezString m_sLeafMaterial;
   bool m_bBillboardLeaves = true;
+  bool m_bAttachedLeaves = false; ///< Leaves grow from the sides of the branch instead of facing the camera.
+  ezAngle m_LeafAngle = ezAngle::MakeFromDegree(50);
   float m_fLeafSize = 0.25f;
   ezSingleCurveData m_LeafScale;
   float m_fLeafInterval = 0;
@@ -295,6 +299,7 @@ struct ezKrautAssetLod
   ezBitflags<ezKrautTreeTypeBits> m_AllowBranch = ezKrautTreeTypeBits::Default; ///< Branch types for which branch mesh geometry is generated in this LOD.
   ezBitflags<ezKrautTreeTypeBits> m_AllowFrond = ezKrautTreeTypeBits::Default;  ///< Branch types for which frond geometry is generated in this LOD.
   ezBitflags<ezKrautTreeTypeBits> m_AllowLeaf = ezKrautTreeTypeBits::Default;   ///< Branch types for which leaf geometry is generated in this LOD.
+  ezBitflags<ezKrautTreeTypeBits> m_AllowJoints = ezKrautTreeTypeBits::Default; ///< Branch types that get a joint with their parent in this LOD, if their JointSize is not zero.
   ezInt8 m_iMaxFrondDetail = 32;
   ezInt8 m_iFrondDetailReduction = 0;
   ezUInt32 m_uiLodDistance = 0;                                                 ///< Camera distance in meters at which the engine transitions to this LOD.

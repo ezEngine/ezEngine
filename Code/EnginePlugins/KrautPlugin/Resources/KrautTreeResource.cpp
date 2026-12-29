@@ -230,7 +230,7 @@ ezKrautLodState ezKrautTreeResource::GetLodState(ezUInt32 uiLodIndex) const
 
 void ezKrautTreeResourceDescriptor::Save(ezStreamWriter& inout_stream0) const
 {
-  ezUInt8 uiVersion = 17;
+  ezUInt8 uiVersion = 18;
 
   inout_stream0 << uiVersion;
 
@@ -323,9 +323,9 @@ ezResult ezKrautTreeResourceDescriptor::Load(ezStreamReader& inout_stream0)
   if (uiVersion < 15)
     return EZ_FAILURE;
 
-  if (uiVersion > 17)
+  if (uiVersion > 18)
   {
-    ezLog::Error("Unsupported Kraut tree resource version {0}. Maximum supported version is 17.", uiVersion);
+    ezLog::Error("Unsupported Kraut tree resource version {0}. Maximum supported version is 18.", uiVersion);
     return EZ_FAILURE;
   }
 
@@ -407,8 +407,21 @@ ezResult ezKrautTreeResourceDescriptor::Load(ezStreamReader& inout_stream0)
 
     for (auto& sm : lod.m_SubMeshes)
     {
-      stream >> sm.m_uiFirstTriangle;
-      stream >> sm.m_uiNumTriangles;
+      if (uiVersion >= 18)
+      {
+        stream >> sm.m_uiFirstTriangle;
+        stream >> sm.m_uiNumTriangles;
+      }
+      else
+      {
+        ezUInt16 uiFirstTriangle = 0;
+        ezUInt16 uiNumTriangles = 0;
+        stream >> uiFirstTriangle;
+        stream >> uiNumTriangles;
+        sm.m_uiFirstTriangle = uiFirstTriangle;
+        sm.m_uiNumTriangles = uiNumTriangles;
+      }
+
       stream >> sm.m_uiMaterialIndex;
     }
 

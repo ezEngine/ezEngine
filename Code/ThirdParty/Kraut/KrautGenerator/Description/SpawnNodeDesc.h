@@ -67,6 +67,8 @@ namespace Kraut
     float m_fGrowMaxDirChangePerSegment; //!< How much the branch can change its grow direction each segment
 
     float m_fRoundnessFactor; //!< How round or pointy the branch is
+    bool m_bKnot;             //!< The branch broke off long ago, its place is marked by a hole with a callus around it. m_fJointSize is how far the parent is swollen around it
+    float m_fJointSize;       //!< How far the transition to the parent branch reaches, in multiples of the branch's radius. 0 == the branch just sticks in its parent
 
     bool m_bActAsObstacle;        //!< Whether this branch shall insert collision shapes, against which other branches will collide
     bool m_bDoPhysicalSimulation; //!< Whether to avoid other branches (and act as an obstacle)
@@ -116,6 +118,8 @@ namespace Kraut
     // ************** Billboard Leaves **************
 
     bool m_bBillboardLeaves;  //!< Whether the leaves are billboards or static.
+    bool m_bAttachedLeaves;   //!< Static leaves only: they grow from the sides of the branch, alternating left and right, instead of standing across it.
+    float m_fLeafAngle;       //!< The angle (in degrees) between the branch and attached leaves.
     float m_fLeafSize;        //!< How large the billboards shall generally be.
     float m_fLeafInterval;    //!< Every how many units along the branch a billboard shall be placed. 0 == only one at the tip.
     Kraut::Curve m_LeafScale; //!< The scale of the billboards along the branch

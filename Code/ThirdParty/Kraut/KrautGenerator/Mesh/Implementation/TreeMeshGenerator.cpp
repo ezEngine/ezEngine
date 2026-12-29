@@ -40,7 +40,20 @@ namespace Kraut
 
         if (spawnDesc.m_bEnable[Kraut::BranchGeometryType::Branch])
         {
-          GenerateBranchTriangles(mesh, treeStructureDesc, branchStructure, branchStructureLod, lodDesc);
+          // parents always come before their children
+          const aeInt32 iParent = branchStructure.m_iParentBranchID;
+
+          if (spawnDesc.m_bKnot && iParent >= 0)
+          {
+            GenerateKnotTriangles(mesh, m_pTreeMesh->m_BranchMeshes[iParent], treeStructure.m_BranchStructures[iParent], spawnDesc, branchStructure, branchStructureLod, lodDesc);
+          }
+          else
+          {
+            GenerateBranchTriangles(mesh, treeStructureDesc, branchStructure, branchStructureLod, lodDesc);
+
+            if (iParent >= 0)
+              GenerateJointTriangles(mesh, m_pTreeMesh->m_BranchMeshes[iParent], spawnDesc, branchStructure, branchStructureLod, lodDesc);
+          }
         }
       }
 
