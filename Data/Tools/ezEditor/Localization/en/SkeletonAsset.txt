@@ -16,6 +16,7 @@ Skeleton.RenderJoints;Render Joints
 Skeleton.RenderSwingLimits;Render Swing Limits
 Skeleton.RenderTwistLimits;Render Twist Limits
 Skeleton.RenderPreviewMesh;Render Preview Mesh
+Skeleton.GenerateRagdoll;Generate Ragdoll;Creates bone shapes and joint limits for all bones as a starting point for a ragdoll.
 
 # Properties
 

@@ -11,6 +11,31 @@
 #  include <RendererCore/AnimationSystem/SkeletonComponent.h>
 #  include <RendererCore/AnimationSystem/SkeletonResource.h>
 
+using ezRagdollTestPoseComponentManager = ezComponentManager<class ezRagdollTestPoseComponent, ezBlockStorageType::Compact>;
+
+/// Stores the last pose that a ragdoll sent.
+class ezRagdollTestPoseComponent : public ezComponent
+{
+  EZ_DECLARE_COMPONENT_TYPE(ezRagdollTestPoseComponent, ezComponent, ezRagdollTestPoseComponentManager);
+
+public:
+  void OnAnimationPoseUpdated(ezMsgAnimationPoseUpdated& ref_msg) { m_ModelTransforms = ref_msg.m_ModelTransforms; }
+
+  ezDynamicArray<ezMat4> m_ModelTransforms;
+};
+
+// clang-format off
+EZ_BEGIN_COMPONENT_TYPE(ezRagdollTestPoseComponent, 1, ezComponentMode::Static)
+{
+  EZ_BEGIN_MESSAGEHANDLERS
+  {
+    EZ_MESSAGE_HANDLER(ezMsgAnimationPoseUpdated, OnAnimationPoseUpdated),
+  }
+  EZ_END_MESSAGEHANDLERS;
+}
+EZ_END_COMPONENT_TYPE
+// clang-format on
+
 namespace RagdollTestDetail
 {
   struct Config
@@ -332,6 +357,176 @@ namespace RagdollTestDetail
       Check(ezVec3::MakeZero(), false);
     }
   }
+
+  static ezQuat GetLimbRotation(const ezSkeletonResourceDescriptor& desc, ezArrayPtr<const ezMat4> pose, ezUInt16 uiJoint)
+  {
+    ezMat4 mFull;
+    ezQuat qRotation;
+    ezMsgAnimationPoseUpdated::ComputeFullBoneTransform(desc.m_RootTransform.GetAsMat4(), pose[uiJoint], mFull, qRotation);
+    return qRotation;
+  }
+
+  static ezAngle GetAngleBetween(const ezQuat& q0, const ezQuat& q1)
+  {
+    return ezMath::ACos(ezMath::Min(1.0f, ezMath::Abs((q0.GetInverse() * q1).w))) * 2.0f;
+  }
+
+  /// Bends a single joint and starts the ragdoll without gravity in that pose.
+  ///
+  /// If the pose is within the joint limits, the ragdoll must not move. Otherwise the joint has to be pushed back.
+  ///
+  /// \param szJoint The joint to bend, may be empty to only use the rest pose.
+  /// \param vBendDir The direction (in object space) into which the bone is rotated.
+  static void TestJointLimit(const char* szSkeleton, const char* szJoint, const ezVec3& vBendDir, float fDegree, bool bAllowed)
+  {
+    ezStringBuilder sName;
+    sName.SetFormat("Joint '{}' {} degree towards ({}, {}, {})", szJoint, fDegree, vBendDir.x, vBendDir.y, vBendDir.z);
+
+    EZ_TEST_BLOCK(ezTestBlock::Enabled, sName.GetData())
+    {
+      ezSkeletonResourceHandle hSkeleton = ezResourceManager::LoadResource<ezSkeletonResource>(szSkeleton);
+      ezResourceLock<ezSkeletonResource> pSkeletonResource(hSkeleton, ezResourceAcquireMode::BlockTillLoaded_NeverFail);
+      if (!EZ_TEST_BOOL(pSkeletonResource.GetAcquireResult() == ezResourceAcquireResult::Final))
+        return;
+
+      const auto& desc = pSkeletonResource->GetDescriptor();
+      const ezSkeleton& skeleton = desc.m_Skeleton;
+      const ezMat4 mRoot = desc.m_RootTransform.GetAsMat4();
+      const ezMat4 mInvRoot = mRoot.GetInverse();
+
+      ezDynamicArray<ezMat4> pose;
+      for (ezUInt16 i = 0; i < skeleton.GetJointCount(); ++i)
+      {
+        const auto& joint = skeleton.GetJointByIndex(i);
+        const ezMat4 mLocal = joint.GetRestPoseLocalTransform().GetAsMat4();
+        pose.PushBack(joint.IsRootJoint() ? mLocal : pose[joint.GetParentIndex()] * mLocal);
+      }
+
+      ezUInt16 uiJoint = ezInvalidJointIndex;
+
+      if (!ezStringUtils::IsNullOrEmpty(szJoint))
+      {
+        uiJoint = skeleton.FindJointByName(ezTempHashedString(szJoint));
+        if (!EZ_TEST_BOOL(uiJoint != ezInvalidJointIndex))
+          return;
+
+        // the bones of the used skeletons point along +Y
+        const ezVec3 vJointPos = (mRoot * pose[uiJoint]).GetTranslationVector();
+        const ezVec3 vBoneDir = GetLimbRotation(desc, pose, uiJoint) * ezVec3::MakeAxisY();
+        const ezVec3 vAxis = vBoneDir.CrossRH(vBendDir).GetNormalized();
+
+        const ezMat4 mBend = ezMat4::MakeTranslation(vJointPos) * ezMat4::MakeAxisRotation(vAxis, ezAngle::MakeFromDegree(fDegree)) * ezMat4::MakeTranslation(-vJointPos);
+        const ezMat4 mBendModel = mInvRoot * mBend * mRoot;
+
+        for (ezUInt16 i = 0; i < skeleton.GetJointCount(); ++i)
+        {
+          ezUInt16 uiParent = i;
+          while (uiParent != ezInvalidJointIndex && uiParent != uiJoint)
+            uiParent = skeleton.GetJointByIndex(uiParent).GetParentIndex();
+
+          if (uiParent == uiJoint)
+            pose[i] = mBendModel * pose[i];
+        }
+      }
+
+      ezWorldDesc worldDesc("RagdollTest");
+      ezWorld world(worldDesc);
+      world.GetClock().SetFixedTimeStep(ezTime::MakeFromSeconds(1.0 / 60.0));
+      world.SetWorldSimulationEnabled(true);
+
+      EZ_LOCK(world.GetWriteMarker());
+
+      ezGameObjectDesc god;
+      god.m_bDynamic = true;
+      ezGameObject* pObject = nullptr;
+      world.CreateObject(god, pObject);
+
+      ezSkeletonComponent* pSkeleton = nullptr;
+      ezSkeletonComponent::CreateComponent(pObject, pSkeleton);
+      pSkeleton->SetSkeleton(hSkeleton);
+
+      ezRagdollTestPoseComponent* pPose = nullptr;
+      ezRagdollTestPoseComponent::CreateComponent(pObject, pPose);
+
+      ezJoltRagdollComponent* pRagdoll = nullptr;
+      ezJoltRagdollComponent::CreateComponent(pObject, pRagdoll);
+      pRagdoll->SetGravityFactor(0.0f);
+      pRagdoll->SetStartMode(ezJoltRagdollStartMode::WithNextAnimPose);
+
+      world.Update();
+
+      ezMsgAnimationPoseUpdated msg;
+      msg.m_pRootTransform = &desc.m_RootTransform;
+      msg.m_pSkeleton = &skeleton;
+      msg.m_ModelTransforms = pose;
+      pObject->SendMessage(msg);
+
+      pPose->m_ModelTransforms.Clear();
+
+      for (ezUInt32 i = 0; i < 60; ++i)
+        world.Update();
+
+      if (!EZ_TEST_INT(pPose->m_ModelTransforms.GetCount(), pose.GetCount()))
+        return;
+
+      ezAngle maxChange;
+
+      for (ezUInt16 i = 0; i < skeleton.GetJointCount(); ++i)
+      {
+        const ezUInt16 uiParent = skeleton.GetJointByIndex(i).GetParentIndex();
+        if (uiParent == ezInvalidJointIndex)
+          continue;
+
+        const ezQuat qBefore = GetLimbRotation(desc, pose, uiParent).GetInverse() * GetLimbRotation(desc, pose, i);
+        const ezQuat qAfter = GetLimbRotation(desc, pPose->m_ModelTransforms, uiParent).GetInverse() * GetLimbRotation(desc, pPose->m_ModelTransforms, i);
+        const ezAngle change = GetAngleBetween(qBefore, qAfter);
+
+        if (bAllowed && change > ezAngle::MakeFromDegree(3))
+          EZ_TEST_FAILURE("Ragdoll moved", "%s: '%s' rotated by %.1f degree", sName.GetData(), skeleton.GetJointByIndex(i).GetName().GetData(), change.GetDegree());
+
+        if (i == uiJoint)
+          maxChange = change;
+      }
+
+      if (!bAllowed)
+        EZ_TEST_BOOL_MSG(maxChange > ezAngle::MakeFromDegree(10), "%s: Joint is not limited, it only rotated by %.1f degree", sName.GetData(), maxChange.GetDegree());
+    }
+  }
+
+  /// Tests a ragdoll that was created with the 'Generate Ragdoll' action in the skeleton editor.
+  static void TestGeneratedRagdoll(const char* szSkeleton, const char* szUpperArm, const char* szLowerArm, const char* szUpperLeg, const char* szLowerLeg, const char* szSpine)
+  {
+    const ezVec3 vForward(1, 0, 0);
+    const ezVec3 vBackward(-1, 0, 0);
+    const ezVec3 vDown(0, 0, -1);
+
+    TestJointLimit(szSkeleton, "", vForward, 0, true);
+
+    for (const char* szSide : {".L", ".R"})
+    {
+      ezStringBuilder s;
+
+      s.Set(szLowerLeg, szSide);
+      TestJointLimit(szSkeleton, s, vBackward, 110, true);
+      TestJointLimit(szSkeleton, s, vForward, 40, false);
+
+      s.Set(szLowerArm, szSide);
+      TestJointLimit(szSkeleton, s, vForward, 60, true);
+      TestJointLimit(szSkeleton, s, vBackward, 60, false);
+
+      s.Set(szUpperLeg, szSide);
+      TestJointLimit(szSkeleton, s, vForward, 85, true);
+      TestJointLimit(szSkeleton, s, vBackward, 70, false);
+
+      s.Set(szUpperArm, szSide);
+      TestJointLimit(szSkeleton, s, vForward, 60, true);
+      TestJointLimit(szSkeleton, s, vDown, 10, true);
+    }
+
+    TestJointLimit(szSkeleton, szSpine, vForward, 15, true);
+    TestJointLimit(szSkeleton, szSpine, vForward, 50, false);
+    TestJointLimit(szSkeleton, szSpine, vBackward, 50, false);
+  }
 } // namespace RagdollTestDetail
 
 static ezGameEngineTestRagdoll s_GameEngineTestRagdoll;
@@ -354,6 +549,7 @@ void ezGameEngineTestRagdoll::SetupSubTests()
   AddSubTest("Box - Animated Pose", SubTests::BoxAnimatedPose);
   AddSubTest("Hitbox - Convex", SubTests::HitboxConvex);
   AddSubTest("Imported Colliders", SubTests::ImportedColliders);
+  AddSubTest("Generated Ragdoll", SubTests::GeneratedRagdoll);
 }
 
 ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 uiInvocationCount)
@@ -364,6 +560,13 @@ ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 u
   {
     TestImportedColliders("Default", "{ bd897f1b-a93d-4140-884f-b518d880903a }", 1.0f);       // ColliderShapes.ezSkeletonAsset
     TestImportedColliders("Scaled import", "{ 0908176b-6470-4713-86a3-f664f05315cb }", 2.0f); // ColliderShapesScaled.ezSkeletonAsset
+    return ezTestAppRun::Quit;
+  }
+
+  if (iIdentifier == SubTests::GeneratedRagdoll)
+  {
+    TestGeneratedRagdoll("{ d638740c-c9c2-4b54-be5e-735cdab64502 }", "DEF-upper_arm", "DEF-forearm", "DEF-thigh", "DEF-shin", "DEF-spine.002"); // AlRagdoll.ezSkeletonAsset
+    TestGeneratedRagdoll("{ 6ff236b1-5456-462a-b145-96814023c11a }", "UpperArm", "LowerArm", "UpperLeg", "LowerLeg", "Torso");                  // PeteRagdoll.ezSkeletonAsset
     return ezTestAppRun::Quit;
   }
 

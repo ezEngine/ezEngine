@@ -26,6 +26,7 @@ private:
     BoxAnimatedPose,
     ImportedColliders,
     HitboxConvex,
+    GeneratedRagdoll,
   };
 
   virtual void SetupSubTests() override;

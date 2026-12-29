@@ -60,6 +60,14 @@ public:
   void SetRenderPreviewMesh(bool bEnable);
   bool GetRenderPreviewMesh() const { return m_bRenderPreviewMesh; }
 
+  /// Whether any bone has shapes or a joint. Colliders that were imported from the mesh file are ignored.
+  bool HasRagdollSetup() const;
+
+  /// Replaces all bone shapes and joint limits with an automatically generated setup. See ezRagdollGenerator.
+  ///
+  /// This is a single undoable operation. The asset must have been transformed before, otherwise it has no bones.
+  ezStatus GenerateRagdoll();
+
 protected:
   virtual void UpdateAssetDocumentInfo(ezAssetDocumentInfo* pInfo) const override;
   virtual ezTransformStatus InternalTransformAsset(ezStreamWriter& stream, ezStringView sOutputTag, const ezPlatformProfile* pAssetProfile,
