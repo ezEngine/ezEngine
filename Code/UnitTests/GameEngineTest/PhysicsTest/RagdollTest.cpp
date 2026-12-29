@@ -20,12 +20,12 @@ namespace RagdollTestDetail
     ezTransform m_RootTransform = ezTransform::MakeIdentity(); ///< Root transform of the skeleton, contains mirroring for most imported meshes.
     ezVec3 m_vBoneScale = ezVec3(1);                           ///< Scale of the bone in the rest pose.
     float m_fObjectScale = 1.0f;
+    ezVec3 m_vHalfExtents = ezVec3(0.25f, 0.1f, 0.15f);
   };
 
   // The shape is not symmetric to the bone or the origin.
   // For convex meshes this is the shape in the rest pose, in the local space of the game object. For boxes it is relative to the bone.
   static const ezVec3 s_vShapeCenter(0.75f, 0.2f, 1.6f);
-  static const ezVec3 s_vShapeHalfExtents(0.25f, 0.1f, 0.15f);
 
   static ezTransform WithoutScale(const ezMat4& mTransform)
   {
@@ -74,14 +74,14 @@ namespace RagdollTestDetail
           for (ezUInt32 i = 0; i < 8; ++i)
           {
             const ezVec3 vSign((i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f);
-            geo.m_VertexPositions.PushBack(mInvRoot * (s_vShapeCenter + s_vShapeHalfExtents.CompMul(vSign)));
+            geo.m_VertexPositions.PushBack(mInvRoot * (s_vShapeCenter + cfg.m_vHalfExtents.CompMul(vSign)));
           }
         }
         else
         {
           // all other shapes are stored relative to the bone, boxes start at the bone and extend along its main axis
-          geo.m_Transform.m_vScale = s_vShapeHalfExtents * 2.0f;
-          geo.m_Transform.m_vPosition = s_vShapeCenter - ezVec3(s_vShapeHalfExtents.x, 0, 0);
+          geo.m_Transform.m_vScale = cfg.m_vHalfExtents * 2.0f;
+          geo.m_Transform.m_vPosition = s_vShapeCenter - ezVec3(cfg.m_vHalfExtents.x, 0, 0);
         }
       }
 
@@ -141,7 +141,7 @@ namespace RagdollTestDetail
       // the shape has to move together with the bone
       auto IsInShape = [&](const ezVec3& vRelativePos)
       {
-        ezVec3 vPosInBone = s_vShapeCenter + s_vShapeHalfExtents.CompMul(vRelativePos);
+        ezVec3 vPosInBone = s_vShapeCenter + cfg.m_vHalfExtents.CompMul(vRelativePos);
 
         if (cfg.m_GeometryType == ezSkeletonJointGeometryType::ConvexMesh)
           vPosInBone = tRest.GetInverse() * vPosInBone;
@@ -199,6 +199,11 @@ ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 u
 
   cfg.m_szName = "Default";
   TestShapePlacement(cfg);
+
+  cfg.m_szName = "Thin shape";
+  cfg.m_vHalfExtents.Set(0.25f, 0.03f, 0.15f); // ragdoll boxes have a minimum half extent of 0.025
+  TestShapePlacement(cfg);
+  cfg.m_vHalfExtents = Config().m_vHalfExtents;
 
   cfg.m_szName = "Object scale";
   cfg.m_fObjectScale = 2.0f;

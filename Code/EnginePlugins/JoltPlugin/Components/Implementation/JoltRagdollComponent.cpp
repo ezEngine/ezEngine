@@ -1098,6 +1098,9 @@ void ezJoltRagdollComponent::CreateLimb(const ezSkeletonResource& skeletonResour
   CreateAllLimbGeoShapes(thisLimbInfo, geometries, thisLimbJoint, skeletonResource, fObjectScale, pRagdollSettings);
 }
 
+/// Ragdoll shapes are enlarged to at least this radius (or half extent), since very small shapes make the simulation unstable.
+constexpr float g_fMinLimbRadius = 0.025f;
+
 JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceDescriptor& skeletonDesc, const ezSkeletonResourceGeometry& geo, const ezJoltMaterial* pJoltMaterial, const ezQuat& qBoneDirAdjustment, ezTransform& out_shapeTransform, float fObjectScale)
 {
   out_shapeTransform.SetIdentity();
@@ -1113,7 +1116,7 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceD
       JPH::SphereShapeSettings shape;
       shape.mUserData = reinterpret_cast<ezUInt64>(m_pJoltUserData);
       shape.mMaterial = pJoltMaterial;
-      shape.mRadius = geo.m_Transform.m_vScale.z * fObjectScale;
+      shape.mRadius = ezMath::Max(geo.m_Transform.m_vScale.z * fObjectScale, g_fMinLimbRadius);
 
       pShape = shape.Create().Get();
     }
@@ -1124,10 +1127,8 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceD
       JPH::BoxShapeSettings shape;
       shape.mUserData = reinterpret_cast<ezUInt64>(m_pJoltUserData);
       shape.mMaterial = pJoltMaterial;
-      ezVec3 vHalfSize = geo.m_Transform.m_vScale * 0.5f * fObjectScale;
-      vHalfSize.x = ezMath::Max(vHalfSize.x, JPH::cDefaultConvexRadius);
-      vHalfSize.y = ezMath::Max(vHalfSize.y, JPH::cDefaultConvexRadius);
-      vHalfSize.z = ezMath::Max(vHalfSize.z, JPH::cDefaultConvexRadius);
+
+      const ezVec3 vHalfSize = (geo.m_Transform.m_vScale * 0.5f * fObjectScale).CompMax(ezVec3(g_fMinLimbRadius));
       shape.mHalfExtent = ezJoltConversionUtils::ToVec3(vHalfSize);
 
       out_shapeTransform.m_vPosition += qBoneDirAdjustment * ezVec3(geo.m_Transform.m_vScale.x * 0.5f * fObjectScale, 0, 0);
@@ -1142,7 +1143,7 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceD
       shape.mUserData = reinterpret_cast<ezUInt64>(m_pJoltUserData);
       shape.mMaterial = pJoltMaterial;
       shape.mHalfHeightOfCylinder = geo.m_Transform.m_vScale.x * 0.5f * fObjectScale;
-      shape.mRadius = geo.m_Transform.m_vScale.z * fObjectScale;
+      shape.mRadius = ezMath::Max(geo.m_Transform.m_vScale.z * fObjectScale, g_fMinLimbRadius);
 
       ezQuat qRot = ezQuat::MakeFromAxisAndAngle(ezVec3::MakeAxisZ(), ezAngle::MakeFromDegree(-90));
       out_shapeTransform.m_qRotation = out_shapeTransform.m_qRotation * qRot;
@@ -1158,7 +1159,7 @@ JPH::Shape* ezJoltRagdollComponent::CreateLimbGeoShape(const ezSkeletonResourceD
       shape.mUserData = reinterpret_cast<ezUInt64>(m_pJoltUserData);
       shape.mMaterial = pJoltMaterial;
       shape.mHalfHeightOfCylinder = geo.m_Transform.m_vScale.x * 0.5f * fObjectScale;
-      shape.mRadius = geo.m_Transform.m_vScale.z * fObjectScale;
+      shape.mRadius = ezMath::Max(geo.m_Transform.m_vScale.z * fObjectScale, g_fMinLimbRadius);
 
       // ezQuat qRot = ezQuat::MakeFromAxisAndAngle(ezVec3::MakeAxisZ(), ezAngle::MakeFromDegree(-90));
       out_shapeTransform.m_qRotation = out_shapeTransform.m_qRotation; // *qRot;
