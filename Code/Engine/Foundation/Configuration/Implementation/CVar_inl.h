@@ -42,6 +42,27 @@ void ezTypedCVar<Type, CVarType>::SetToDelayedSyncValue()
 }
 
 template <typename Type, ezCVarType::Enum CVarType>
+void ezTypedCVar<Type, CVarType>::BeginTemporaryChange()
+{
+  if (m_bIsTemporarilyChanged)
+    return;
+
+  m_Values[ezCVarValue::BeforeTemporaryChange] = m_Values[ezCVarValue::DelayedSync];
+  m_bIsTemporarilyChanged = true;
+}
+
+template <typename Type, ezCVarType::Enum CVarType>
+void ezTypedCVar<Type, CVarType>::EndTemporaryChange()
+{
+  if (!m_bIsTemporarilyChanged)
+    return;
+
+  // cleared first, so that event handlers which save the CVars already see the restored state
+  m_bIsTemporarilyChanged = false;
+  *this = m_Values[ezCVarValue::BeforeTemporaryChange];
+}
+
+template <typename Type, ezCVarType::Enum CVarType>
 const Type& ezTypedCVar<Type, CVarType>::GetValue(ezCVarValue::Enum val) const
 {
   return (m_Values[val]);
