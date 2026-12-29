@@ -231,6 +231,59 @@ void ezParticleTypeQuad::CreateRequiredStreams(const ezParticleModuleContext& ct
   }
 }
 
+namespace
+{
+  /// Stable LSD radix sort by descending distance. Returns the array that holds the result, pData or pScratch.
+  const ezParticleTypeQuad::sod* RadixSortFarToNear(ezParticleTypeQuad::sod* pData, ezParticleTypeQuad::sod* pScratch, ezUInt32 uiCount)
+  {
+    // the distances are not negative, so their bits sort like the values, inverted for descending order
+    auto GetKey = [](const ezParticleTypeQuad::sod& element)
+    {
+      ezUInt32 uiBits;
+      memcpy(&uiBits, &element.dist, sizeof(uiBits));
+      return ~uiBits;
+    };
+
+    ezUInt32 histograms[4][256] = {};
+
+    for (ezUInt32 i = 0; i < uiCount; ++i)
+    {
+      const ezUInt32 uiKey = GetKey(pData[i]);
+      ++histograms[0][uiKey & 0xff];
+      ++histograms[1][(uiKey >> 8) & 0xff];
+      ++histograms[2][(uiKey >> 16) & 0xff];
+      ++histograms[3][uiKey >> 24];
+    }
+
+    for (ezUInt32 uiPass = 0; uiPass < 4; ++uiPass)
+    {
+      const ezUInt32 uiShift = uiPass * 8;
+      ezUInt32* pHistogram = histograms[uiPass];
+
+      // all keys share this byte
+      if (pHistogram[(GetKey(pData[0]) >> uiShift) & 0xff] == uiCount)
+        continue;
+
+      ezUInt32 uiOffset = 0;
+      for (ezUInt32 i = 0; i < 256; ++i)
+      {
+        const ezUInt32 uiNum = pHistogram[i];
+        pHistogram[i] = uiOffset;
+        uiOffset += uiNum;
+      }
+
+      for (ezUInt32 i = 0; i < uiCount; ++i)
+      {
+        pScratch[pHistogram[(GetKey(pData[i]) >> uiShift) & 0xff]++] = pData[i];
+      }
+
+      ezMath::Swap(pData, pScratch);
+    }
+
+    return pData;
+  }
+} // namespace
+
 struct sodComparer
 {
   // sort farther particles to the front, so that they get rendered first (back to front)
@@ -273,39 +326,40 @@ void ezParticleTypeQuad::ExtractTypeRenderData(const ezParticleModuleContext& ct
         sorted[p].index = p;
       }
 
-      sorted.Sort(sodComparer());
+      const sod* pSorted = sorted.GetData();
+      ezTempHybridArray<sod, 64> scratch;
 
-      CreateExtractedData(ctx, &sorted);
+      if (numParticles > 64)
+      {
+        scratch.SetCountUninitialized(numParticles);
+        pSorted = RadixSortFarToNear(sorted.GetData(), scratch.GetData(), numParticles);
+      }
+      else
+      {
+        sorted.Sort(sodComparer());
+      }
+
+      CreateExtractedData(ctx, [pSorted](ezUInt32 uiIdx)
+        { return pSorted[uiIdx].index; });
     }
     else
     {
-      CreateExtractedData(ctx, nullptr);
+      CreateExtractedData(ctx, [](ezUInt32 uiIdx)
+        { return uiIdx; });
     }
   }
 
   AddParticleRenderData(ctx, ref_msg, instanceTransform);
 }
 
-EZ_ALWAYS_INLINE ezUInt32 noRedirect(ezUInt32 uiIdx, const ezHybridArray<ezParticleTypeQuad::sod, 64>* pSorted)
-{
-  return uiIdx;
-}
-
-EZ_ALWAYS_INLINE ezUInt32 sortedRedirect(ezUInt32 uiIdx, const ezHybridArray<ezParticleTypeQuad::sod, 64>* pSorted)
-{
-  return (*pSorted)[uiIdx].index;
-}
-
-void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx, const ezHybridArray<sod, 64>* pSorted) const
+template <typename Redirect>
+void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx, const Redirect& redirect) const
 {
   InstanceData& data = ctx.GetInstanceData<InstanceData>();
-
-  auto redirect = (pSorted != nullptr) ? sortedRedirect : noRedirect;
 
   const ezUInt32 numParticles = (ezUInt32)ctx.m_pSystem->GetNumActiveParticles();
 
   const bool bNeedsBillboardData = m_Orientation == ezQuadParticleOrientation::Billboard;
-  const bool bNeedsTangentData = !bNeedsBillboardData;
 
   const ezVec3 vEmitterPos = ctx.m_pSystem->GetTransform().m_vPosition;
   const ezVec3 vEmitterDir = ctx.m_pSystem->GetTransform().m_qRotation * ezVec3(0, 0, 1); // Z axis
@@ -324,33 +378,49 @@ void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx,
   const ezUInt32* pVariation = data.m_pStreamVariation ? data.m_pStreamVariation->GetData<ezUInt32>() : nullptr;
   const ezVec3* pLastPosition = data.m_pStreamLastPosition ? data.m_pStreamLastPosition->GetData<ezVec3>() : nullptr;
 
-  // this will automatically be deallocated at the end of the frame
-  data.m_BaseParticleData = EZ_NEW_ARRAY(ezFrameAllocator::GetCurrentAllocator(), ezBaseParticleShaderData, numParticles);
+  // lives in the frame allocator, so it is deallocated at the end of the frame
+  const auto range = ezParticleQuadBuffers::Allocate(bNeedsBillboardData ? ezParticleQuadBuffers::Kind::Billboard : ezParticleQuadBuffers::Kind::Tangent, numParticles);
+  data.m_pChunk = range.m_pChunk;
+  data.m_uiFirstParticle = range.m_uiFirstParticle;
+  data.m_uiNumParticles = numParticles;
 
-  AllocateParticleData(data, numParticles, bNeedsBillboardData, bNeedsTangentData);
+  ezBaseParticleShaderData* pBaseData = range.m_pBaseData;
+  ezBillboardQuadParticleShaderData* pBillboardData = range.m_pBillboardData;
+  ezTangentQuadParticleShaderData* pTangentData = range.m_pTangentData;
+
+  const bool bNoTint = tintColor == ezColor::White;
 
   auto SetBaseData = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
   {
-    data.m_BaseParticleData[uiDstIdx].Size = pSize[uiSrcIdx];
-    data.m_BaseParticleData[uiDstIdx].Color = pColor[uiSrcIdx].ToLinearFloat() * tintColor;
-    data.m_BaseParticleData[uiDstIdx].Life = pLifeTime[uiSrcIdx].x * pLifeTime[uiSrcIdx].y;
-    data.m_BaseParticleData[uiDstIdx].Variation = (pVariation != nullptr) ? pVariation[uiSrcIdx] : 0;
+    pBaseData[uiDstIdx].Size = pSize[uiSrcIdx];
+
+    // Without a tint the 16 bit color can be copied. This is not the case for negative values and NaN, which the conversion may change.
+    ezUInt64 uiColorBits;
+    memcpy(&uiColorBits, &pColor[uiSrcIdx], sizeof(uiColorBits));
+
+    if (bNoTint && ((uiColorBits | (uiColorBits + 0x03FF03FF03FF03FFull)) & 0x8000800080008000ull) == 0)
+      pBaseData[uiDstIdx].Color = pColor[uiSrcIdx];
+    else
+      pBaseData[uiDstIdx].Color = pColor[uiSrcIdx].ToLinearFloat() * tintColor;
+
+    pBaseData[uiDstIdx].Life = pLifeTime[uiSrcIdx].x * pLifeTime[uiSrcIdx].y;
+    pBaseData[uiDstIdx].Variation = (pVariation != nullptr) ? pVariation[uiSrcIdx] : 0;
   };
 
   auto SetBillboardData = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
   {
-    data.m_BillboardParticleData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
-    data.m_BillboardParticleData[uiDstIdx].RotationOffset = pRotationOffset[uiSrcIdx];
-    data.m_BillboardParticleData[uiDstIdx].RotationSpeed = pRotationSpeed[uiSrcIdx];
+    pBillboardData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
+    pBillboardData[uiDstIdx].RotationOffset = pRotationOffset[uiSrcIdx];
+    pBillboardData[uiDstIdx].RotationSpeed = pRotationSpeed[uiSrcIdx];
   };
 
   auto SetTangentDataEmitterDir = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
   {
     ezMat3 mRotation = ezMat3::MakeAxisRotation(vEmitterDir, ezAngle::MakeFromRadian((float)(tCur.GetSeconds() * pRotationSpeed[uiSrcIdx]) + pRotationOffset[uiSrcIdx]));
 
-    data.m_TangentParticleData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
-    data.m_TangentParticleData[uiDstIdx].TangentX = mRotation * vEmitterDirOrtho;
-    data.m_TangentParticleData[uiDstIdx].TangentZ = vEmitterDir;
+    pTangentData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
+    pTangentData[uiDstIdx].TangentX = mRotation * vEmitterDirOrtho;
+    pTangentData[uiDstIdx].TangentZ = vEmitterDir;
   };
 
   auto SetTangentDataEmitterDirOrtho = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
@@ -361,9 +431,9 @@ void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx,
 
     ezMat3 mRotation = ezMat3::MakeAxisRotation(vOrthoDir, ezAngle::MakeFromRadian((float)(tCur.GetSeconds() * pRotationSpeed[uiSrcIdx]) + pRotationOffset[uiSrcIdx]));
 
-    data.m_TangentParticleData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
-    data.m_TangentParticleData[uiDstIdx].TangentX = vOrthoDir;
-    data.m_TangentParticleData[uiDstIdx].TangentZ = mRotation * vEmitterDir;
+    pTangentData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
+    pTangentData[uiDstIdx].TangentX = vOrthoDir;
+    pTangentData[uiDstIdx].TangentZ = mRotation * vEmitterDir;
   };
 
   auto SetTangentDataFromAxis = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
@@ -378,16 +448,16 @@ void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx,
 
     const ezVec3 vTangentX = mRotation * vTangentStart;
 
-    data.m_TangentParticleData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
-    data.m_TangentParticleData[uiDstIdx].TangentX = vTangentX;
-    data.m_TangentParticleData[uiDstIdx].TangentZ = vTangentX.CrossRH(vNormal);
+    pTangentData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
+    pTangentData[uiDstIdx].TangentX = vTangentX;
+    pTangentData[uiDstIdx].TangentZ = vTangentX.CrossRH(vNormal);
   };
 
   auto SetTangentDataAligned_Emitter = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
   {
-    data.m_TangentParticleData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
-    data.m_TangentParticleData[uiDstIdx].TangentX = vEmitterDir;
-    data.m_TangentParticleData[uiDstIdx].TangentZ.x = m_fStretch;
+    pTangentData[uiDstIdx].Position = pPosition[uiSrcIdx].GetAsVec3();
+    pTangentData[uiDstIdx].TangentX = vEmitterDir;
+    pTangentData[uiDstIdx].TangentZ.x = m_fStretch;
   };
 
   auto SetTangentDataAligned_ParticleDir = [&](ezUInt32 uiDstIdx, ezUInt32 uiSrcIdx)
@@ -395,66 +465,50 @@ void ezParticleTypeQuad::CreateExtractedData(const ezParticleModuleContext& ctx,
     const ezVec3 vCurPos = pPosition[uiSrcIdx].GetAsVec3();
     const ezVec3 vLastPos = pLastPosition[uiSrcIdx];
     const ezVec3 vDir = vCurPos - vLastPos;
-    data.m_TangentParticleData[uiDstIdx].Position = vCurPos;
-    data.m_TangentParticleData[uiDstIdx].TangentX = vDir;
-    data.m_TangentParticleData[uiDstIdx].TangentZ.x = m_fStretch;
+    pTangentData[uiDstIdx].Position = vCurPos;
+    pTangentData[uiDstIdx].TangentX = vDir;
+    pTangentData[uiDstIdx].TangentZ.x = m_fStretch;
   };
 
-  for (ezUInt32 p = 0; p < numParticles; ++p)
-  {
-    SetBaseData(p, redirect(p, pSorted));
-  }
-
-  if (bNeedsBillboardData)
+  // writes all data of one particle at once
+  auto ForEachParticle = [&](const auto& setExtraData)
   {
     for (ezUInt32 p = 0; p < numParticles; ++p)
     {
-      SetBillboardData(p, redirect(p, pSorted));
+      const ezUInt32 uiSrcIdx = redirect(p);
+      SetBaseData(p, uiSrcIdx);
+      setExtraData(p, uiSrcIdx);
     }
-  }
+  };
 
-  if (bNeedsTangentData)
+  if (bNeedsBillboardData)
   {
-    if (m_Orientation == ezQuadParticleOrientation::Rotating_EmitterDir)
-    {
-      for (ezUInt32 p = 0; p < numParticles; ++p)
-      {
-        SetTangentDataEmitterDir(p, redirect(p, pSorted));
-      }
-    }
-    else if (m_Orientation == ezQuadParticleOrientation::Rotating_OrthoEmitterDir)
-    {
-      for (ezUInt32 p = 0; p < numParticles; ++p)
-      {
-        SetTangentDataEmitterDirOrtho(p, redirect(p, pSorted));
-      }
-    }
-    else if (m_Orientation == ezQuadParticleOrientation::Fixed_EmitterDir || m_Orientation == ezQuadParticleOrientation::Fixed_RandomDir || m_Orientation == ezQuadParticleOrientation::Fixed_WorldUp)
-    {
-      for (ezUInt32 p = 0; p < numParticles; ++p)
-      {
-        SetTangentDataFromAxis(p, redirect(p, pSorted));
-      }
-    }
-    else if (m_Orientation == ezQuadParticleOrientation::FixedAxis_EmitterDir)
-    {
-      for (ezUInt32 p = 0; p < numParticles; ++p)
-      {
-        SetTangentDataAligned_Emitter(p, redirect(p, pSorted));
-      }
-    }
-    else if (m_Orientation == ezQuadParticleOrientation::FixedAxis_ParticleDir)
-    {
-      EZ_ASSERT_DEBUG(pLastPosition != nullptr, "FixedAxis_ParticleDir needs the last position attribute");
-      for (ezUInt32 p = 0; p < numParticles; ++p)
-      {
-        SetTangentDataAligned_ParticleDir(p, redirect(p, pSorted));
-      }
-    }
-    else
-    {
-      EZ_ASSERT_NOT_IMPLEMENTED;
-    }
+    ForEachParticle(SetBillboardData);
+  }
+  else if (m_Orientation == ezQuadParticleOrientation::Rotating_EmitterDir)
+  {
+    ForEachParticle(SetTangentDataEmitterDir);
+  }
+  else if (m_Orientation == ezQuadParticleOrientation::Rotating_OrthoEmitterDir)
+  {
+    ForEachParticle(SetTangentDataEmitterDirOrtho);
+  }
+  else if (m_Orientation == ezQuadParticleOrientation::Fixed_EmitterDir || m_Orientation == ezQuadParticleOrientation::Fixed_RandomDir || m_Orientation == ezQuadParticleOrientation::Fixed_WorldUp)
+  {
+    ForEachParticle(SetTangentDataFromAxis);
+  }
+  else if (m_Orientation == ezQuadParticleOrientation::FixedAxis_EmitterDir)
+  {
+    ForEachParticle(SetTangentDataAligned_Emitter);
+  }
+  else if (m_Orientation == ezQuadParticleOrientation::FixedAxis_ParticleDir)
+  {
+    EZ_ASSERT_DEBUG(pLastPosition != nullptr, "FixedAxis_ParticleDir needs the last position attribute");
+    ForEachParticle(SetTangentDataAligned_ParticleDir);
+  }
+  else
+  {
+    EZ_ASSERT_NOT_IMPLEMENTED;
   }
 }
 
@@ -484,9 +538,9 @@ void ezParticleTypeQuad::AddParticleRenderData(const ezParticleModuleContext& ct
                                   m_Orientation != ezQuadParticleOrientation::FixedAxis_EmitterDir && m_Orientation != ezQuadParticleOrientation::FixedAxis_ParticleDir;
   pRenderData->m_fSizeScale = bTangentsGetScaled ? 1.0f : instanceTransform.GetMaxScale();
   pRenderData->m_hTexture = m_hTexture;
-  pRenderData->m_BaseParticleData = data.m_BaseParticleData;
-  pRenderData->m_BillboardParticleData = data.m_BillboardParticleData;
-  pRenderData->m_TangentParticleData = data.m_TangentParticleData;
+  pRenderData->m_pChunk = data.m_pChunk;
+  pRenderData->m_uiFirstParticle = data.m_uiFirstParticle;
+  pRenderData->m_uiNumParticles = data.m_uiNumParticles;
   pRenderData->m_uiNumVariationsX = 1;
   pRenderData->m_uiNumVariationsY = 1;
   pRenderData->m_uiNumFlipbookAnimationsX = 1;
@@ -606,21 +660,6 @@ void ezParticleTypeQuad::InitializeElements(const ezParticleModuleContext& ctx, 
         }
       }
     }
-  }
-}
-
-void ezParticleTypeQuad::AllocateParticleData(InstanceData& data, const ezUInt32 numParticles, const bool bNeedsBillboardData, const bool bNeedsTangentData)
-{
-  data.m_BillboardParticleData = nullptr;
-  if (bNeedsBillboardData)
-  {
-    data.m_BillboardParticleData = EZ_NEW_ARRAY(ezFrameAllocator::GetCurrentAllocator(), ezBillboardQuadParticleShaderData, numParticles);
-  }
-
-  data.m_TangentParticleData = nullptr;
-  if (bNeedsTangentData)
-  {
-    data.m_TangentParticleData = EZ_NEW_ARRAY(ezFrameAllocator::GetCurrentAllocator(), ezTangentQuadParticleShaderData, numParticles);
   }
 }
 

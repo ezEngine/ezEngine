@@ -1,16 +1,8 @@
 #include <Foundation/FoundationPCH.h>
 
 #include <Foundation/Math/Float16.h>
-#include <Foundation/Math/Vec2.h>
-#include <Foundation/Math/Vec3.h>
-#include <Foundation/Math/Vec4.h>
 
-ezFloat16::ezFloat16(float f)
-{
-  operator=(f);
-}
-
-void ezFloat16::operator=(float f)
+void ezFloat16::SetSlow(float f)
 {
   // source: http://www.ogre3d.org/docs/api/html/OgreBitwise_8h_source.html
 
@@ -55,7 +47,7 @@ void ezFloat16::operator=(float f)
   }
 }
 
-ezFloat16::operator float() const
+float ezFloat16::ToFloatSlow() const
 {
   const ezUInt32 s = (m_uiData >> 15) & 0x00000001;
   ezUInt32 e = (m_uiData >> 10) & 0x0000001f;
@@ -102,61 +94,4 @@ ezFloat16::operator float() const
   uiResult = (s << 31) | (e << 23) | m;
 
   return *reinterpret_cast<float*>(&uiResult);
-}
-
-//////////////////////////////////////////////////////////////////////////
-
-ezFloat16Vec2::ezFloat16Vec2(const ezVec2& vVec)
-{
-  operator=(vVec);
-}
-
-void ezFloat16Vec2::operator=(const ezVec2& vVec)
-{
-  x = vVec.x;
-  y = vVec.y;
-}
-
-ezFloat16Vec2::operator ezVec2() const
-{
-  return ezVec2(x, y);
-}
-
-//////////////////////////////////////////////////////////////////////////
-
-ezFloat16Vec3::ezFloat16Vec3(const ezVec3& vVec)
-{
-  operator=(vVec);
-}
-
-void ezFloat16Vec3::operator=(const ezVec3& vVec)
-{
-  x = vVec.x;
-  y = vVec.y;
-  z = vVec.z;
-}
-
-ezFloat16Vec3::operator ezVec3() const
-{
-  return ezVec3(x, y, z);
-}
-
-//////////////////////////////////////////////////////////////////////////
-
-ezFloat16Vec4::ezFloat16Vec4(const ezVec4& vVec)
-{
-  operator=(vVec);
-}
-
-void ezFloat16Vec4::operator=(const ezVec4& vVec)
-{
-  x = vVec.x;
-  y = vVec.y;
-  z = vVec.z;
-  w = vVec.w;
-}
-
-ezFloat16Vec4::operator ezVec4() const
-{
-  return ezVec4(x, y, z, w);
 }

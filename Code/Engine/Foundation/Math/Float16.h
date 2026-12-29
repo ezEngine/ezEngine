@@ -2,6 +2,9 @@
 
 #include <Foundation/Basics.h>
 #include <Foundation/Math/Declarations.h>
+#include <Foundation/Math/Vec2.h>
+#include <Foundation/Math/Vec3.h>
+#include <Foundation/Math/Vec4.h>
 
 /// A 16 bit IEEE float class. Often called "half"
 ///
@@ -38,6 +41,10 @@ public:
   bool operator!=(const ezFloat16& c2) { return m_uiData != c2.m_uiData; } // [tested]
 
 private:
+  // Out of line conversions for the rare values that the inline functions don't handle.
+  void SetSlow(float f);
+  float ToFloatSlow() const;
+
   /// Raw 16 float data.
   ezUInt16 m_uiData;
 };
@@ -89,3 +96,5 @@ public:
 
   ezFloat16 x, y, z, w;
 };
+
+#include <Foundation/Math/Implementation/Float16_inl.h>

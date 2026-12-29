@@ -101,12 +101,13 @@ private:
     ezProcessingStream* m_pStreamLastPosition;
 
     ezUInt64 m_uiLastExtractedFrame;
-    ezArrayPtr<ezBaseParticleShaderData> m_BaseParticleData;
-    ezArrayPtr<ezBillboardQuadParticleShaderData> m_BillboardParticleData;
-    ezArrayPtr<ezTangentQuadParticleShaderData> m_TangentParticleData;
+    ezParticleQuadChunk* m_pChunk;
+    ezUInt32 m_uiFirstParticle;
+    ezUInt32 m_uiNumParticles;
   };
 
-  static void AllocateParticleData(InstanceData& data, const ezUInt32 numParticles, const bool bNeedsBillboardData, const bool bNeedsTangentData);
   void AddParticleRenderData(const ezParticleModuleContext& ctx, ezMsgExtractRenderData& msg, const ezTransform& instanceTransform) const;
-  void CreateExtractedData(const ezParticleModuleContext& ctx, const ezHybridArray<sod, 64>* pSorted) const;
+  /// redirect maps a destination index to the index of the source particle.
+  template <typename Redirect>
+  void CreateExtractedData(const ezParticleModuleContext& ctx, const Redirect& redirect) const;
 };
