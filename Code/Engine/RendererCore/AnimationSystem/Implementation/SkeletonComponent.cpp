@@ -374,6 +374,23 @@ void ezSkeletonComponent::BuildSkeletonVisualization(ezMsgAnimationPoseUpdated& 
   }
 }
 
+/// Returns the global position and rotation (including the root transform) that a joint has in the rest pose.
+static ezTransform ComputeRestPoseWithoutScale(const ezSkeleton& skeleton, ezUInt16 uiJointIdx, const ezTransform& rootTransform)
+{
+  ezMat4 mModelTransform = ezMat4::MakeIdentity();
+
+  for (ezUInt16 uiCurIdx = uiJointIdx; uiCurIdx != ezInvalidJointIndex; uiCurIdx = skeleton.GetJointByIndex(uiCurIdx).GetParentIndex())
+  {
+    mModelTransform = skeleton.GetJointByIndex(uiCurIdx).GetRestPoseLocalTransform().GetAsMat4() * mModelTransform;
+  }
+
+  ezMat4 mFullTransform;
+  ezQuat qRotation;
+  ezMsgAnimationPoseUpdated::ComputeFullBoneTransform(rootTransform.GetAsMat4(), mModelTransform, mFullTransform, qRotation);
+
+  return ezTransform(mFullTransform.GetTranslationVector(), qRotation);
+}
+
 void ezSkeletonComponent::BuildColliderVisualization(ezMsgAnimationPoseUpdated& msg)
 {
   if (!m_bVisualizeColliders || !msg.m_pSkeleton || !m_hSkeleton.IsValid())
@@ -465,8 +482,13 @@ void ezSkeletonComponent::BuildColliderVisualization(ezMsgAnimationPoseUpdated& 
 
     if (geo.m_Type == ezSkeletonJointGeometryType::ConvexMesh)
     {
-      st.SetIdentity();
-      st = *msg.m_pRootTransform;
+      // The vertices are stored in the space of the mesh file, for the rest pose of the skeleton.
+      // Therefore move them by the difference between the rest pose and the current pose of the bone.
+      // Same as for the other shapes and the physics objects, the scale of the bone is ignored.
+      const ezTransform tCurrentPose(boneTrans.GetTranslationVector(), boneRot);
+      const ezTransform tRestPose = ComputeRestPoseWithoutScale(pSkeleton->GetDescriptor().m_Skeleton, geo.m_uiAttachedToJoint, *msg.m_pRootTransform);
+
+      st = tCurrentPose * tRestPose.GetInverse() * *msg.m_pRootTransform;
 
       for (ezUInt32 f = 0; f < geo.m_TriangleIndices.GetCount(); f += 3)
       {
