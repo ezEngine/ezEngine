@@ -52,6 +52,10 @@ public:
   /// Automatically called by the plugin every time ezGameApplicationExecutionEvent::BeforeUpdatePlugins is fired.
   virtual void UpdateSound() override;
 
+  virtual ezResult BeginOfflineRendering(ezUInt32& out_uiSampleRate, ezUInt8& out_uiNumChannels) override;
+  virtual ezResult RenderOffline(ezUInt32 uiNumFrames, ezDynamicArray<float>& out_samples) override;
+  virtual void EndOfflineRendering() override;
+
   /// Adjusts the master volume. This affects all sounds, with no exception. Value must be between 0.0f and 1.0f.
   virtual void SetMasterChannelVolume(float fVolume) override;
   virtual float GetMasterChannelVolume() const override;
@@ -103,7 +107,11 @@ public:
   void StopWorldSounds(ezWorld* pWorld);
 
 private:
+  /// Starts or stops the device and sets the volume, as the cvars and offline rendering require it. Returns false if there is no device.
+  bool ApplyDeviceState();
+
   bool m_bInitialized = false;
+  bool m_bOfflineRendering = false;
   bool m_bListenerOverrideMode = false;
   ezVec3 m_vListenerPosition;
 

@@ -60,6 +60,7 @@ void ezMiniAudioSingleton::Shutdown()
     if (m_bInitialized)
     {
       m_bInitialized = false;
+      m_bOfflineRendering = false;
 
       for (ezUInt32 i = 0; i < m_pData->m_SoundInstancesStorage.GetCount(); ++i)
       {
@@ -110,33 +111,8 @@ void ezMiniAudioSingleton::UpdateSound()
 
   EZ_LOCK(m_pData->m_Mutex);
 
-  if (cvar_MiniAudioPause)
-  {
-    const ma_result res = ma_engine_stop(&m_pData->m_Engine);
-
-    if (res == MA_UNAVAILABLE)
-      return;
-
-    EZ_MA_CHECK(res);
-  }
-  else
-  {
-    const ma_result res = ma_engine_start(&m_pData->m_Engine);
-
-    if (res == MA_UNAVAILABLE)
-      return;
-
-    EZ_MA_CHECK(res);
-
-    if (cvar_MiniAudioMute)
-    {
-      EZ_MA_CHECK(ma_engine_set_volume(&m_pData->m_Engine, 0.0f));
-    }
-    else
-    {
-      EZ_MA_CHECK(ma_engine_set_volume(&m_pData->m_Engine, cvar_MiniAudioMasterVolume));
-    }
-  }
+  if (!ApplyDeviceState())
+    return;
 
   if (!m_pData->m_FinishedInstances.IsEmpty())
   {
@@ -181,6 +157,96 @@ void ezMiniAudioSingleton::UpdateSound()
       }
     }
   }
+}
+
+bool ezMiniAudioSingleton::ApplyDeviceState()
+{
+  // while rendering offline the device stays stopped, mixing happens only in RenderOffline()
+  if (m_bOfflineRendering)
+  {
+    EZ_MA_CHECK(ma_engine_set_volume(&m_pData->m_Engine, cvar_MiniAudioMasterVolume));
+    return true;
+  }
+
+  if (cvar_MiniAudioPause)
+  {
+    const ma_result res = ma_engine_stop(&m_pData->m_Engine);
+
+    if (res == MA_UNAVAILABLE)
+      return false;
+
+    EZ_MA_CHECK(res);
+  }
+  else
+  {
+    const ma_result res = ma_engine_start(&m_pData->m_Engine);
+
+    if (res == MA_UNAVAILABLE)
+      return false;
+
+    EZ_MA_CHECK(res);
+
+    if (cvar_MiniAudioMute)
+    {
+      EZ_MA_CHECK(ma_engine_set_volume(&m_pData->m_Engine, 0.0f));
+    }
+    else
+    {
+      EZ_MA_CHECK(ma_engine_set_volume(&m_pData->m_Engine, cvar_MiniAudioMasterVolume));
+    }
+  }
+
+  return true;
+}
+
+ezResult ezMiniAudioSingleton::BeginOfflineRendering(ezUInt32& out_uiSampleRate, ezUInt8& out_uiNumChannels)
+{
+  if (!m_bInitialized)
+    return EZ_FAILURE;
+
+  EZ_LOCK(m_pData->m_Mutex);
+
+  if (m_bOfflineRendering)
+    return EZ_FAILURE;
+
+  // returns only once the device doesn't call into the engine anymore
+  if (ma_engine_stop(&m_pData->m_Engine) != MA_SUCCESS)
+    return EZ_FAILURE;
+
+  m_bOfflineRendering = true;
+  ApplyDeviceState();
+
+  out_uiSampleRate = ma_engine_get_sample_rate(&m_pData->m_Engine);
+  out_uiNumChannels = static_cast<ezUInt8>(ma_engine_get_channels(&m_pData->m_Engine));
+  return EZ_SUCCESS;
+}
+
+ezResult ezMiniAudioSingleton::RenderOffline(ezUInt32 uiNumFrames, ezDynamicArray<float>& out_samples)
+{
+  if (!m_bInitialized || !m_bOfflineRendering)
+    return EZ_FAILURE;
+
+  const ezUInt32 uiNumChannels = ma_engine_get_channels(&m_pData->m_Engine);
+
+  out_samples.Clear();
+  out_samples.SetCount(uiNumFrames * uiNumChannels);
+
+  if (uiNumFrames == 0 || cvar_MiniAudioPause)
+    return EZ_SUCCESS;
+
+  // anything that isn't delivered stays silent, as the array was zeroed above
+  return ma_engine_read_pcm_frames(&m_pData->m_Engine, out_samples.GetData(), uiNumFrames, nullptr) == MA_SUCCESS ? EZ_SUCCESS : EZ_FAILURE;
+}
+
+void ezMiniAudioSingleton::EndOfflineRendering()
+{
+  if (!m_bInitialized || !m_bOfflineRendering)
+    return;
+
+  EZ_LOCK(m_pData->m_Mutex);
+
+  m_bOfflineRendering = false;
+  ApplyDeviceState();
 }
 
 void ezMiniAudioSingleton::SetMasterChannelVolume(float fVolume)
