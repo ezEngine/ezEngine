@@ -136,6 +136,9 @@ public:
 
   /// Stores all CVar values in files in the storage folder, that must have been set via 'SetStorageFolder'.
   ///
+  /// For a temporarily changed CVar (see BeginTemporaryChange()) the value from before that change is stored.
+  /// The same applies to SaveCVarsToFile() and GetProjectDefaultsFileContent().
+  ///
   /// This function has no effect, if 'SetStorageFolder' has not been called, or the folder has been set to be empty.
   /// This function is also automatically called whenever plugin changes occur, or when the engine is shut down.
   /// So it might not be necessary to call this function manually at shutdown.
@@ -234,8 +237,32 @@ public:
   /// Returns all the CVar flags.
   ezBitflags<ezCVarFlags> GetFlags() const { return m_Flags; } // [tested]
 
-  /// Whether the value that would be persisted (the 'DelayedSync' one) is still ezCVarValue::Default.
+  /// Whether the value that would be persisted is still ezCVarValue::Default.
+  ///
+  /// That is the 'DelayedSync' value, or for a temporarily changed CVar the value from before that change.
   virtual bool IsAtDefaultValue() const = 0;
+
+  /// Marks all following value changes as temporary, meaning they are never persisted.
+  ///
+  /// Remembers the current 'DelayedSync' value, which is what keeps being saved until the temporary change ends,
+  /// and what EndTemporaryChange() restores. Calling this again while a temporary change is active keeps the
+  /// value remembered by the first call.
+  ///
+  /// While active, the changed value is not saved, no matter which code set it. Loading a value for the CVar
+  /// from a file or the command line ends the temporary change, the loaded value is then persisted as usual.
+  virtual void BeginTemporaryChange() = 0; // [tested]
+
+  /// Assigns the value from before BeginTemporaryChange() again. Does nothing if no temporary change is active.
+  ///
+  /// This is a regular assignment, so it broadcasts the usual events, and for CVars flagged 'RequiresDelayedSync'
+  /// only the 'DelayedSync' value is restored.
+  virtual void EndTemporaryChange() = 0; // [tested]
+
+  /// Ends the temporary change but keeps the new value, which from now on is persisted as usual.
+  void MakeTemporaryChangePermanent() { m_bIsTemporarilyChanged = false; } // [tested]
+
+  /// Whether BeginTemporaryChange() was called and the change has not been ended yet.
+  bool IsTemporarilyChanged() const { return m_bIsTemporarilyChanged; } // [tested]
 
   using CVarEvents = ezEvent<const ezCVarEvent&, ezMutex, ezStaticsAllocatorWrapper>;
 
@@ -255,6 +282,8 @@ public:
 
 protected:
   ezCVar(ezStringView sName, ezBitflags<ezCVarFlags> Flags, ezStringView sDescription);
+
+  bool m_bIsTemporarilyChanged = false; ///< If true, ezCVarValue::BeforeTemporaryChange is persisted instead of 'DelayedSync'.
 
 private:
   EZ_MAKE_SUBSYSTEM_STARTUP_FRIEND(Foundation, CVars);
@@ -295,11 +324,12 @@ struct ezCVarValue
 {
   enum Enum
   {
-    Current,          ///< The value that should be used.
-    Default,          ///< The value the CVar is considered to be unchanged at, and that it is reset to. A project defaults file (see SetProjectDefaultsFiles()) can replace it.
-    HardcodedDefault, ///< The value the CVar was constructed with. Unlike 'Default' this is never replaced.
-    Stored,           ///< The value that was read from disk (or the default). Can be used to reset a CVar to the 'saved' state, if desired.
-    DelayedSync,      ///< The state that will be stored for later. This is identical to 'Current' unless the 'RequiresDelayedSync' flag is set (in which case the 'Current' value only changes when the code requests so).
+    Current,               ///< The value that should be used.
+    Default,               ///< The value the CVar is considered to be unchanged at, and that it is reset to. A project defaults file (see SetProjectDefaultsFiles()) can replace it.
+    HardcodedDefault,      ///< The value the CVar was constructed with. Unlike 'Default' this is never replaced.
+    Stored,                ///< The value that was read from disk (or the default). Can be used to reset a CVar to the 'saved' state, if desired.
+    DelayedSync,           ///< The state that will be stored for later. This is identical to 'Current' unless the 'RequiresDelayedSync' flag is set (in which case the 'Current' value only changes when the code requests so).
+    BeforeTemporaryChange, ///< What is persisted while a temporary change is active (see ezCVar::BeginTemporaryChange()), meaningless otherwise.
     ENUM_COUNT
   };
 };
@@ -326,7 +356,9 @@ public:
   virtual ezCVarType::Enum GetType() const override;
   virtual void SetToDelayedSyncValue() override;
   virtual void ResetDefaultValue() override { m_Values[ezCVarValue::Default] = m_Values[ezCVarValue::HardcodedDefault]; }
-  virtual bool IsAtDefaultValue() const override { return m_Values[ezCVarValue::DelayedSync] == m_Values[ezCVarValue::Default]; }
+  virtual bool IsAtDefaultValue() const override { return GetPersistedValue() == m_Values[ezCVarValue::Default]; }
+  virtual void BeginTemporaryChange() override;
+  virtual void EndTemporaryChange() override;
 
   /// Checks whether a new value was set and now won't be visible until SetToDelayedSyncValue() is called.
   bool HasDelayedSyncValueChanged() const
@@ -336,6 +368,8 @@ public:
 
 private:
   friend class ezCVar;
+
+  const Type& GetPersistedValue() const { return m_Values[m_bIsTemporarilyChanged ? ezCVarValue::BeforeTemporaryChange : ezCVarValue::DelayedSync]; }
 
   Type m_Values[ezCVarValue::ENUM_COUNT];
 };

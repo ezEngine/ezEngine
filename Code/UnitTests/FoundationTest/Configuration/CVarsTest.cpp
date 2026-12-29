@@ -207,6 +207,67 @@ EZ_CREATE_SIMPLE_TEST(Configuration, CVars)
     EZ_TEST_BOOL(ezFileSystem::RemoveDataDirectory("CVarConfigTempDir"));
   }
 
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "Temporary Changes")
+  {
+    const char* cvarConfigFileDir = ezTestFramework::GetInstance()->GetAbsOutputPath();
+    EZ_TEST_BOOL(ezFileSystem::AddDataDirectory(cvarConfigFileDir, "CVarsTest", "CVarConfigTempDir", ezDataDirUsage::AllowWrites) == EZ_SUCCESS);
+    ezStringView cvarConfigFile = ":CVarConfigTempDir/CVarsTemporary.cfg";
+
+    ezCVarInt testInt("testTemporaryInt", 1, ezCVarFlags::Save, "Test");
+    ezCVarString testString("testTemporaryString", "a", ezCVarFlags::Save | ezCVarFlags::RequiresDelayedSync, "Test");
+
+    EZ_TEST_BOOL(!testInt.IsTemporarilyChanged());
+    testInt.EndTemporaryChange(); // does nothing
+    EZ_TEST_INT(testInt, 1);
+
+    testInt = 2;
+    testInt.BeginTemporaryChange();
+    testInt = 3;
+    testInt.BeginTemporaryChange(); // keeps the first remembered value
+    testInt = 4;
+
+    testString.BeginTemporaryChange();
+    testString = "b";
+
+    EZ_TEST_BOOL(testInt.IsTemporarilyChanged());
+    EZ_TEST_INT(testInt.GetValue(ezCVarValue::BeforeTemporaryChange), 2);
+    EZ_TEST_BOOL(!testInt.IsAtDefaultValue());
+    EZ_TEST_BOOL(testString.IsAtDefaultValue());
+
+    // the remembered values are what gets saved
+    ezCVar::SaveCVarsToFile(cvarConfigFile);
+
+    ezStringBuilder sContent;
+    ezCVar::GetProjectDefaultsFileContent(sContent, 0);
+    EZ_TEST_BOOL(sContent.FindSubString("testTemporaryInt = 2") != nullptr);
+    EZ_TEST_BOOL(sContent.FindSubString("testTemporaryString") == nullptr);
+
+    testInt.EndTemporaryChange();
+    testString.EndTemporaryChange();
+
+    EZ_TEST_BOOL(!testInt.IsTemporarilyChanged());
+    EZ_TEST_INT(testInt, 2);
+    EZ_TEST_BOOL(testString.GetValue(ezCVarValue::DelayedSync) == "a");
+    EZ_TEST_BOOL(!testString.HasDelayedSyncValueChanged());
+
+    testInt.BeginTemporaryChange();
+    testInt = 5;
+    testInt.MakeTemporaryChangePermanent();
+    testInt.EndTemporaryChange(); // does nothing anymore
+    EZ_TEST_INT(testInt, 5);
+
+    // a loaded value ends the temporary change
+    testInt.BeginTemporaryChange();
+    testInt = 6;
+    ezCVar::LoadCVarsFromFile(cvarConfigFile, false, true);
+    EZ_TEST_BOOL(!testInt.IsTemporarilyChanged());
+    EZ_TEST_INT(testInt, 2);
+    EZ_TEST_BOOL(testString.GetValue() == "a");
+
+    ezFileSystem::DeleteFile(cvarConfigFile);
+    EZ_TEST_BOOL(ezFileSystem::RemoveDataDirectory("CVarConfigTempDir"));
+  }
+
   EZ_TEST_BLOCK(ezTestBlock::Enabled, "No Plugin Loaded")
   {
     EZ_TEST_BOOL(ezCVar::FindCVarByName("test1_Int") == nullptr);
