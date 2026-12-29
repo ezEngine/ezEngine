@@ -28,6 +28,199 @@ namespace
 
   constexpr ezInt32 c_iMaxReportedElements = 64;
 
+  /// How many operations one object_modify_batch call may contain. The editor is blocked while they run.
+  constexpr ezUInt32 c_uiMaxBatchOperations = 2000;
+
+  /// The transaction of a single operation. Does nothing for an operation of a batch, which runs in the batch's transaction.
+  struct ObjectToolTransaction
+  {
+    ezObjectAccessorBase* m_pAccessor = nullptr;
+    bool m_bInBatch = false;
+
+    void Start(ezStringView sDisplayString)
+    {
+      if (!m_bInBatch)
+        m_pAccessor->StartTransaction(sDisplayString);
+    }
+
+    void Cancel()
+    {
+      if (!m_bInBatch)
+        m_pAccessor->CancelTransaction();
+    }
+
+    void Finish()
+    {
+      if (!m_bInBatch)
+        m_pAccessor->FinishTransaction();
+    }
+  };
+
+  /// Whether this is usable as the 'as' name of a batch operation.
+  bool ObjectToolIsValidBatchName(ezStringView sName)
+  {
+    if (sName.IsEmpty())
+      return false;
+
+    for (auto it = sName.GetIteratorFront(); it.IsValid(); ++it)
+    {
+      const ezUInt32 c = it.GetCharacter();
+
+      if (!(c >= 'a' && c <= 'z') && !(c >= 'A' && c <= 'Z') && !(c >= '0' && c <= '9') && c != '_')
+        return false;
+    }
+
+    return true;
+  }
+
+  /// Replaces every '$name' string in a batch operation's argument by the guid of the object created under that name.
+  ///
+  /// A string starting with '$$' stands for itself with one '$' less, so that text starting with '$' can still be written.
+  /// Arrays and objects are walked, so a reference works at any depth of a 'value'.
+  ezResult ObjectToolResolveBatchNames(ezVariant& ref_value, const ezMap<ezString, ezString>& names, ezStringBuilder& out_sError)
+  {
+    if (ref_value.IsA<ezString>())
+    {
+      const ezString sValue = ref_value.Get<ezString>();
+
+      if (!sValue.StartsWith("$"))
+        return EZ_SUCCESS;
+
+      const ezStringView sRest(sValue.GetData() + 1, sValue.GetData() + sValue.GetElementCount());
+
+      if (sRest.StartsWith("$"))
+      {
+        ref_value = ezString(sRest);
+        return EZ_SUCCESS;
+      }
+
+      if (!ObjectToolIsValidBatchName(sRest))
+      {
+        out_sError.SetFormat("'{}' is not a valid name reference: '$' has to be followed by an 'as' name of letters, digits and '_'. "
+                             "Write '$$' at the start for a literal string starting with '$'.",
+          sValue);
+        return EZ_FAILURE;
+      }
+
+      const ezString sName = sRest;
+      auto it = names.Find(sName);
+
+      if (!it.IsValid())
+      {
+        out_sError.SetFormat("Unknown name '{}': no earlier operation of this batch created an object with 'as':'{}'. "
+                             "Write '${}' for the literal string.",
+          sValue, sName, sValue);
+        return EZ_FAILURE;
+      }
+
+      ref_value = it.Value();
+      return EZ_SUCCESS;
+    }
+
+    if (ref_value.IsA<ezVariantArray>())
+    {
+      ezVariantArray elements = ref_value.Get<ezVariantArray>();
+
+      for (ezVariant& element : elements)
+      {
+        EZ_SUCCEED_OR_RETURN(ObjectToolResolveBatchNames(element, names, out_sError));
+      }
+
+      ref_value = elements;
+      return EZ_SUCCESS;
+    }
+
+    if (ref_value.IsA<ezVariantDictionary>())
+    {
+      ezVariantDictionary members = ref_value.Get<ezVariantDictionary>();
+
+      for (auto it = members.GetIterator(); it.IsValid(); ++it)
+      {
+        EZ_SUCCEED_OR_RETURN(ObjectToolResolveBatchNames(it.Value(), names, out_sError));
+      }
+
+      ref_value = members;
+    }
+
+    return EZ_SUCCESS;
+  }
+
+  /// Checks everything about a batch's operations that can be told without running them.
+  ezResult ObjectToolValidateBatch(const ezVariantArray& operations, ezStringBuilder& out_sError)
+  {
+    // 'value', 'index' and 'newIndex' may be of any type, everything else has to be a string. A mistyped 'object' would
+    // otherwise read as missing, and silently address the top level object.
+    const char* szStringFields[] = {"object", "property", "operation", "newParent", "type", "as"};
+    const char* szOtherFields[] = {"value", "index", "newIndex"};
+
+    ezSet<ezString> names;
+
+    for (ezUInt32 i = 0; i < operations.GetCount(); ++i)
+    {
+      if (!operations[i].IsA<ezVariantDictionary>())
+      {
+        out_sError.SetFormat("Operation {} is not an object.", i);
+        return EZ_FAILURE;
+      }
+
+      const ezVariantDictionary& operation = operations[i].Get<ezVariantDictionary>();
+
+      for (auto it = operation.GetIterator(); it.IsValid(); ++it)
+      {
+        bool bString = false;
+        bool bKnown = false;
+
+        for (const char* szField : szStringFields)
+          bString = bString || it.Key() == szField;
+
+        for (const char* szField : szOtherFields)
+          bKnown = bKnown || it.Key() == szField;
+
+        if (!bString && !bKnown)
+        {
+          out_sError.SetFormat("Operation {} has an unknown field '{}'. An operation takes: object, property, operation, newParent, "
+                               "value, index, newIndex, type, as.",
+            i, it.Key());
+          return EZ_FAILURE;
+        }
+
+        if (bString && !it.Value().IsA<ezString>())
+        {
+          out_sError.SetFormat("Operation {}: '{}' has to be a string.", i, it.Key());
+          return EZ_FAILURE;
+        }
+      }
+
+      if (!operation.Contains("as"))
+        continue;
+
+      const ezStringView sName = ezMcpJson::GetString(operation, "as");
+      const ezStringView sOperation = ezMcpJson::GetString(operation, "operation", "set");
+
+      if (!ObjectToolIsValidBatchName(sName))
+      {
+        out_sError.SetFormat("Operation {}: '{}' is not a valid 'as' name. Use letters, digits and '_', without the '$'.", i, sName);
+        return EZ_FAILURE;
+      }
+
+      if (sOperation != "addObject" && sOperation != "duplicateObject")
+      {
+        out_sError.SetFormat("Operation {}: 'as' names a new object, so it is only valid with 'addObject' and 'duplicateObject'.", i);
+        return EZ_FAILURE;
+      }
+
+      if (names.Contains(sName))
+      {
+        out_sError.SetFormat("Operation {}: the name '{}' is already used by an earlier operation.", i, sName);
+        return EZ_FAILURE;
+      }
+
+      names.Insert(sName);
+    }
+
+    return EZ_SUCCESS;
+  }
+
   ezStringView ObjectToolCategoryToString(ezPropertyCategory::Enum category)
   {
     // Deliberately the same words rtti_type_properties reports, so an agent that looked a type up
@@ -819,6 +1012,42 @@ void ezMcpObjectTool::GetSupportedTools(ezDynamicArray<ezMcpToolDesc>& out_tools
 
   {
     ezMcpToolDesc& desc = out_tools.ExpandAndGetRef();
+    desc.m_sName = "object_modify_batch";
+    desc.m_sDescription =
+      "Runs many 'object_modify' operations on one open document in a single call, as one undo step: one 'object_undo' takes back the "
+      "whole batch. All or nothing - if an operation fails, the document is left as it was and the error names the operation by its "
+      "zero based index. Use it instead of many 'object_modify' calls, e.g. to create and set up many objects. "
+      "'operations' run in order, and each takes the fields of one 'object_modify' call except 'document', with the same meaning and "
+      "defaults. At most 2000 per call. "
+      "An 'addObject' or 'duplicateObject' operation can name its new object with 'as':'rock1'. Later operations of the same batch "
+      "write '$rock1' wherever that object's guid belongs: in 'object', 'newParent', or a 'value' that refers to an object. Names "
+      "are letters, digits and '_'. Every string in a 'value' that starts with '$' is read as such a name; write '$$' for a literal "
+      "'$' at the start. "
+      "Returns the number of operations and, under 'addedObjects', the guid for each 'as' name. The document is NOT saved. "
+      "Example, a game object with a light: {\"document\":\"...\",\"operations\":["
+      "{\"object\":\"root\",\"property\":\"Children\",\"operation\":\"addObject\",\"type\":\"ezGameObject\",\"as\":\"lamp\"},"
+      "{\"object\":\"$lamp\",\"property\":\"LocalPosition\",\"value\":[1,2,3]},"
+      "{\"object\":\"$lamp\",\"property\":\"Components\",\"operation\":\"addObject\",\"type\":\"ezPointLightComponent\",\"as\":\"light\"},"
+      "{\"object\":\"$light\",\"property\":\"Intensity\",\"value\":500}]}";
+    desc.m_sInputSchema = R"({"type":"object","properties":{)"
+                          R"("document":{"type":"string","description":"Guid or path of an open document."},)"
+                          R"("operations":{"type":"array","minItems":1,"maxItems":2000,"description":"The operations, run in order.","items":{"type":"object","properties":{)"
+                          R"("object":{"type":"string","description":"Guid or '$name' of the object to modify. Omit for the document's top level object, or 'root' to create a top level object."},)"
+                          R"("property":{"type":"string","description":"Name of the property to change."},)"
+                          R"("operation":{"type":"string","enum":["set","insert","remove","move","addObject","removeObject","deleteObject","moveObject","duplicateObject"],"description":"Defaults to 'set'."},)"
+                          R"("newParent":{"type":"string","description":"Guid, '$name' or 'root', for 'moveObject' and 'duplicateObject'."},)"
+                          R"("value":{"description":"The new value, for 'set' and 'insert'."},)"
+                          R"("index":{"description":"Which element: a number for arrays and sets, the key for maps."},)"
+                          R"("newIndex":{"description":"Where to move the element to, for 'move'."},)"
+                          R"("type":{"type":"string","description":"The type to instantiate, for 'addObject'."},)"
+                          R"("as":{"type":"string","description":"Name for the object created by 'addObject' or 'duplicateObject', without '$'."})"
+                          R"(},"additionalProperties":false}},)"
+                          R"("label":{"type":"string","description":"What the undo menu calls this step."})"
+                          R"(},"required":["document","operations"]})";
+  }
+
+  {
+    ezMcpToolDesc& desc = out_tools.ExpandAndGetRef();
     desc.m_sName = "object_undo";
     desc.m_sDescription =
       "Undoes or redoes changes in an open document, and reports what is on its undo stack. This is the same stack the user's undo "
@@ -840,6 +1069,8 @@ void ezMcpObjectTool::Execute(ezStringView sToolName, const ezVariantDictionary&
     ExecuteReadProperties(arguments, out_result);
   else if (sToolName == "object_modify")
     ExecuteModify(arguments, out_result);
+  else if (sToolName == "object_modify_batch")
+    ExecuteModifyBatch(arguments, out_result);
   else if (sToolName == "object_undo")
     ExecuteUndo(arguments, out_result);
 }
@@ -1030,6 +1261,12 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     return;
   }
 
+  ezUuid addedObject;
+  ApplyModify(arguments, pDocument, false, addedObject, out_result);
+}
+
+void ezMcpObjectTool::ApplyModify(const ezVariantDictionary& arguments, ezDocument* pDocument, bool bInBatch, ezUuid& out_addedObject, ezMcpToolResult& out_result)
+{
   const ezStringView sObject = ezMcpJson::GetString(arguments, "object");
   const ezStringView sProperty = ezMcpJson::GetString(arguments, "property");
 
@@ -1073,19 +1310,19 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
   if (sEarlyOperation == "deleteObject")
   {
-    ExecuteDeleteObject(pDocument, pObject, pAccessor, out_result);
+    ExecuteDeleteObject(pDocument, pObject, pAccessor, bInBatch, out_result);
     return;
   }
 
   if (sEarlyOperation == "moveObject")
   {
-    ExecuteMoveObject(arguments, pDocument, pObject, pAccessor, out_result);
+    ExecuteMoveObject(arguments, pDocument, pObject, pAccessor, bInBatch, out_result);
     return;
   }
 
   if (sEarlyOperation == "duplicateObject")
   {
-    ExecuteDuplicateObject(arguments, pDocument, pObject, out_result);
+    ExecuteDuplicateObject(arguments, pDocument, pObject, bInBatch, out_addedObject, out_result);
     return;
   }
 
@@ -1126,7 +1363,8 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
   ezStatus res(EZ_SUCCESS);
   ezStringBuilder sAddedObjectGuid;
 
-  pAccessor->StartTransaction(sTransactionName);
+  ObjectToolTransaction transaction{pAccessor, bInBatch};
+  transaction.Start(sTransactionName);
 
   if (sOperation == "set" || sOperation == "insert")
   {
@@ -1134,7 +1372,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (pRawValue == nullptr || !pRawValue->IsValid())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       ezStringBuilder s;
       s.SetFormat("'{}' needs a 'value' argument.", sOperation);
       out_result.SetError(s);
@@ -1146,7 +1384,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (ObjectToolCoerceValue(*pRawValue, pProp, value, sCoerceError).Failed())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError(sCoerceError);
       return;
     }
@@ -1156,7 +1394,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
       // A container without an index would silently do nothing useful, so say what is missing.
       if (category != ezPropertyCategory::Member && !index.IsValid())
       {
-        pAccessor->CancelTransaction();
+        transaction.Cancel();
         ezStringBuilder s;
         s.SetFormat("'{}' is a {}, so 'set' needs an 'index' saying which element to write. Use 'insert' to add a new one.",
           sProperty, ObjectToolCategoryToString(category));
@@ -1167,7 +1405,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
       ezStringBuilder sIndexError;
       if (index.IsValid() && ObjectToolValidateIndex(pAccessor, pObject, pProp, index, false, sIndexError).Failed())
       {
-        pAccessor->CancelTransaction();
+        transaction.Cancel();
         out_result.SetError(sIndexError);
         return;
       }
@@ -1178,7 +1416,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     {
       if (category == ezPropertyCategory::Member)
       {
-        pAccessor->CancelTransaction();
+        transaction.Cancel();
         ezStringBuilder s;
         s.SetFormat("'{}' is a single value, not a container, so it cannot be inserted into. Use 'set'.", sProperty);
         out_result.SetError(s);
@@ -1191,7 +1429,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
       {
         if (category == ezPropertyCategory::Map)
         {
-          pAccessor->CancelTransaction();
+          transaction.Cancel();
           ezStringBuilder s;
           s.SetFormat("'{}' is a map, so 'insert' needs an 'index' giving the key to store the value under.", sProperty);
           out_result.SetError(s);
@@ -1210,7 +1448,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
         ezStringBuilder sIndexError;
         if (ObjectToolValidateIndex(pAccessor, pObject, pProp, insertIndex, true, sIndexError).Failed())
         {
-          pAccessor->CancelTransaction();
+          transaction.Cancel();
           out_result.SetError(sIndexError);
           return;
         }
@@ -1223,7 +1461,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
   {
     if (!index.IsValid())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError("'remove' needs an 'index' saying which element to remove.");
       return;
     }
@@ -1231,7 +1469,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     ezStringBuilder sIndexError;
     if (ObjectToolValidateIndex(pAccessor, pObject, pProp, index, false, sIndexError).Failed())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError(sIndexError);
       return;
     }
@@ -1255,7 +1493,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (!index.IsValid() || !newIndex.IsValid())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError("'move' needs both 'index' and 'newIndex'.");
       return;
     }
@@ -1266,7 +1504,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     if (ObjectToolValidateIndex(pAccessor, pObject, pProp, index, false, sIndexError).Failed() ||
         ObjectToolValidateIndex(pAccessor, pObject, pProp, newIndex, true, sIndexError).Failed())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError(sIndexError);
       return;
     }
@@ -1279,7 +1517,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (sType.IsEmpty())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError("'addObject' needs a 'type' argument naming the type to create.");
       return;
     }
@@ -1288,7 +1526,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (pType == nullptr)
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       ezStringBuilder s;
       s.SetFormat("'{}' is not a known type. 'rtti_derived_types' lists the types that derive from a given base.", sType);
       out_result.SetError(s);
@@ -1301,7 +1539,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     if (pObject != pDocument->GetObjectManager()->GetRootObject() && pProp->GetSpecificType() != nullptr &&
         !pType->IsDerivedFrom(pProp->GetSpecificType()))
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       ezStringBuilder s;
       s.SetFormat("'{}' does not derive from '{}', which is what '{}' holds.", sType, pProp->GetSpecificType()->GetTypeName(), sProperty);
       out_result.SetError(s);
@@ -1322,7 +1560,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
       ezStringBuilder sIndexError;
       if (ObjectToolValidateIndex(pAccessor, pObject, pProp, addIndex, true, sIndexError).Failed())
       {
-        pAccessor->CancelTransaction();
+        transaction.Cancel();
         out_result.SetError(sIndexError);
         return;
       }
@@ -1335,7 +1573,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (canAdd.Failed())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       ezStringBuilder s;
       s.SetFormat("'{}' cannot be added to '{}': {}", sType, sProperty, canAdd.GetMessageString());
       out_result.SetError(s);
@@ -1346,7 +1584,10 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     res = pAccessor->AddObjectByName(pObject, sProperty, addIndex, pType, newObjectGuid);
 
     if (res.Succeeded())
+    {
+      out_addedObject = newObjectGuid;
       ezConversionUtils::ToString(newObjectGuid, sAddedObjectGuid);
+    }
   }
   else if (sOperation == "removeObject")
   {
@@ -1354,7 +1595,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     ezStringBuilder sIndexError;
     if (index.IsValid() && ObjectToolValidateIndex(pAccessor, pObject, pProp, index, false, sIndexError).Failed())
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       out_result.SetError(sIndexError);
       return;
     }
@@ -1363,7 +1604,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
 
     if (pChild == nullptr)
     {
-      pAccessor->CancelTransaction();
+      transaction.Cancel();
       ezStringBuilder s;
       s.SetFormat("'{}' holds no object{} to remove.", sProperty, index.IsValid() ? " at that index" : "");
       out_result.SetError(s);
@@ -1374,7 +1615,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
   }
   else
   {
-    pAccessor->CancelTransaction();
+    transaction.Cancel();
     ezStringBuilder s;
     s.SetFormat("'{}' is not a valid operation. Use one of: set, insert, remove, move, addObject, removeObject.", sOperation);
     out_result.SetError(s);
@@ -1384,7 +1625,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
   if (res.Failed())
   {
     // Cancelling rather than finishing leaves no half applied step on the undo stack.
-    pAccessor->CancelTransaction();
+    transaction.Cancel();
 
     ezStringBuilder s;
     s.SetFormat("Could not {} '{}': {}", sOperation, sProperty, res.GetMessageString());
@@ -1392,7 +1633,7 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
     return;
   }
 
-  pAccessor->FinishTransaction();
+  transaction.Finish();
 
   ezMcpJsonWriter writer;
   writer.BeginObject();
@@ -1413,7 +1654,170 @@ void ezMcpObjectTool::ExecuteModify(const ezVariantDictionary& arguments, ezMcpT
   out_result.m_sText = writer.GetResult();
 }
 
-void ezMcpObjectTool::ExecuteDeleteObject(ezDocument* pDocument, const ezDocumentObject* pObject, ezObjectAccessorBase* pAccessor, ezMcpToolResult& out_result)
+void ezMcpObjectTool::ExecuteModifyBatch(const ezVariantDictionary& arguments, ezMcpToolResult& out_result)
+{
+  const ezStringView sDocument = ezMcpJson::GetString(arguments, "document");
+
+  ezDocument* pDocument = ezMcpDocument::FindForObjects(sDocument, out_result);
+
+  if (pDocument == nullptr)
+    return;
+
+  if (pDocument->IsReadOnly())
+  {
+    out_result.SetError("The document is read only and cannot be modified.");
+    return;
+  }
+
+  const ezVariantArray* pOperations = ezMcpJson::GetArray(arguments, "operations");
+
+  if (pOperations == nullptr || pOperations->IsEmpty())
+  {
+    out_result.SetError("'operations' has to be a non-empty array of operation objects.");
+    return;
+  }
+
+  if (pOperations->GetCount() > c_uiMaxBatchOperations)
+  {
+    ezStringBuilder s;
+    s.SetFormat("{} operations are too many for one batch, the limit is {}. Split them over several calls.", pOperations->GetCount(),
+      c_uiMaxBatchOperations);
+    out_result.SetError(s);
+    return;
+  }
+
+  if (const ezVariant* pLabel = ObjectToolGetRawValue(arguments, "label"); pLabel != nullptr && !pLabel->IsA<ezString>())
+  {
+    out_result.SetError("'label' has to be a string.");
+    return;
+  }
+
+  ezStringBuilder sError;
+
+  if (ObjectToolValidateBatch(*pOperations, sError).Failed())
+  {
+    out_result.SetError(sError);
+    return;
+  }
+
+  ezCommandHistory* pHistory = pDocument->GetCommandHistory();
+  ezSelectionManager* pSelection = pDocument->GetSelectionManager();
+
+  if (pHistory == nullptr || pDocument->GetObjectAccessor() == nullptr)
+  {
+    out_result.SetError("The document has no object accessor, so it cannot be modified.");
+    return;
+  }
+
+  // Rolling back relies on the batch's transaction being the outermost one.
+  if (pHistory->IsInTransaction())
+  {
+    out_result.SetError("The document is in the middle of another change, e.g. the user is dragging something. Try again.");
+    return;
+  }
+
+  // Operations can change the selection, which a failed batch has to put back.
+  ezDeque<const ezDocumentObject*> previousSelection;
+
+  if (pSelection != nullptr)
+    previousSelection = pSelection->GetSelection();
+
+  const ezStringView sLabel = ezMcpJson::GetString(arguments, "label");
+
+  ezStringBuilder sTransactionName;
+
+  if (sLabel.IsEmpty())
+    sTransactionName.SetFormat("MCP: batch of {} operations", pOperations->GetCount());
+  else
+    sTransactionName.Set("MCP: ", sLabel);
+
+  ezMap<ezString, ezString> names;
+
+  pHistory->StartTransaction(sTransactionName);
+
+  for (ezUInt32 i = 0; i < pOperations->GetCount(); ++i)
+  {
+    ezVariantDictionary operation = (*pOperations)[i].Get<ezVariantDictionary>();
+
+    ezMcpToolResult operationResult;
+    sError.Clear();
+
+    for (const char* szField : {"object", "newParent", "value"})
+    {
+      ezVariant* pValue = nullptr;
+
+      if (operation.TryGetValue(szField, pValue) && ObjectToolResolveBatchNames(*pValue, names, sError).Failed())
+      {
+        operationResult.SetError(sError);
+        break;
+      }
+    }
+
+    ezUuid addedObject;
+
+    if (!operationResult.m_bIsError)
+      ApplyModify(operation, pDocument, true, addedObject, operationResult);
+
+    const ezStringView sName = ezMcpJson::GetString(operation, "as");
+
+    if (!operationResult.m_bIsError && !sName.IsEmpty())
+    {
+      if (addedObject.IsValid())
+      {
+        ezStringBuilder sGuid;
+        ezConversionUtils::ToString(addedObject, sGuid);
+        names[sName] = sGuid;
+      }
+      else
+      {
+        operationResult.SetError("No new object was found in the target, so 'as' cannot name one.");
+      }
+    }
+
+    if (operationResult.m_bIsError)
+    {
+      pHistory->CancelTransaction();
+
+      // The objects that were selected before exist again now.
+      if (pSelection != nullptr)
+        pSelection->SetSelection(previousSelection);
+
+      const ezStringView sProperty = ezMcpJson::GetString(operation, "property");
+
+      ezStringBuilder s;
+      s.SetFormat("Operation {} ({}", i, ezMcpJson::GetString(operation, "operation", "set"));
+
+      if (!sProperty.IsEmpty())
+        s.Append(" '", sProperty, "'");
+
+      s.Append(") failed, so nothing of the batch was applied: ", operationResult.m_sText);
+      out_result.SetError(s);
+      return;
+    }
+  }
+
+  pHistory->FinishTransaction();
+
+  ezMcpJsonWriter writer;
+  writer.BeginObject();
+  writer.AddVariableUInt32("applied", pOperations->GetCount());
+
+  writer.BeginObject("addedObjects");
+  for (auto it = names.GetIterator(); it.IsValid(); ++it)
+  {
+    writer.AddVariableString(it.Key(), it.Value());
+  }
+  writer.EndObject();
+
+  writer.AddVariableBool("modified", pDocument->IsModified());
+  writer.AddVariableString("note", "The document is not saved yet. Call 'document_save' to write it to disk.");
+  writer.EndObject();
+
+  out_result.m_sText = writer.GetResult();
+}
+
+void ezMcpObjectTool::ExecuteDeleteObject(ezDocument* pDocument, const ezDocumentObject* pObject, ezObjectAccessorBase* pAccessor, bool bInBatch,
+  ezMcpToolResult& out_result)
 {
   const ezDocumentObjectManager* pManager = pDocument->GetObjectManager();
 
@@ -1441,13 +1845,14 @@ void ezMcpObjectTool::ExecuteDeleteObject(ezDocument* pDocument, const ezDocumen
   ezStringBuilder sGuid;
   ezConversionUtils::ToString(pObject->GetGuid(), sGuid);
 
-  pAccessor->StartTransaction("MCP: delete object");
+  ObjectToolTransaction transaction{pAccessor, bInBatch};
+  transaction.Start("MCP: delete object");
 
   const ezStatus res = pAccessor->RemoveObject(pObject);
 
   if (res.Failed())
   {
-    pAccessor->CancelTransaction();
+    transaction.Cancel();
 
     ezStringBuilder s;
     s.SetFormat("Could not delete the object: {}", res.GetMessageString());
@@ -1455,7 +1860,7 @@ void ezMcpObjectTool::ExecuteDeleteObject(ezDocument* pDocument, const ezDocumen
     return;
   }
 
-  pAccessor->FinishTransaction();
+  transaction.Finish();
 
   ezMcpJsonWriter writer;
   writer.BeginObject();
@@ -1482,7 +1887,7 @@ void ezMcpObjectTool::ExecuteDeleteObject(ezDocument* pDocument, const ezDocumen
 }
 
 void ezMcpObjectTool::ExecuteMoveObject(const ezVariantDictionary& arguments, ezDocument* pDocument, const ezDocumentObject* pObject,
-  ezObjectAccessorBase* pAccessor, ezMcpToolResult& out_result)
+  ezObjectAccessorBase* pAccessor, bool bInBatch, ezMcpToolResult& out_result)
 {
   const ezDocumentObjectManager* pManager = pDocument->GetObjectManager();
   const ezStringView sNewParent = ezMcpJson::GetString(arguments, "newParent");
@@ -1544,13 +1949,14 @@ void ezMcpObjectTool::ExecuteMoveObject(const ezVariantDictionary& arguments, ez
     return;
   }
 
-  pAccessor->StartTransaction("MCP: move object");
+  ObjectToolTransaction transaction{pAccessor, bInBatch};
+  transaction.Start("MCP: move object");
 
   const ezStatus res = pAccessor->MoveObjectByName(pObject, pNewParent, sProperty, index);
 
   if (res.Failed())
   {
-    pAccessor->CancelTransaction();
+    transaction.Cancel();
 
     ezStringBuilder s;
     s.SetFormat("Could not move the object: {}", res.GetMessageString());
@@ -1558,7 +1964,7 @@ void ezMcpObjectTool::ExecuteMoveObject(const ezVariantDictionary& arguments, ez
     return;
   }
 
-  pAccessor->FinishTransaction();
+  transaction.Finish();
 
   ezStringBuilder sGuid, sParentGuid;
   ezConversionUtils::ToString(pObject->GetGuid(), sGuid);
@@ -1585,7 +1991,7 @@ void ezMcpObjectTool::ExecuteMoveObject(const ezVariantDictionary& arguments, ez
 }
 
 void ezMcpObjectTool::ExecuteDuplicateObject(const ezVariantDictionary& arguments, ezDocument* pDocument, const ezDocumentObject* pObject,
-  ezMcpToolResult& out_result)
+  bool bInBatch, ezUuid& out_addedObject, ezMcpToolResult& out_result)
 {
   const ezStringView sNewParent = ezMcpJson::GetString(arguments, "newParent");
 
@@ -1665,13 +2071,15 @@ void ezMcpObjectTool::ExecuteDuplicateObject(const ezVariantDictionary& argument
 
   ezCommandHistory* pHistory = pDocument->GetCommandHistory();
 
-  pHistory->StartTransaction("MCP: duplicate object");
+  if (!bInBatch)
+    pHistory->StartTransaction("MCP: duplicate object");
 
   const ezStatus res = pHistory->AddCommand(cmd);
 
   if (res.Failed())
   {
-    pHistory->CancelTransaction();
+    if (!bInBatch)
+      pHistory->CancelTransaction();
 
     ezStringBuilder s;
     s.SetFormat("Could not duplicate the object: {}", res.GetMessageString());
@@ -1679,7 +2087,8 @@ void ezMcpObjectTool::ExecuteDuplicateObject(const ezVariantDictionary& argument
     return;
   }
 
-  pHistory->FinishTransaction();
+  if (!bInBatch)
+    pHistory->FinishTransaction();
 
   ezMcpJsonWriter writer;
   writer.BeginObject();
@@ -1700,6 +2109,7 @@ void ezMcpObjectTool::ExecuteDuplicateObject(const ezVariantDictionary& argument
     ezStringBuilder sNewGuid;
     ezConversionUtils::ToString(pChild->GetGuid(), sNewGuid);
     writer.WriteString(sNewGuid);
+    out_addedObject = pChild->GetGuid();
   }
   writer.EndArray();
 
