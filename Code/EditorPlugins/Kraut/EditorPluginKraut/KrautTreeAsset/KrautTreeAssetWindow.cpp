@@ -528,6 +528,8 @@ void ezQtKrautTreeAssetDocumentWindow::ImportKrautFile()
 
     // Appearance - Branch Mesh
     SetProperty(guid, "Roundness", nd.m_fRoundnessFactor);
+    SetProperty(guid, "Knot", nd.m_bKnot);
+    SetProperty(guid, "JointSize", nd.m_fJointSize);
     SetProperty(guid, "Flares", (ezUInt8)nd.m_uiFlares);
     SetProperty(guid, "FlareWidth", nd.m_fFlareWidth);
     SetProperty(guid, "FlareRotation", ezAngle::MakeFromDegree(nd.m_fFlareRotation));
@@ -546,6 +548,8 @@ void ezQtKrautTreeAssetDocumentWindow::ImportKrautFile()
 
     // Appearance - Leaves
     SetProperty(guid, "BillboardLeaves", nd.m_bBillboardLeaves);
+    SetProperty(guid, "AttachedLeaves", nd.m_bAttachedLeaves);
+    SetProperty(guid, "LeafAngle", ezAngle::MakeFromDegree(nd.m_fLeafAngle));
     SetProperty(guid, "LeafSize", nd.m_fLeafSize);
     SetProperty(guid, "LeafInterval", nd.m_fLeafInterval);
   }
@@ -578,6 +582,7 @@ void ezQtKrautTreeAssetDocumentWindow::ImportKrautFile()
     SetProperty(guid, "AllowBranch", (int)lod.m_AllowTypes[Kraut::BranchGeometryType::Branch]);
     SetProperty(guid, "AllowFrond", (int)lod.m_AllowTypes[Kraut::BranchGeometryType::Frond]);
     SetProperty(guid, "AllowLeaf", (int)lod.m_AllowTypes[Kraut::BranchGeometryType::Leaf]);
+    SetProperty(guid, "AllowJoints", (int)lod.m_AllowJoints);
     SetProperty(guid, "MaxFrondDetail", (ezInt8)lod.m_iMaxFrondDetail);
     SetProperty(guid, "FrondDetailReduction", (ezInt8)lod.m_iFrondDetailReduction);
     SetProperty(guid, "LodDistance", lod.m_uiLodDistance);
@@ -1113,6 +1118,7 @@ void ezQtKrautTreeAssetDocumentWindow::onAddLod()
   SetProperty("AllowBranch", (int)ezKrautTreeTypeBits::Default);
   SetProperty("AllowFrond", (int)ezKrautTreeTypeBits::Default);
   SetProperty("AllowLeaf", (int)ezKrautTreeTypeBits::Default);
+  SetProperty("AllowJoints", (int)ezKrautTreeTypeBits::Default);
   SetProperty("MaxFrondDetail", preset.iMaxFrondDetail);
   SetProperty("FrondDetailReduction", preset.iFrondDetailReduction);
   SetProperty("LodDistance", preset.uiLodDistance);
@@ -1173,6 +1179,7 @@ void ezQtKrautTreeAssetDocumentWindow::ApplyLodPreset(int iPresetIndex)
   SetProperty("AllowBranch", (int)ezKrautTreeTypeBits::Default);
   SetProperty("AllowFrond", (int)ezKrautTreeTypeBits::Default);
   SetProperty("AllowLeaf", (int)ezKrautTreeTypeBits::Default);
+  SetProperty("AllowJoints", (int)ezKrautTreeTypeBits::Default);
   SetProperty("MaxFrondDetail", preset.iMaxFrondDetail);
   SetProperty("FrondDetailReduction", preset.iFrondDetailReduction);
   SetProperty("LodDistance", preset.uiLodDistance);

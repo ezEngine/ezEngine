@@ -20,6 +20,7 @@ namespace Kraut
     float m_fThicknessThreshold = 0.2f;                            //!< in percent deviation, between 0.0 and 1.0
     float m_fVertexRingDetail = 0.2f;                              //!< in 'distance between vertices on the vertex ring'
     aeUInt32 m_AllowTypes[Kraut::BranchGeometryType::ENUM_COUNT]; //!< Bitfield that says which branch types are allowed in this LOD
+    aeUInt32 m_AllowJoints = 0xFFFFFFFF;                           //!< Bitfield that says which branch types get a joint with their parent (see SpawnNodeDesc::m_fJointSize)
 
     aeInt8 m_iMaxFrondDetail = 32;      //!< The value to clamp the "frond detail" value to
     aeInt8 m_iFrondDetailReduction = 0; //!<By how much to reduce the frond detail (before clamping)

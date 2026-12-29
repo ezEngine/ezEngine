@@ -827,8 +827,8 @@ static void GenerateLodMeshData(const ezKrautGeneratorResource::ezKrautSharedTre
         continue;
 
       auto& subMesh = out_lodData.m_SubMeshes.ExpandAndGetRef();
-      subMesh.m_uiFirstTriangle = static_cast<ezUInt16>(uiFirstTriangleIdx);
-      subMesh.m_uiNumTriangles = static_cast<ezUInt16>(out_lodData.m_Triangles.GetCount() - uiFirstTriangleIdx);
+      subMesh.m_uiFirstTriangle = uiFirstTriangleIdx;
+      subMesh.m_uiNumTriangles = out_lodData.m_Triangles.GetCount() - uiFirstTriangleIdx;
 
       for (const auto& srcMat : pDesc.m_Materials)
       {
