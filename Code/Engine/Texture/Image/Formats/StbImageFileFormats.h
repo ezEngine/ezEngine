@@ -2,10 +2,13 @@
 
 #include <Texture/Image/Formats/ImageFileFormat.h>
 
-/// Png and jpeg file format support using stb_image.
+/// Png, jpeg and hdr file format support using stb_image. Hdr files can only be read, not written.
 ///
 /// stb_image also supports other formats, but we stick to our own loader code where we can.
-/// Also, stb HDR image support is not handled here yet.
+/// On Windows desktop, ezWicFileFormat is the registered reader for png and jpeg files.
+///
+/// PNGs with 16 bits per channel are read with full precision, but images are always written with 8 bits per channel.
+/// Reading and re-saving a 16 bit PNG therefore loses precision.
 class EZ_TEXTURE_DLL ezStbImageFileFormats : public ezImageFileFormat
 {
 public:
