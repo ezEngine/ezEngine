@@ -8,7 +8,8 @@
 
 /// Tests that the physics shapes of ragdolls and hitboxes are placed correctly relative to the bones they belong to.
 ///
-/// The skeletons are created in code and the shapes are checked through physics queries, so nothing is rendered.
+/// The shapes are checked through physics queries, so nothing is rendered.
+/// Most skeletons are created in code, only the test for imported colliders uses assets.
 class ezGameEngineTestRagdoll : public ezGameEngineTest
 {
   using SUPER = ezGameEngineTest;
@@ -23,6 +24,7 @@ private:
     ConvexBindPose,
     ConvexAnimatedPose,
     BoxAnimatedPose,
+    ImportedColliders,
     HitboxConvex,
   };
 

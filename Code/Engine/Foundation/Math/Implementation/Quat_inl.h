@@ -325,6 +325,19 @@ ezQuatTemplate<Type> ezQuatTemplate<Type>::MakeFromMat3(const ezMat3Template<Typ
 }
 
 template <typename Type>
+ezQuatTemplate<Type> ezQuatTemplate<Type>::MakeFromAxes(const ezVec3Template<Type>& vAxisX, const ezVec3Template<Type>& vAxisY)
+{
+  ezMat3Template<Type> m;
+  m.SetColumn(0, vAxisX);
+  m.SetColumn(1, vAxisY);
+  m.SetColumn(2, vAxisX.CrossRH(vAxisY));
+
+  ezQuatTemplate<Type> q = MakeFromMat3(m);
+  q.Normalize();
+  return q;
+}
+
+template <typename Type>
 void ezQuatTemplate<Type>::ReconstructFromMat3(const ezMat3Template<Type>& mMat)
 {
   const ezVec3 x = (mMat * ezVec3(1, 0, 0)).GetNormalized();

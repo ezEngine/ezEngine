@@ -424,4 +424,34 @@ EZ_CREATE_SIMPLE_TEST(Utility, GraphicsUtils)
       EZ_TEST_BOOL((mLookAt * mViewInv).IsIdentity());
     }
   }
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "ComputeMainAxis")
+  {
+    // the sign of the result is arbitrary
+    auto IsAxis = [](const ezVec3& vResult, const ezVec3& vExpected)
+    { return ezMath::IsEqual(ezMath::Abs(vResult.Dot(vExpected)), 1.0f, 0.001f); };
+
+    EZ_TEST_VEC3(ezGraphicsUtils::ComputeMainAxis({}), ezVec3(1, 0, 0), 0.0f);
+
+    const ezVec3 identical[] = {ezVec3(1, 2, 3), ezVec3(1, 2, 3)};
+    EZ_TEST_VEC3(ezGraphicsUtils::ComputeMainAxis(identical), ezVec3(1, 0, 0), 0.0f);
+
+    // the corners of a rotated and moved box that is the longest along its local Y axis
+    const ezQuat qRotation = ezQuat::MakeFromAxisAndAngle(ezVec3(1, 2, 3).GetNormalized(), ezAngle::MakeFromDegree(50));
+    ezDynamicArray<ezVec3> corners;
+    for (ezUInt32 i = 0; i < 8; ++i)
+    {
+      const ezVec3 vCorner((i & 1) ? 1.0f : -1.0f, (i & 2) ? 3.0f : -3.0f, (i & 4) ? 0.5f : -0.5f);
+      corners.PushBack(ezVec3(10, -20, 30) + qRotation * vCorner);
+    }
+
+    const ezVec3 vExpected = qRotation * ezVec3::MakeAxisY();
+    EZ_TEST_BOOL(IsAxis(ezGraphicsUtils::ComputeMainAxis(corners), vExpected));
+
+    // duplicated positions must not affect the result
+    for (ezUInt32 i = 0; i < 100; ++i)
+      corners.PushBack(ezVec3(corners[i % 2]));
+
+    EZ_TEST_BOOL(IsAxis(ezGraphicsUtils::ComputeMainAxis(corners), vExpected));
+  }
 }

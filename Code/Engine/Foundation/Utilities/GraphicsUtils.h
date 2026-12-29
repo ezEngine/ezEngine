@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Foundation/Math/Mat4.h>
+#include <Foundation/Types/ArrayPtr.h>
 
 namespace ezGraphicsUtils
 {
@@ -204,6 +205,15 @@ namespace ezGraphicsUtils
   ///
   /// \return If the triangle is degenerate (all points on a line, or two points identical), the function returns EZ_FAILURE.
   EZ_FOUNDATION_DLL ezResult ComputeBarycentricCoordinates(ezVec3& out_vCoordinates, const ezVec2& v0, const ezVec2& v1, const ezVec2& v2, const ezVec2& vPos);
+
+  /// Computes the direction in which the given points are spread out the most (the main principal axis).
+  ///
+  /// The result is normalized, but its sign is arbitrary. If the points have no distinct longest direction, for example the corners of a cube,
+  /// the result is one of the possible directions. Returns +X if there are no points or if all points are identical.
+  ///
+  /// Every position is only considered once, so duplicated vertices, for example along UV seams, don't affect the result.
+  /// For that, all points are copied and sorted, which makes this function unsuitable for large point clouds in performance critical code.
+  EZ_FOUNDATION_DLL ezVec3 ComputeMainAxis(ezArrayPtr<const ezVec3> positions); // [tested]
 
   /// Returns a coverage value of how much space a sphere at a given location would take up on screen using a perspective projection.
   ///

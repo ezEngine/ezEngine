@@ -182,6 +182,156 @@ namespace RagdollTestDetail
       }
     }
   }
+
+  /// Checks the ragdoll shapes that were created from the collider meshes (UBX_, USP_, UCP_, UCX_) in ColliderShapes.glb.
+  ///
+  /// The transforms below are the ones that the colliders have in Blender.
+  static void TestImportedColliders(const char* szName, const char* szSkeleton, float fImportScale)
+  {
+    EZ_TEST_BLOCK(ezTestBlock::Enabled, szName)
+    {
+      ezSkeletonResourceHandle hSkeleton = ezResourceManager::LoadResource<ezSkeletonResource>(szSkeleton);
+
+      {
+        ezResourceLock<ezSkeletonResource> pSkeleton(hSkeleton, ezResourceAcquireMode::BlockTillLoaded_NeverFail);
+        if (!EZ_TEST_BOOL(pSkeleton.GetAcquireResult() == ezResourceAcquireResult::Final))
+          return;
+
+        const auto& desc = pSkeleton->GetDescriptor();
+
+        // the file also contains colliders whose names don't match any bone, those must not be in here
+        EZ_TEST_INT(desc.m_Geometry.GetCount(), 5);
+
+        auto CountShapes = [&](const char* szBone, ezSkeletonJointGeometryType::Enum type)
+        {
+          ezUInt32 uiCount = 0;
+          for (const auto& geo : desc.m_Geometry)
+          {
+            if (geo.m_Type == type && desc.m_Skeleton.GetJointByIndex(geo.m_uiAttachedToJoint).GetName() == ezTempHashedString(szBone))
+              ++uiCount;
+          }
+          return uiCount;
+        };
+
+        EZ_TEST_INT(CountShapes("Arm", ezSkeletonJointGeometryType::Box), 2);
+        EZ_TEST_INT(CountShapes("Arm_L", ezSkeletonJointGeometryType::Sphere), 1);
+        EZ_TEST_INT(CountShapes("Arm_R", ezSkeletonJointGeometryType::Capsule), 1);
+        EZ_TEST_INT(CountShapes("Tip", ezSkeletonJointGeometryType::ConvexMesh), 1);
+      }
+
+      ezWorldDesc worldDesc("RagdollTest");
+      ezWorld world(worldDesc);
+      world.GetClock().SetFixedTimeStep(ezTime::MakeFromSeconds(1.0 / 60.0));
+      world.SetWorldSimulationEnabled(true);
+
+      EZ_LOCK(world.GetWriteMarker());
+
+      {
+        ezGameObjectDesc god;
+        god.m_bDynamic = true;
+        ezGameObject* pObject = nullptr;
+        world.CreateObject(god, pObject);
+
+        ezSkeletonComponent* pSkeleton = nullptr;
+        ezSkeletonComponent::CreateComponent(pObject, pSkeleton);
+        pSkeleton->SetSkeleton(hSkeleton);
+
+        ezJoltRagdollComponent* pRagdoll = nullptr;
+        ezJoltRagdollComponent::CreateComponent(pObject, pRagdoll);
+        pRagdoll->SetGravityFactor(0.0f);
+        pRagdoll->SetStartMode(ezJoltRagdollStartMode::WithBindPose);
+      }
+
+      world.Update();
+
+      const ezPhysicsWorldModuleInterface* pPhysics = world.GetModule<ezPhysicsWorldModuleInterface>();
+      if (!EZ_TEST_BOOL(pPhysics != nullptr))
+        return;
+
+      const ezPhysicsQueryParameters params(0, ezPhysicsShapeType::Ragdoll);
+
+      const char* szShape = "";
+      ezVec3 vPosition;
+      ezQuat qRotation;
+
+      auto SetShape = [&](const char* szName, const ezVec3& vPos, float fRotX, float fRotY, float fRotZ)
+      {
+        szShape = szName;
+        vPosition = vPos;
+        qRotation = ezQuat::MakeFromAxisAndAngle(ezVec3::MakeAxisZ(), ezAngle::MakeFromDegree(fRotZ)) *
+                    ezQuat::MakeFromAxisAndAngle(ezVec3::MakeAxisY(), ezAngle::MakeFromDegree(fRotY)) *
+                    ezQuat::MakeFromAxisAndAngle(ezVec3::MakeAxisX(), ezAngle::MakeFromDegree(fRotX));
+      };
+
+      auto Check = [&](const ezVec3& vLocalPos, bool bExpectHit)
+      {
+        const ezVec3 vBlender = vPosition + qRotation * vLocalPos;
+
+        // in Blender models look along -Y and their right side is at -X
+        const ezVec3 vPos = ezVec3(-vBlender.y, -vBlender.x, vBlender.z) * fImportScale;
+
+        EZ_TEST_BOOL_MSG(pPhysics->OverlapTestSphere(0.002f, vPos, params) == bExpectHit, "%s: %s: (%.3f, %.3f, %.3f) should be %s the shape", szName, szShape, vLocalPos.x, vLocalPos.y, vLocalPos.z, bExpectHit ? "inside" : "outside");
+      };
+
+      auto CheckBox = [&](const ezVec3& vHalfExtents)
+      {
+        for (ezUInt32 i = 0; i < 8; ++i)
+          Check(vHalfExtents.CompMul(ezVec3((i & 1) ? 0.9f : -0.9f, (i & 2) ? 0.9f : -0.9f, (i & 4) ? 0.9f : -0.9f)), true);
+
+        for (ezUInt32 i = 0; i < 6; ++i)
+        {
+          ezVec3 vOutside = ezVec3::MakeZero();
+          vOutside.GetData()[i / 2] = vHalfExtents.GetData()[i / 2] * ((i & 1) ? 1.1f : -1.1f);
+          Check(vOutside, false);
+        }
+      };
+
+      SetShape("UBX_Arm", ezVec3(0.3f, 0.1f, 1.3f), 20, 35, 50);
+      CheckBox(ezVec3(0.3f, 0.1f, 0.2f));
+
+      SetShape("UBX_Arm_01", ezVec3(0.3f, 0.1f, 2.2f), -30, 10, 70);
+      CheckBox(ezVec3(0.15f, 0.25f, 0.1f));
+
+      SetShape("USP_Arm_L", ezVec3(1.4f, 0.2f, 1.2f), 0, 0, 0);
+      for (ezUInt32 i = 0; i < 8; ++i)
+      {
+        const ezVec3 vDir = ezVec3((i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f).GetNormalized();
+        Check(vDir * 0.25f * 0.95f, true);
+        Check(vDir * 0.25f * 1.05f, false);
+      }
+
+      SetShape("UCP_Arm_R_01", ezVec3(-1.4f, 0.2f, 1.4f), 40, 25, 10);
+      for (float fSide : {-1.0f, 1.0f})
+      {
+        // the ends of the capsule
+        Check(ezVec3(0, 0, 0.43f * fSide), true);
+        Check(ezVec3(0, 0, 0.47f * fSide), false);
+
+        // the cylindrical part
+        Check(ezVec3(0.14f, 0, 0.29f * fSide), true);
+        Check(ezVec3(0, 0.14f, 0.29f * fSide), true);
+        Check(ezVec3(0.16f, 0, 0.29f * fSide), false);
+        Check(ezVec3(0, 0.16f, 0.29f * fSide), false);
+
+        // the ends are round
+        Check(ezVec3(0.13f, 0, 0.43f * fSide), false);
+      }
+
+      SetShape("UCX_Tip", ezVec3(0.1f, 1.8f, 1.2f), 10, 20, 30);
+      Check(ezVec3(0.12f, 0.08f, 0.1f), true);
+      Check(ezVec3(0.5f, 0.02f, 0.02f), true);
+      Check(ezVec3(0.02f, 0.33f, 0.02f), true);
+      Check(ezVec3(0.02f, 0.02f, 0.42f), true);
+      Check(ezVec3(0.3f, 0.2f, 0.25f), false);
+      Check(ezVec3(-0.05f, 0.08f, 0.1f), false);
+
+      SetShape("UBX_Arm.001", ezVec3(0, -6, 0), 0, 0, 0);
+      Check(ezVec3::MakeZero(), false);
+
+      SetShape("USP_Missing", ezVec3(0, -3, 0), 0, 0, 0);
+      Check(ezVec3::MakeZero(), false);
+    }
+  }
 } // namespace RagdollTestDetail
 
 static ezGameEngineTestRagdoll s_GameEngineTestRagdoll;
@@ -193,7 +343,7 @@ const char* ezGameEngineTestRagdoll::GetTestName() const
 
 ezGameEngineTestApplication* ezGameEngineTestRagdoll::CreateApplication()
 {
-  m_pOwnApplication = EZ_DEFAULT_NEW(ezGameEngineTestApplication, "Basics");
+  m_pOwnApplication = EZ_DEFAULT_NEW(ezGameEngineTestApplication, "Animations");
   return m_pOwnApplication;
 }
 
@@ -203,11 +353,19 @@ void ezGameEngineTestRagdoll::SetupSubTests()
   AddSubTest("Convex - Animated Pose", SubTests::ConvexAnimatedPose);
   AddSubTest("Box - Animated Pose", SubTests::BoxAnimatedPose);
   AddSubTest("Hitbox - Convex", SubTests::HitboxConvex);
+  AddSubTest("Imported Colliders", SubTests::ImportedColliders);
 }
 
 ezTestAppRun ezGameEngineTestRagdoll::RunSubTest(ezInt32 iIdentifier, ezUInt32 uiInvocationCount)
 {
   using namespace RagdollTestDetail;
+
+  if (iIdentifier == SubTests::ImportedColliders)
+  {
+    TestImportedColliders("Default", "{ bd897f1b-a93d-4140-884f-b518d880903a }", 1.0f);       // ColliderShapes.ezSkeletonAsset
+    TestImportedColliders("Scaled import", "{ 0908176b-6470-4713-86a3-f664f05315cb }", 2.0f); // ColliderShapesScaled.ezSkeletonAsset
+    return ezTestAppRun::Quit;
+  }
 
   const ezQuat qRoot = ezQuat::MakeFromAxisAndAngle(ezVec3(0, 0, 1), ezAngle::MakeFromDegree(90));
 

@@ -42,17 +42,51 @@ struct EZ_RENDERERCORE_DLL ezEditableSkeletonBoneShape : public ezReflectedClass
   float m_fThickness = 0; ///< Sphere radius, Capsule radius
 };
 
-/// Defines a convex mesh collider for a bone.
+/// The type of a collider that was imported from a mesh file.
+struct ezSkeletonColliderType
+{
+  using StorageType = ezUInt8;
+
+  enum Enum
+  {
+    ConvexMesh,
+    Box,
+    Sphere,
+    Capsule,
+
+    Default = ConvexMesh
+  };
+};
+
+EZ_DECLARE_REFLECTABLE_TYPE(EZ_RENDERERCORE_DLL, ezSkeletonColliderType);
+
+/// Defines a collider for a bone that was imported from a mesh file.
 ///
-/// Stores vertex positions and triangle indices that define a convex collision mesh
-/// for a bone. Used when more complex collision shapes than simple primitives are needed.
+/// Convex meshes store the vertex positions and triangle indices.
+/// All other types only store the shape that was fitted to the mesh, see FitShape().
+/// All positions are in the space of the mesh file, not relative to the bone.
 struct EZ_RENDERERCORE_DLL ezEditableSkeletonBoneCollider : public ezReflectedClass
 {
   EZ_ADD_DYNAMIC_REFLECTION(ezEditableSkeletonBoneCollider, ezReflectedClass);
 
+  /// Computes the box, sphere or capsule that encloses the given mesh. Must not be called for convex meshes.
+  ///
+  /// The mesh is expected to already have the desired shape, this does not search for the best approximation of arbitrary meshes.
+  /// The orientation is determined from the geometry, so it doesn't matter whether the mesh was modeled axis aligned:
+  /// boxes are aligned with their largest triangles and capsules with the direction in which the mesh is the longest.
+  ///
+  /// Fails if there are no vertices or if the mesh has no size.
+  ezResult FitShape(ezSkeletonColliderType::Enum type, ezArrayPtr<const ezVec3> positions, ezArrayPtr<const ezUInt32> triangleIndices);
+
   ezString m_sIdentifier;
-  ezDynamicArray<ezVec3> m_VertexPositions;
-  ezDynamicArray<ezUInt8> m_TriangleIndices;
+  ezEnum<ezSkeletonColliderType> m_Type;
+
+  ezDynamicArray<ezVec3> m_VertexPositions;         ///< Convex mesh only
+  ezDynamicArray<ezUInt8> m_TriangleIndices;        ///< Convex mesh only
+
+  ezVec3 m_vShapeCenter = ezVec3::MakeZero();       ///< Box, Sphere, Capsule
+  ezQuat m_qShapeRotation = ezQuat::MakeIdentity(); ///< Box, Capsule (extends along X)
+  ezVec3 m_vShapeHalfExtents = ezVec3::MakeZero();  ///< Box; Sphere: radius in X; Capsule: half length (without caps) in X, radius in Y
 };
 
 /// Represents a single joint in an editable skeleton.

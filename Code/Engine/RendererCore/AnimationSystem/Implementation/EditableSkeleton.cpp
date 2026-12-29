@@ -3,6 +3,7 @@
 #include <Core/Physics/SurfaceResource.h>
 #include <Foundation/IO/Stream.h>
 #include <Foundation/Types/VariantTypeRegistry.h>
+#include <Foundation/Utilities/GraphicsUtils.h>
 #include <RendererCore/AnimationSystem/EditableSkeleton.h>
 #include <RendererCore/AnimationSystem/Implementation/OzzUtils.h>
 #include <RendererCore/AnimationSystem/SkeletonBuilder.h>
@@ -32,6 +33,10 @@ EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezEditableSkeletonBoneShape, 1, ezRTTIDefaultAll
 }
 EZ_END_DYNAMIC_REFLECTED_TYPE;
 
+EZ_BEGIN_STATIC_REFLECTED_ENUM(ezSkeletonColliderType, 1)
+EZ_ENUM_CONSTANTS(ezSkeletonColliderType::ConvexMesh, ezSkeletonColliderType::Box, ezSkeletonColliderType::Sphere, ezSkeletonColliderType::Capsule)
+EZ_END_STATIC_REFLECTED_ENUM;
+
 EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezEditableSkeletonBoneCollider, 1, ezRTTIDefaultAllocator<ezEditableSkeletonBoneCollider>)
 {
   EZ_BEGIN_PROPERTIES
@@ -39,6 +44,10 @@ EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezEditableSkeletonBoneCollider, 1, ezRTTIDefault
     EZ_MEMBER_PROPERTY("Identifier", m_sIdentifier)->AddAttributes(new ezHiddenAttribute()),
     EZ_ARRAY_MEMBER_PROPERTY("VertexPositions", m_VertexPositions)->AddAttributes(new ezHiddenAttribute()),
     EZ_ARRAY_MEMBER_PROPERTY("TriangleIndices", m_TriangleIndices)->AddAttributes(new ezHiddenAttribute()),
+    EZ_ENUM_MEMBER_PROPERTY("Type", ezSkeletonColliderType, m_Type)->AddAttributes(new ezHiddenAttribute()),
+    EZ_MEMBER_PROPERTY("ShapeCenter", m_vShapeCenter)->AddAttributes(new ezHiddenAttribute()),
+    EZ_MEMBER_PROPERTY("ShapeRotation", m_qShapeRotation)->AddAttributes(new ezHiddenAttribute()),
+    EZ_MEMBER_PROPERTY("ShapeHalfExtents", m_vShapeHalfExtents)->AddAttributes(new ezHiddenAttribute()),
 
   }
   EZ_END_PROPERTIES;
@@ -143,6 +152,158 @@ bool operator==(const ezExposedBone& lhs, const ezExposedBone& rhs)
   return true;
 }
 
+/// Determines the orientation of a box from its two largest, orthogonal faces.
+static ezQuat ComputeBoxRotation(ezArrayPtr<const ezVec3> positions, ezArrayPtr<const ezUInt32> triangleIndices)
+{
+  // the length of these is proportional to the area of the triangle
+  ezVec3 vNormal0 = ezVec3::MakeZero();
+  ezVec3 vNormal1 = ezVec3::MakeZero();
+
+  auto GetNormal = [&](ezUInt32 uiFirstIndex)
+  {
+    const ezVec3& v0 = positions[triangleIndices[uiFirstIndex + 0]];
+    const ezVec3& v1 = positions[triangleIndices[uiFirstIndex + 1]];
+    const ezVec3& v2 = positions[triangleIndices[uiFirstIndex + 2]];
+    return (v1 - v0).CrossRH(v2 - v0);
+  };
+
+  for (ezUInt32 i = 0; i + 2 < triangleIndices.GetCount(); i += 3)
+  {
+    const ezVec3 vNormal = GetNormal(i);
+
+    if (vNormal.GetLengthSquared() > vNormal0.GetLengthSquared())
+      vNormal0 = vNormal;
+  }
+
+  if (vNormal0.NormalizeIfNotZero(ezVec3::MakeAxisX(), 0.0f).Failed())
+    return ezQuat::MakeIdentity();
+
+  for (ezUInt32 i = 0; i + 2 < triangleIndices.GetCount(); i += 3)
+  {
+    const ezVec3 vNormal = GetNormal(i);
+    const float fLength = vNormal.GetLength();
+
+    if (fLength > vNormal1.GetLength() && ezMath::Abs(vNormal.Dot(vNormal0)) < 0.1f * fLength)
+      vNormal1 = vNormal;
+  }
+
+  vNormal1 -= vNormal0 * vNormal0.Dot(vNormal1);
+
+  if (vNormal1.NormalizeIfNotZero(ezVec3::MakeZero(), 0.0f).Failed())
+    vNormal1 = vNormal0.GetOrthogonalVector().GetNormalized();
+
+  return ezQuat::MakeFromAxes(vNormal0, vNormal1);
+}
+
+ezResult ezEditableSkeletonBoneCollider::FitShape(ezSkeletonColliderType::Enum type, ezArrayPtr<const ezVec3> positions, ezArrayPtr<const ezUInt32> triangleIndices)
+{
+  EZ_ASSERT_DEV(type != ezSkeletonColliderType::ConvexMesh, "Convex meshes are not fitted.");
+
+  if (positions.IsEmpty())
+    return EZ_FAILURE;
+
+  m_Type = type;
+  m_VertexPositions.Clear();
+  m_TriangleIndices.Clear();
+  m_qShapeRotation = ezQuat::MakeIdentity();
+
+  if (type == ezSkeletonColliderType::Box)
+  {
+    m_qShapeRotation = ComputeBoxRotation(positions, triangleIndices);
+  }
+  else if (type == ezSkeletonColliderType::Capsule)
+  {
+    const ezVec3 vAxis = ezGraphicsUtils::ComputeMainAxis(positions);
+    m_qShapeRotation = ezQuat::MakeFromAxes(vAxis, vAxis.GetOrthogonalVector().GetNormalized());
+  }
+
+  // compute the bounds in the space of the shape
+  const ezQuat qToShape = m_qShapeRotation.GetInverse();
+
+  ezBoundingBox bounds = ezBoundingBox::MakeInvalid();
+  for (const ezVec3& v : positions)
+  {
+    bounds.ExpandToInclude(qToShape * v);
+  }
+
+  const ezVec3 vCenter = bounds.GetCenter();
+  m_vShapeCenter = m_qShapeRotation * vCenter;
+  m_vShapeHalfExtents = bounds.GetHalfExtents();
+
+  if (type == ezSkeletonColliderType::Sphere)
+  {
+    float fRadiusSqr = 0.0f;
+    for (const ezVec3& v : positions)
+    {
+      fRadiusSqr = ezMath::Max(fRadiusSqr, (v - m_vShapeCenter).GetLengthSquared());
+    }
+
+    m_vShapeHalfExtents.Set(ezMath::Sqrt(fRadiusSqr));
+  }
+  else if (type == ezSkeletonColliderType::Capsule)
+  {
+    float fRadiusSqr = 0.0f;
+    for (const ezVec3& v : positions)
+    {
+      const ezVec3 vDiff = qToShape * v - vCenter;
+      fRadiusSqr = ezMath::Max(fRadiusSqr, vDiff.y * vDiff.y + vDiff.z * vDiff.z);
+    }
+
+    const float fRadius = ezMath::Sqrt(fRadiusSqr);
+    m_vShapeHalfExtents.Set(ezMath::Max(0.0f, m_vShapeHalfExtents.x - fRadius), fRadius, fRadius);
+  }
+
+  return m_vShapeHalfExtents.y > 0.0f ? EZ_SUCCESS : EZ_FAILURE;
+}
+
+/// Converts a box, sphere or capsule from the space of the mesh file to the representation that is relative to the bone.
+static void ConvertColliderToGeometry(const ezEditableSkeletonBoneCollider& collider, const ezSkeletonResourceDescriptor& desc, ezSkeletonResourceGeometry& ref_geo)
+{
+  const ezTransform tMeshToBone = desc.ComputeRestPoseWithoutScale(ref_geo.m_uiAttachedToJoint).GetInverse() * desc.m_RootTransform;
+
+  // the root transform may contain mirroring, therefore rotate the axes and rebuild the rotation from that
+  // all shapes are symmetric, so it doesn't matter that the third axis may point into the opposite direction
+  auto TransformAxis = [&](const ezVec3& vAxis)
+  { return (tMeshToBone.m_qRotation * tMeshToBone.m_vScale.CompMul(collider.m_qShapeRotation * vAxis)).GetNormalized(); };
+
+  const ezQuat qRotation = ezQuat::MakeFromAxes(TransformAxis(ezVec3::MakeAxisX()), TransformAxis(ezVec3::MakeAxisY()));
+
+  // the root transform only contains uniform scale
+  const ezVec3 vHalfExtents = collider.m_vShapeHalfExtents * ezMath::Abs(tMeshToBone.m_vScale.x);
+
+  // the geometry is stored relative to the main direction of the bone
+  const ezQuat qInvBoneDir = ezBasisAxis::GetBasisRotation(ezBasisAxis::PositiveX, desc.m_Skeleton.m_BoneDirection).GetInverse();
+
+  ref_geo.m_Transform.m_vPosition = qInvBoneDir * (tMeshToBone * collider.m_vShapeCenter);
+  ref_geo.m_Transform.m_qRotation = qInvBoneDir * qRotation;
+
+  // same limit as for shapes that are set up in the editor
+  constexpr float fMinSize = 0.01f;
+
+  switch (collider.m_Type)
+  {
+    case ezSkeletonColliderType::Box:
+      ref_geo.m_Type = ezSkeletonJointGeometryType::Box;
+      ref_geo.m_Transform.m_vScale = (vHalfExtents * 2.0f).CompMax(ezVec3(fMinSize));
+      break;
+
+    case ezSkeletonColliderType::Sphere:
+      ref_geo.m_Type = ezSkeletonJointGeometryType::Sphere;
+      ref_geo.m_Transform.m_vScale.Set(ezMath::Max(vHalfExtents.x, fMinSize));
+      return;
+
+    case ezSkeletonColliderType::Capsule:
+      ref_geo.m_Type = ezSkeletonJointGeometryType::Capsule;
+      ref_geo.m_Transform.m_vScale.Set(ezMath::Max(vHalfExtents.x * 2.0f, fMinSize), ezMath::Max(vHalfExtents.y, fMinSize), ezMath::Max(vHalfExtents.y, fMinSize));
+      break;
+
+      EZ_DEFAULT_CASE_NOT_IMPLEMENTED;
+  }
+
+  // boxes and capsules start at their position and extend along the bone direction, independent of their own rotation
+  ref_geo.m_Transform.m_vPosition.x -= ref_geo.m_Transform.m_vScale.x * 0.5f;
+}
+
 ezEditableSkeleton::ezEditableSkeleton() = default;
 ezEditableSkeleton::~ezEditableSkeleton()
 {
@@ -175,6 +336,10 @@ void ezEditableSkeleton::CreateJointsRecursive(ezSkeletonBuilder& ref_sb, ezSkel
 
   for (auto& shape : pThisJoint->m_BoneColliders)
   {
+    // all other types can only be converted once the skeleton is complete, see FillResourceDescriptor()
+    if (shape.m_Type != ezSkeletonColliderType::ConvexMesh)
+      continue;
+
     auto& geo = ref_desc.m_Geometry.ExpandAndGetRef();
     geo.m_Type = ezSkeletonJointGeometryType::ConvexMesh;
     geo.m_uiAttachedToJoint = static_cast<ezUInt16>(uiThisJointIdx);
@@ -223,6 +388,33 @@ void ezEditableSkeleton::FillResourceDescriptor(ezSkeletonResourceDescriptor& re
 
   sb.BuildSkeleton(ref_desc.m_Skeleton);
   ref_desc.m_Skeleton.m_BoneDirection = m_BoneDirection;
+
+  auto AddFittedColliders = [&](const auto& self, const ezEditableSkeletonJoint* pJoint) -> void
+  {
+    for (const auto& collider : pJoint->m_BoneColliders)
+    {
+      if (collider.m_Type == ezSkeletonColliderType::ConvexMesh)
+        continue;
+
+      const ezUInt16 uiJointIdx = ref_desc.m_Skeleton.FindJointByName(ezTempHashedString(pJoint->GetName()));
+      if (uiJointIdx == ezInvalidJointIndex)
+        continue;
+
+      auto& geo = ref_desc.m_Geometry.ExpandAndGetRef();
+      geo.m_uiAttachedToJoint = uiJointIdx;
+      ConvertColliderToGeometry(collider, ref_desc, geo);
+    }
+
+    for (const auto* pChild : pJoint->m_Children)
+    {
+      self(self, pChild);
+    }
+  };
+
+  for (const auto* pJoint : m_Children)
+  {
+    AddFittedColliders(AddFittedColliders, pJoint);
+  }
 
   ref_desc.m_uiLeftFootJoint = ref_desc.m_Skeleton.FindJointByName(ezTempHashedString(m_sLeftFootJoint));
   ref_desc.m_uiRightFootJoint = ref_desc.m_Skeleton.FindJointByName(ezTempHashedString(m_sRightFootJoint));

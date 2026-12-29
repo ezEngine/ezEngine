@@ -436,4 +436,17 @@ EZ_CREATE_SIMPLE_TEST(Math, Quaternionf)
 EZ_CREATE_SIMPLE_TEST(Math, Quaterniond)
 {
   TestQuat<double>();
+
+  EZ_TEST_BLOCK(ezTestBlock::Enabled, "MakeFromAxes")
+  {
+    EZ_TEST_BOOL(ezQuat::MakeFromAxes(ezVec3(1, 0, 0), ezVec3(0, 1, 0)).IsEqualRotation(ezQuat::MakeIdentity(), 0.001f));
+
+    const ezQuat qRotation = ezQuat::MakeFromAxisAndAngle(ezVec3(1, 2, 3).GetNormalized(), ezAngle::MakeFromDegree(130));
+    const ezQuat q = ezQuat::MakeFromAxes(qRotation * ezVec3(1, 0, 0), qRotation * ezVec3(0, 1, 0));
+
+    EZ_TEST_BOOL(q.IsValid(0.001f));
+    EZ_TEST_VEC3(q * ezVec3(1, 0, 0), qRotation * ezVec3(1, 0, 0), 0.001f);
+    EZ_TEST_VEC3(q * ezVec3(0, 1, 0), qRotation * ezVec3(0, 1, 0), 0.001f);
+    EZ_TEST_VEC3(q * ezVec3(0, 0, 1), qRotation * ezVec3(0, 0, 1), 0.001f);
+  }
 }

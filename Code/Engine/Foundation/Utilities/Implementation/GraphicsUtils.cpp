@@ -1,5 +1,6 @@
 #include <Foundation/FoundationPCH.h>
 
+#include <Foundation/Containers/DynamicArray.h>
 #include <Foundation/Utilities/GraphicsUtils.h>
 
 void ezGraphicsUtils::ConvertScreenPixelPosToNormalizedPos(const ezUInt32 uiViewportX, const ezUInt32 uiViewportY, const ezUInt32 uiViewportWidth, const ezUInt32 uiViewportHeight, ezVec3& inout_vPixelPos)
@@ -704,4 +705,64 @@ ezResult ezGraphicsUtils::ComputeBarycentricCoordinates(ezVec3& out_vCoordinates
   out_vCoordinates.Set(u, v, w);
 
   return EZ_SUCCESS;
+}
+
+ezVec3 ezGraphicsUtils::ComputeMainAxis(ezArrayPtr<const ezVec3> positions)
+{
+  if (positions.IsEmpty())
+    return ezVec3::MakeAxisX();
+
+  // Vertices are often duplicated, for example along UV seams. Only use unique positions, otherwise the result would be skewed.
+  ezDynamicArray<ezVec3> unique(positions);
+  unique.Sort();
+
+  ezVec3d vMean = ezVec3d::MakeZero();
+  ezUInt32 uiCount = 0;
+
+  for (ezUInt32 i = 0; i < unique.GetCount(); ++i)
+  {
+    if (i > 0 && unique[i] == unique[i - 1])
+      continue;
+
+    unique[uiCount] = unique[i];
+    vMean += ezVec3d(unique[i].x, unique[i].y, unique[i].z);
+    ++uiCount;
+  }
+
+  unique.SetCount(uiCount);
+  vMean /= (double)uiCount;
+
+  double xx = 0, yy = 0, zz = 0, xy = 0, xz = 0, yz = 0;
+  for (const ezVec3& v : unique)
+  {
+    const ezVec3d d(v.x - vMean.x, v.y - vMean.y, v.z - vMean.z);
+    xx += d.x * d.x;
+    yy += d.y * d.y;
+    zz += d.z * d.z;
+    xy += d.x * d.y;
+    xz += d.x * d.z;
+    yz += d.y * d.z;
+  }
+
+  // power iteration, starting with the longest column of the matrix, which can't be orthogonal to the result
+  const ezVec3d columns[3] = {ezVec3d(xx, xy, xz), ezVec3d(xy, yy, yz), ezVec3d(xz, yz, zz)};
+
+  ezVec3d vAxis = columns[0];
+  for (ezUInt32 i = 1; i < 3; ++i)
+  {
+    if (columns[i].GetLengthSquared() > vAxis.GetLengthSquared())
+      vAxis = columns[i];
+  }
+
+  for (ezUInt32 i = 0; i < 256; ++i)
+  {
+    if (vAxis.NormalizeIfNotZero(ezVec3d(1, 0, 0), 0.0).Failed())
+      break;
+
+    vAxis = columns[0] * vAxis.x + columns[1] * vAxis.y + columns[2] * vAxis.z;
+  }
+
+  ezVec3 vResult((float)vAxis.x, (float)vAxis.y, (float)vAxis.z);
+  vResult.NormalizeIfNotZero(ezVec3::MakeAxisX(), 0.0f).IgnoreResult();
+  return vResult;
 }
