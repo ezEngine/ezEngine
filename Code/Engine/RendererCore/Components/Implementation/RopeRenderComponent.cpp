@@ -435,7 +435,8 @@ void ezRopeRenderComponent::UpdateSkinningTransformBuffer(ezArrayPtr<const ezTra
     // scale x axis to match the distance between this bone and the next bone
     if (i < skinningTransforms.GetCount() - 1)
     {
-      t.m_vScale.x = (skinningTransforms[i + 1].m_vPosition - skinningTransforms[i].m_vPosition).GetLength();
+      // the scale must not be zero, otherwise the normals of the rope surface can't be computed
+      t.m_vScale.x = ezMath::Max(0.0001f, (skinningTransforms[i + 1].m_vPosition - skinningTransforms[i].m_vPosition).GetLength());
     }
 
     bindPoseMat.SetTranslationVector(ezVec3(-static_cast<float>(i), 0, 0));
