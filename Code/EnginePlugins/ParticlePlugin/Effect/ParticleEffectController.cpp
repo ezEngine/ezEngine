@@ -39,7 +39,7 @@ ezParticleEffectInstance* ezParticleEffectController::GetInstance() const
   return pEffect;
 }
 
-void ezParticleEffectController::Create(const ezParticleEffectResourceHandle& hEffectResource, ezParticleWorldModule* pModule, ezUInt64 uiRandomSeed,
+void ezParticleEffectController::Create(const ezParticleEffectResourceHandle& hEffectResource, ezParticleWorldModule* pModule, ezUInt64 uiRandomSeed, ezRandom& ref_seedGenerator,
   const char* szSharedName, const void* pSharedInstanceOwner, ezArrayPtr<ezParticleEffectFloatParam> floatParams,
   ezArrayPtr<ezParticleEffectColorParam> colorParams)
 {
@@ -50,7 +50,7 @@ void ezParticleEffectController::Create(const ezParticleEffectResourceHandle& hE
   ezParticleEffectHandle hNewEffect;
   if (pModule != nullptr && hEffectResource.IsValid())
   {
-    hNewEffect = pModule->CreateEffectInstance(hEffectResource, uiRandomSeed, szSharedName, m_pSharedInstanceOwner, floatParams, colorParams);
+    hNewEffect = pModule->CreateEffectInstance(hEffectResource, uiRandomSeed, ref_seedGenerator, szSharedName, m_pSharedInstanceOwner, floatParams, colorParams);
   }
 
   Invalidate();
