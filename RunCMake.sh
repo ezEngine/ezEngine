@@ -108,7 +108,7 @@ verlt() {
 PACKAGE_MANAGER=apt
 INSTALL_COMMAND=install
 FORCE_INSTALL=-y
-if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
+if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" -o "$Version" = "27" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
   packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
 
   # The Jinja2 copy bundled with OpenXR is incompatible with the MarkupSafe version installed on Mint.
@@ -117,7 +117,7 @@ if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o 
     packages+=(python3-jinja2)
   fi
 
-  if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a "$Version" = "22" ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
+  if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "22" -o "$Version" = "27" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
     packages+=(libtinfo6)
   else
     packages+=(libtinfo5)
@@ -135,6 +135,7 @@ else
   >&2 echo "  * Ubuntu 26"
   >&2 echo "  * Linux Mint 21"
   >&2 echo "  * Linux Mint 22"
+  >&2 echo "  * Linux Mint 27"
   >&2 echo "  * Arch Linux"
   >&2 echo "Yours is: $Issue"
 
