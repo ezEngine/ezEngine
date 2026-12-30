@@ -6,7 +6,7 @@
  * CDockContainerWidget
  *****************************************************************************/
 ads--CDockContainerWidget {
-        background: palette(dark);
+        background: palette(window);
 }
 
 
@@ -101,7 +101,7 @@ ads--CDockWidgetTab[activeTab="true"] {
 }
 
 ads--CDockWidgetTab QLabel {
-        color: palette(dark);
+        color: palette(text);
 }
 
 ads--CDockWidgetTab[activeTab="true"] QLabel {
@@ -148,7 +148,7 @@ ads--CDockWidgetTab[focused="true"] > #tabCloseButton:pressed {
 }
 
 ads--CDockWidgetTab[focused="true"] QLabel {
-        color: palette(light);
+        color: palette(highlighted-text);
 }
 
 
@@ -250,7 +250,7 @@ ads--CFloatingDockContainer[isActiveWindow="true"] #floatingTitleMaximizeButton:
  *****************************************************************************/
 ads--CAutoHideTab {
         qproperty-iconSize: 16px 16px;/* this is optional in case you would like to change icon size*/
-        background: none;
+        background: palette(window);
         border: none;
         padding-left: 2px;
         padding-right: 0px;

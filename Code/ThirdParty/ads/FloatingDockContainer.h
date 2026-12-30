@@ -41,7 +41,8 @@
 #define tFloatingWidgetBase QWidget
 #endif
 
-class CDockingStateReader;
+QT_FORWARD_DECLARE_CLASS(CDockingStateReader);
+QT_FORWARD_DECLARE_CLASS(QMimeData)
 
 namespace ads
 {
@@ -51,7 +52,6 @@ struct DockManagerPrivate;
 class CDockAreaWidget;
 class CDockContainerWidget;
 class CDockWidget;
-class CDockManager;
 class CDockAreaTabBar;
 class CDockWidgetTab;
 struct DockWidgetTabPrivate;
@@ -59,11 +59,12 @@ class CDockAreaTitleBar;
 struct DockAreaTitleBarPrivate;
 class CFloatingWidgetTitleBar;
 class CDockingStateReader;
+class CFloatingDragPreview;
 
 /**
  * Pure virtual interface for floating widgets.
  * This interface is used for opaque and non-opaque undocking. If opaque
- * undocking is used, the a real CFloatingDockContainer widget will be created
+ * undocking is used, the real CFloatingDockContainer widget will be created
  */
 class ADS_EXPORT IFloatingWidget
 {
@@ -117,26 +118,63 @@ private:
 	friend class CDockWidget;
 	friend class CDockAreaWidget;
     friend class CFloatingWidgetTitleBar;
+	friend class CDockContainerWidget;
+
+	/**
+	 * Returns the floating widget that is transported in the mime data of
+	 * a drag and drop operation started by startPlatformDrag() and nullptr,
+	 * if the mime data does not contain a floating widget
+	 */
+	static CFloatingDockContainer* floatingWidgetFromMimeData(const QMimeData* MimeData);
+
+	/**
+	 * Records the drop candidate while a platform drag is hovering over a
+	 * dock container. Called from CDockContainerWidget::dragMoveEvent().
+	 * Some compositors (e.g. Mutter) do not deliver a drop event when the
+	 * dragged window overlaps the drop target. startPlatformDrag() then docks
+	 * the floating widget into the last recorded candidate, if the drag ended
+	 * over a valid drop area
+	 */
+	static void platformDragUpdateDropCandidate(CDockContainerWidget* Container,
+		const QPoint& GlobalPos, bool ValidDropArea);
+
+	/**
+	 * Marks the platform drag drop as handled by a delivered drop event, so
+	 * that startPlatformDrag() does not dock the floating widget a second time
+	 */
+	static void platformDragNotifyDropHandled();
+
+	/**
+	 * Wayland: returns the concatenated style sheets along the dock manager
+	 * parent chain. A floating widget has no parent widget on Wayland, so it
+	 * does not inherit the dock manager's effective style sheet through the
+	 * widget hierarchy and gets this style sheet applied explicitly instead
+	 * (an application wide qApp style sheet is still applied automatically by
+	 * Qt and is therefore not included here). Used at construction and when
+	 * the dock manager re-applies the style sheet after a style change.
+	 */
+	static QString waylandInheritedStyleSheet(QWidget* DockManager);
 
 private Q_SLOTS:
 	void onDockAreasAddedOrRemoved();
 	void onDockAreaCurrentChanged(int Index);
 
-protected:
+public:
 	/**
 	 * Starts floating at the given global position.
 	 * Use moveToGlobalPos() to move the widget to a new position
 	 * depending on the start position given in Pos parameter
 	 */
-	virtual void startFloating(const QPoint& DragStartMousePos, const QSize& Size,
+	void startFloating(const QPoint& DragStartMousePos, const QSize& Size,
         eDragState DragState, QWidget* MouseEventHandler) override;
 
 	/**
 	 * Call this function if you explicitly want to signal that dragging has
 	 * finished
 	 */
-	virtual void finishDragging() override;
+	void finishDragging() override;
 
+protected:
 	/**
 	 * This function deletes all dock widgets in it.
 	 * This functions should be called only from dock manager in its
@@ -153,12 +191,14 @@ protected:
         startFloating(DragStartMousePos, Size, DraggingInactive, nullptr);
 	}
 
+public:
 	/**
 	 * Moves the widget to a new position relative to the position given when
 	 * startFloating() was called
 	 */
 	void moveFloating() override;
 
+protected:
 	/**
 	 * Restores the state from given stream.
 	 * If Testing is true, the function only parses the data from the given
@@ -172,19 +212,26 @@ protected:
 	 */
     void updateWindowTitle();
 
-protected: // reimplements QWidget
-	virtual void changeEvent(QEvent *event) override;
-	virtual void closeEvent(QCloseEvent *event) override;
-	virtual void hideEvent(QHideEvent *event) override;
-	virtual void showEvent(QShowEvent *event) override;
+    // reimplements QWidget
+	void changeEvent(QEvent *event) override;
+	void closeEvent(QCloseEvent *event) override;
+	void hideEvent(QHideEvent *event) override;
+	void showEvent(QShowEvent *event) override;
 
 #ifdef Q_OS_MACOS
-	virtual bool event(QEvent *e) override;
-    virtual void moveEvent(QMoveEvent *event) override;
+	bool event(QEvent *e) override;
+    void moveEvent(QMoveEvent *event) override;
 #elif defined(Q_OS_UNIX)
-	virtual void moveEvent(QMoveEvent *event) override;
-	virtual void resizeEvent(QResizeEvent *event) override;
-	virtual bool event(QEvent *e) override;
+	void moveEvent(QMoveEvent *event) override;
+	void resizeEvent(QResizeEvent *event) override;
+	bool event(QEvent *e) override;
+
+	// Edge/corner resize support on Linux
+	void mousePressEvent(QMouseEvent *event) override;
+	void mouseMoveEvent(QMouseEvent *event) override;
+	void mouseReleaseEvent(QMouseEvent *event) override;
+	void leaveEvent(QEvent *event) override;
+	bool eventFilter(QObject *watched, QEvent *event) override;
 #endif
 
 #ifdef Q_OS_WIN
@@ -192,9 +239,9 @@ protected: // reimplements QWidget
 	 * Native event filter for handling WM_MOVING messages on Windows
 	 */
 #if (QT_VERSION < QT_VERSION_CHECK(6, 0, 0))
-    virtual bool nativeEvent(const QByteArray &eventType, void *message, long *result) override;
+    bool nativeEvent(const QByteArray &eventType, void *message, long *result) override;
 #else
-    virtual bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
+    bool nativeEvent(const QByteArray &eventType, void *message, qintptr *result) override;
 #endif
 #endif
 
@@ -237,6 +284,61 @@ public:
 	}
 
 	/**
+	 * Starts a compositor driven drag of the given floating widget on
+	 * Wayland.
+	 * Wayland neither reports the global cursor position nor allows clients
+	 * to move top level windows, so the mouse tracked dragging that is used
+	 * on the other platforms cannot work. Instead, this function executes a
+	 * QDrag with the MIME types that QWaylandDataDevice translates into an
+	 * xdg_toplevel_drag_v1 request, so the compositor moves the floating
+	 * widget with the cursor. The CDockContainerWidget drag and drop event
+	 * handlers show the drop overlays and dock the widget on drop.
+	 * GlobalPressPos is the mouse press position in global coordinates and
+	 * DragSource is the widget that received the mouse press event.
+	 * DragOffset, when non-null, is the surface-local point of the floating
+	 * widget that should stay under the cursor (the xdg_toplevel_drag attach
+	 * offset). It must be supplied for a freshly created floating window: on
+	 * Wayland such a window has no meaningful geometry yet, so deriving the
+	 * offset from GlobalPressPos via mapFromGlobal() would place it randomly.
+	 * When null (e.g. dragging an already-mapped floating window) the offset is
+	 * derived from GlobalPressPos.
+	 * The function blocks until the user drops or cancels the drag. It
+	 * returns Qt::MoveAction, if the floating widget was docked into a
+	 * drop area and Qt::IgnoreAction, if the floating widget was dropped
+	 * outside of any drop area and remains floating.
+	 */
+	static Qt::DropAction startPlatformDrag(CFloatingDockContainer* FloatingWidget,
+		const QPoint& GlobalPressPos, QWidget* DragSource,
+		const QPoint* DragOffset = nullptr);
+
+	/**
+	 * Wayland hybrid drag helper, shared by the tab and the title bar drag
+	 * paths. While the cursor stays inside SourceWindow the in-window Preview
+	 * is moved to GlobalPos and this returns true. Once the cursor leaves
+	 * SourceWindow the Preview is torn down without performing a drop and this
+	 * returns false - the caller then creates the real floating widget and
+	 * hands it to startPlatformDragForFloatingWidget(). Preview may be null.
+	 * If the window is not floatable and the cursor is outside the contained
+	 * source window, the preview drag operation will not be cancelled. It will
+	 * return true, leaving the preview window frozen until the cursor reenters
+	 * the source window or the drag operation is cancelled.
+	 */
+	static bool waylandMoveOrLeaveInWindowPreview(CFloatingDragPreview* Preview,
+		QWidget* SourceWindow, const QPoint& GlobalPos, const bool Floatable);
+
+	/**
+	 * Wayland hybrid drag helper, shared by the tab and the title bar drag
+	 * paths. Floats the freshly created FloatingWidget at the given Size and
+	 * starts the compositor driven platform drag, keeping GrabOffset (the
+	 * surface-local grab point) under the cursor. See startPlatformDrag() for
+	 * why the offset is passed explicitly instead of being derived from the
+	 * press position on Wayland.
+	 */
+	static Qt::DropAction startPlatformDragForFloatingWidget(
+		IFloatingWidget* FloatingWidget, const QPoint& GrabOffset,
+		const QSize& Size, const QPoint& GlobalGrabPos, QWidget* DragSource);
+
+	/**
 	 * This function returns true, if it can be closed.
 	 * It can be closed, if all dock widgets in all dock areas can be closed
 	 */
@@ -269,6 +371,11 @@ public:
 	 */
 	void finishDropOperation();
 
+	/**
+	 * Returns true while this floating widget is actively being dragged.
+	 */
+	bool isDraggingActive() const;
+
 #if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
     /**
 	 * This is a function that responds to FloatingWidgetTitleBar::maximizeRequest()
@@ -286,16 +393,19 @@ public:
 
 	/**
 	 * Maximizes the window.
+	 * Hides non-virtual method from QWidget.
 	 */
 	void showMaximized();
 
 	/**
 	 * Returns if the window is currently maximized or not.
+	 * Hides non-virtual method from QWidget.
 	 */
 	bool isMaximized() const;
 
 	/**
 	 * Patched show to prevent the window from appearing in the taskbar.
+	 * Hides non-virtual method from QWidget.
 	 */
 	void show();
 
@@ -304,6 +414,21 @@ public:
 	 * the floating widget has a QWidget based title bar
 	 */
 	bool hasNativeTitleBar();
+#endif
+
+#if defined(Q_OS_UNIX) && !defined(Q_OS_MACOS)
+	/**
+	 * Returns the resize grip width in pixels (for title bar edge detection).
+	 */
+	int gripWidth() const;
+
+private:
+	/// @brief Detects which window edge(s) or corner the mouse position is over.
+	[[nodiscard]] Qt::Edges edgesAt(const QPointF& pos) const;
+	/// @brief Updates the cursor shape based on the detected resize edges.
+	void updateCursorFor(Qt::Edges edges);
+	/// @brief Performs manual window resize when startSystemResize() is unavailable.
+	void performManualResize(const QPointF& globalPos);
 #endif
 }; // class FloatingDockContainer
 }
