@@ -27,6 +27,8 @@ ezQtMainWindow::ezQtMainWindow()
   setupUi(this);
 
   m_DockManager = new ads::CDockManager(this);
+  // The palette of the editor is made for the regular style sheet. By default the docking system would use another one for dark palettes.
+  m_DockManager->setColorSchemeMode(ads::CDockManager::ColorSchemeMode::Light);
   m_DockManager->setConfigFlags(
     static_cast<ads::CDockManager::ConfigFlags>(ads::CDockManager::DockAreaHasCloseButton | ads::CDockManager::DockAreaCloseButtonClosesTab |
                                                 ads::CDockManager::OpaqueSplitterResize | ads::CDockManager::AllTabsHaveCloseButton));
