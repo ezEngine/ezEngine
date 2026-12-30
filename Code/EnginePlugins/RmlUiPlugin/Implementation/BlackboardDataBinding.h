@@ -25,7 +25,7 @@ namespace ezRmlUiInternal
 
   class VariantDefinitionSet;
 
-  /// \brief Exposes an ezVariant that is nested inside an array or a dictionary. Read-only.
+  /// Exposes an ezVariant that is nested inside an array or a dictionary. Read-only.
   class VariantVariableDefinition final : public Rml::VariableDefinition
   {
   public:
@@ -44,7 +44,7 @@ namespace ezRmlUiInternal
 
   //////////////////////////////////////////////////////////////////
 
-  /// \brief Owns one VariantVariableDefinition per data variable type and hands out the matching
+  /// Owns one VariantVariableDefinition per data variable type and hands out the matching
   /// one for a given value, so that nested arrays and dictionaries can be traversed.
   ///
   /// This indirection is needed because Rml::VariableDefinition::Type() is fixed at construction
@@ -54,7 +54,7 @@ namespace ezRmlUiInternal
   public:
     VariantDefinitionSet();
 
-    /// \brief Returns a DataVariable that exposes the given value with the matching definition.
+    /// Returns a DataVariable that exposes the given value with the matching definition.
     /// The value has to outlive the returned DataVariable.
     Rml::DataVariable GetDefinition(const ezVariant& value) const;
 
@@ -66,7 +66,7 @@ namespace ezRmlUiInternal
 
   //////////////////////////////////////////////////////////////////
 
-  /// \brief Exposes a top level blackboard entry.
+  /// Exposes a top level blackboard entry.
   class BlackboardVariableDefinition final : public Rml::VariableDefinition
   {
   public:
