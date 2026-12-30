@@ -17,23 +17,6 @@ ezCVarBool cvar_PhysicsReactionsVisDiscardedImpacts("Jolt.Reactions.VisDiscarded
 ezCVarBool cvar_PhysicsReactionsVisSlides("Jolt.Reactions.VisSlides", false, ezCVarFlags::Default, "Visualize active slide reactions.");
 ezCVarBool cvar_PhysicsReactionsVisRolls("Jolt.Reactions.VisRolls", false, ezCVarFlags::Default, "Visualize active roll reactions.");
 
-void ezJoltContactListener::RemoveTrigger(const ezJoltTriggerComponent* pTrigger)
-{
-  EZ_LOCK(m_TriggerMutex);
-
-  for (auto it = m_Trigs.GetIterator(); it.IsValid();)
-  {
-    if (it.Value().m_pTrigger == pTrigger)
-    {
-      it = m_Trigs.Remove(it);
-    }
-    else
-    {
-      ++it;
-    }
-  }
-}
-
 EZ_ALWAYS_INLINE bool OnDebrisContact(const JPH::Body& body1, const JPH::Body& body2, JPH::ContactSettings& ref_settings)
 {
   // one-way physics for debris
@@ -109,6 +92,13 @@ void ezJoltContactListener::OnContact(const JPH::Body& body0, const JPH::Body& b
 
     ref_settings.mCombinedRestitution = ezMath::Max(fRes0, fRes1);
     ref_settings.mCombinedFriction = ezMath::Sqrt(fFri0 * fFri1);
+
+    // Characters apply their weight as an impulse every step, which on light objects is large enough to be treated as an impact.
+    // With restitution on their persistent contacts, such objects would constantly jitter while being stood on.
+    if (bPersistent && (IsCharacterStandingOn(body0) || IsCharacterStandingOn(body1)))
+    {
+      ref_settings.mCombinedRestitution = 0.0f;
+    }
   }
 
   m_ContactEvents.m_pWorld = m_pWorld;
@@ -242,6 +232,29 @@ void ezJoltContactListener::DeactivateTrigger(ezUInt64 uiBody1id, ezUInt64 uiBod
       m_Trigs.Remove(itTrig);
     }
   }
+}
+
+void ezJoltContactListener::RemoveTrigger(const ezJoltTriggerComponent* pTrigger)
+{
+  EZ_LOCK(m_TriggerMutex);
+
+  for (auto it = m_Trigs.GetIterator(); it.IsValid();)
+  {
+    if (it.Value().m_pTrigger == pTrigger)
+    {
+      it = m_Trigs.Remove(it);
+    }
+    else
+    {
+      ++it;
+    }
+  }
+}
+
+bool ezJoltContactListener::IsCharacterStandingOn(const JPH::Body& body) const
+{
+  // characters mostly stand on static geometry, which must not affect the other objects that touch it
+  return body.IsDynamic() && m_CharacterGroundBodies.Contains(body.GetID().GetIndexAndSequenceNumber());
 }
 
 //////////////////////////////////////////////////////////////////////////

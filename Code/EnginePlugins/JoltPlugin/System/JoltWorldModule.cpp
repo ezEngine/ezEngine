@@ -4,6 +4,7 @@
 #include <Foundation/Types/TagRegistry.h>
 #include <GameEngine/Physics/CollisionFilter.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <JoltPlugin/Actors/JoltDynamicActorComponent.h>
 #include <JoltPlugin/Actors/JoltHeightfieldColliderComponent.h>
 #include <JoltPlugin/Actors/JoltQueryShapeActorComponent.h>
@@ -774,6 +775,7 @@ void ezJoltWorldModule::StartSimulation(const ezWorldModule::UpdateContext& cont
   ApplyImpulses();
   UpdateForces();
   UpdateConstraints();
+  UpdateCharacterGroundBodies();
 
   m_SimulateTaskGroupId = ezTaskSystem::StartSingleTask(m_pSimulateTask, ezTaskPriority::EarlyThisFrame);
 }
@@ -988,6 +990,22 @@ void ezJoltWorldModule::UpdateConstraints()
   }
 
   m_RequireUpdate.Clear();
+}
+
+void ezJoltWorldModule::UpdateCharacterGroundBodies()
+{
+  auto& groundBodies = GetContactListener()->m_CharacterGroundBodies;
+  groundBodies.Clear();
+
+  for (const ezJoltCharacterControllerComponent* pCharacter : m_ActiveCharacters)
+  {
+    const JPH::BodyID bodyId = pCharacter->GetJoltCharacter()->GetGroundBodyID();
+
+    if (!bodyId.IsInvalid())
+    {
+      groundBodies.Insert(bodyId.GetIndexAndSequenceNumber());
+    }
+  }
 }
 
 ezAtomicInteger32 s_iColMeshVisGeoCounter;

@@ -222,6 +222,8 @@ private:
 
   void UpdateConstraints();
 
+  void UpdateCharacterGroundBodies();
+
   ezTime CalculateUpdateSteps();
 
   void DebugDrawGeometry();
