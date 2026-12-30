@@ -7,7 +7,13 @@ ez_requires_qt()
 # Get the name of this folder as the project name
 get_filename_component(PROJECT_NAME ${CMAKE_CURRENT_SOURCE_DIR} NAME_WE)
 
-ez_create_target(LIBRARY ${PROJECT_NAME} NO_EZ_PREFIX)
+if(EZ_CMAKE_PLATFORM_LINUX)
+  ez_create_target(LIBRARY ${PROJECT_NAME} NO_EZ_PREFIX)
+else()
+  # The code in this folder uses members of CFloatingDockContainer that only exist on Linux, so it doesn't compile on other platforms.
+  ez_create_target(LIBRARY ${PROJECT_NAME} NO_EZ_PREFIX EXCLUDE_FOLDER_FOR_UNITY linux)
+  set_source_files_properties(${CMAKE_CURRENT_SOURCE_DIR}/linux/FloatingWidgetTitleBar.cpp PROPERTIES HEADER_FILE_ONLY TRUE)
+endif()
 
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -20,7 +26,6 @@ else()
 endif()
 
 set (MOC_FILES
-  ${CMAKE_CURRENT_SOURCE_DIR}/linux/FloatingWidgetTitleBar.h
   ${CMAKE_CURRENT_SOURCE_DIR}/DockAreaTabBar.h
   ${CMAKE_CURRENT_SOURCE_DIR}/DockAreaTitleBar.h
   ${CMAKE_CURRENT_SOURCE_DIR}/DockAreaTitleBar_p.h
@@ -41,6 +46,9 @@ set (MOC_FILES
   ${CMAKE_CURRENT_SOURCE_DIR}/AutoHideSideBar.h
   ${CMAKE_CURRENT_SOURCE_DIR}/AutoHideDockContainer.h
   )
+if(EZ_CMAKE_PLATFORM_LINUX)
+  list(APPEND MOC_FILES ${CMAKE_CURRENT_SOURCE_DIR}/linux/FloatingWidgetTitleBar.h)
+endif()
 ez_qt_wrap_target_moc_files(${PROJECT_NAME} "${MOC_FILES}")
 
 if(EZ_CMAKE_COMPILER_MSVC)

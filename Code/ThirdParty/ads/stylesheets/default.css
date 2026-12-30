@@ -18,7 +18,7 @@ ads--CDockContainerWidget > QSplitter {
 }
 
 ads--CDockContainerWidget ads--CDockSplitter::handle {
-    background: palette(dark);
+	background: palette(window);
 }
 
 
@@ -35,7 +35,7 @@ ads--CTitleBarButton {
 
 
 #tabsMenuButton::menu-indicator {
-        image: none;
+    image: url(:/ads/images/tabs-menu-button.svg);
 }
 
 #tabsMenuButton {
@@ -75,7 +75,7 @@ ads--CDockWidgetTab[activeTab="true"] {
 }
 
 ads--CDockWidgetTab QLabel {
-	color: palette(text);
+	color: palette(foreground);
 }
 
 ads--CDockWidgetTab[activeTab="true"] QLabel {
@@ -111,8 +111,8 @@ ads--CDockWidgetTab[activeTab="true"] QLabel {
  * CDockWidget
  *****************************************************************************/
 ads--CDockWidget {
-	background: palette(light);
-	border-color: palette(light);
+	background: palette(dark);
+	border-color: palette(dark);
 	border-style: solid;
 	border-width: 1px 0 0 0;
 }
@@ -136,7 +136,7 @@ QScrollArea#dockWidgetScrollArea {
  *****************************************************************************/
 ads--CAutoHideTab {
 	qproperty-iconSize: 16px 16px;/* this is optional in case you would like to change icon size*/
-	background: palette(window);
+	background: none;
 	border: none;
 	padding-left: 2px;
 	padding-right: 0px;
