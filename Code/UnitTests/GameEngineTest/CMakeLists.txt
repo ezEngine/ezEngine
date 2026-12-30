@@ -25,6 +25,13 @@ if (EZ_3RDPARTY_KRAUT_SUPPORT)
   )
 endif()
 
+if (EZ_3RDPARTY_JOLT_SUPPORT)
+  target_link_libraries(${PROJECT_NAME}
+    PUBLIC
+    JoltPlugin
+  )
+endif()
+
 if (EZ_3RDPARTY_ANGELSCRIPT_SUPPORT)
   target_link_libraries(${PROJECT_NAME}
     PUBLIC

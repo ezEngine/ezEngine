@@ -28,5 +28,9 @@
       "Bash(python Utilities/Scripts/ezddl.py type *)",
       "Bash(python Utilities/Scripts/ezddl.py example *)"
     ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }

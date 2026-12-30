@@ -77,7 +77,7 @@ protected:
 
   void InitializeAnimationPose();
 
-  void MapModelSpacePoseToSkinningSpace(const ezHashTable<ezHashedString, ezMeshResourceDescriptor::BoneData>& bones, const ezSkeleton& skeleton, ezArrayPtr<const ezMat4> modelSpaceTransforms, ezBoundingBox* bounds);
+  void MapModelSpacePoseToSkinningSpace(const ezHashTable<ezHashedString, ezMeshResourceDescriptor::BoneData>& bones, const ezSkeleton& skeleton, ezArrayPtr<const ezMat4> modelSpaceTransforms, float fMaxBoneVertexOffset, ezBoundingBox* bounds);
 
   ezTransform m_RootTransform = ezTransform::MakeIdentity();
   ezBoundingBox m_MaxBounds;

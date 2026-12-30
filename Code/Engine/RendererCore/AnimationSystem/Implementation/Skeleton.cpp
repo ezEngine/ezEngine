@@ -24,6 +24,7 @@ ezSkeleton::ezSkeleton(ezSkeleton&& rhs)
 
 void ezSkeleton::operator=(ezSkeleton&& rhs)
 {
+  m_BoneDirection = rhs.m_BoneDirection;
   m_Joints = std::move(rhs.m_Joints);
   m_pOzzSkeleton = std::move(rhs.m_pOzzSkeleton);
 }

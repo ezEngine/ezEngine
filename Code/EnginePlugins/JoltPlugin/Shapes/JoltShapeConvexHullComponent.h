@@ -38,8 +38,16 @@ public:
 
   ezJoltMeshResourceHandle GetMesh() const { return m_hCollisionMesh; }
 
+  /// Uses the convex hull of the given points as the shape, instead of a collision mesh.
+  ///
+  /// This is meant for shapes that are created by code. It has to be called before the actor is initialized.
+  /// The hull is computed every time the shape is created, so prefer a collision mesh, if possible.
+  /// The points are not serialized and they are not considered by ExtractGeometry().
+  void SetCustomVertices(ezArrayPtr<const ezVec3> vertices);
+
 protected:
   void OnUpdateLocalBounds(ezMsgUpdateLocalBounds& msg) const;
 
   ezJoltMeshResourceHandle m_hCollisionMesh;
+  ezDynamicArray<ezVec3> m_CustomVertices;
 };

@@ -129,7 +129,7 @@ void ezAnimatedMeshComponent::InitializeAnimationPose()
 }
 
 
-void ezAnimatedMeshComponent::MapModelSpacePoseToSkinningSpace(const ezHashTable<ezHashedString, ezMeshResourceDescriptor::BoneData>& bones, const ezSkeleton& skeleton, ezArrayPtr<const ezMat4> modelSpaceTransforms, ezBoundingBox* bounds)
+void ezAnimatedMeshComponent::MapModelSpacePoseToSkinningSpace(const ezHashTable<ezHashedString, ezMeshResourceDescriptor::BoneData>& bones, const ezSkeleton& skeleton, ezArrayPtr<const ezMat4> modelSpaceTransforms, float fMaxBoneVertexOffset, ezBoundingBox* bounds)
 {
   auto boneTransforms = m_SkinningState.GetOrCreateBoneTransformsForWriting(*this, bones.GetCount());
 
@@ -142,7 +142,12 @@ void ezAnimatedMeshComponent::MapModelSpacePoseToSkinningSpace(const ezHashTable
       if (uiJointIdx == ezInvalidJointIndex)
         continue;
 
-      bounds->ExpandToInclude(modelSpaceTransforms[uiJointIdx].GetTranslationVector());
+      // The maximum vertex offset is a distance in the local space of a bone, so it has to be scaled the same way as the bone.
+      // These are the extents of the box around a sphere with that radius, after the (potentially non-uniform) bone transform was applied to it.
+      const ezMat4& mBone = modelSpaceTransforms[uiJointIdx];
+      const ezVec3 vExtents = ezVec3(mBone.GetRow(0).GetAsVec3().GetLength(), mBone.GetRow(1).GetAsVec3().GetLength(), mBone.GetRow(2).GetAsVec3().GetLength()) * fMaxBoneVertexOffset;
+
+      bounds->ExpandToInclude(ezBoundingBox::MakeFromCenterAndHalfExtents(mBone.GetTranslationVector(), vExtents));
       boneTransforms[itBone.Value().m_uiBoneIndex] = modelSpaceTransforms[uiJointIdx] * itBone.Value().m_GlobalInverseRestPoseMatrix;
     }
   }
@@ -221,7 +226,7 @@ void ezAnimatedMeshComponent::OnAnimationPoseUpdated(ezMsgAnimationPoseUpdated& 
 
   ezBoundingBox poseBounds;
   poseBounds = ezBoundingBox::MakeInvalid();
-  MapModelSpacePoseToSkinningSpace(pMesh->m_Bones, *msg.m_pSkeleton, msg.m_ModelTransforms, &poseBounds);
+  MapModelSpacePoseToSkinningSpace(pMesh->m_Bones, *msg.m_pSkeleton, msg.m_ModelTransforms, pMesh->m_fMaxBoneVertexOffset, &poseBounds);
 
   if (poseBounds.IsValid() && (!m_MaxBounds.IsValid() || !m_MaxBounds.Contains(poseBounds)))
   {
@@ -269,13 +274,7 @@ ezResult ezAnimatedMeshComponent::GetLocalBounds(ezBoundingBoxSphere& bounds, bo
   if (!m_MaxBounds.IsValid() || !m_hMesh.IsValid())
     return EZ_FAILURE;
 
-  ezResourceLock<ezMeshResource> pMesh(m_hMesh, ezResourceAcquireMode::BlockTillLoaded);
-  if (pMesh.GetAcquireResult() != ezResourceAcquireResult::Final)
-    return EZ_FAILURE;
-
-  ezBoundingBox bbox = m_MaxBounds;
-  bbox.Grow(ezVec3(pMesh->m_fMaxBoneVertexOffset));
-  bounds = ezBoundingBoxSphere::MakeFromBox(bbox);
+  bounds = ezBoundingBoxSphere::MakeFromBox(m_MaxBounds);
   bounds.Transform(m_RootTransform.GetAsMat4());
   return EZ_SUCCESS;
 }

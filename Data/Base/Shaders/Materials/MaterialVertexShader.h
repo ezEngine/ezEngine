@@ -32,24 +32,31 @@ float GetVertexDepthBias();
 
 #if defined(USE_SKINNING)
 
-float3 SkinPosition(float3 ObjectSpacePosition, float4 BoneWeights, uint4 BoneIndices)
+float3x4 GetSkinningMatrix(float4 BoneWeights, uint4 BoneIndices)
 {
-  float3 OutPos = mul(TransformToMatrix(skinningTransforms[BoneIndices.x]), float4(ObjectSpacePosition, 1.0)).xyz * BoneWeights.x;
-  OutPos += mul(TransformToMatrix(skinningTransforms[BoneIndices.y]), float4(ObjectSpacePosition, 1.0)).xyz * BoneWeights.y;
-  OutPos += mul(TransformToMatrix(skinningTransforms[BoneIndices.z]), float4(ObjectSpacePosition, 1.0)).xyz * BoneWeights.z;
-  OutPos += mul(TransformToMatrix(skinningTransforms[BoneIndices.w]), float4(ObjectSpacePosition, 1.0)).xyz * BoneWeights.w;
+  float3x4 result = (float3x4)0;
 
-  return OutPos;
+  [unroll] for (uint i = 0; i < 4; ++i)
+  {
+    Transform bone = skinningTransforms[BoneIndices[i]];
+    result += float3x4(bone.r0, bone.r1, bone.r2) * BoneWeights[i];
+  }
+
+  return result;
 }
 
-float3 SkinDirection(float3 ObjectSpaceDirection, float4 BoneWeights, uint4 BoneIndices)
+// Bones can have non-uniform scale, therefore normals have to be transformed with the inverse transpose of the matrix.
+// The cofactor matrix is the inverse transpose multiplied by the determinant. It doesn't need a division.
+// If the matrix flattens the geometry (scale of zero along an axis), only normals with a component along that axis have a valid result, all others become zero.
+// MirrorSign has to be -1 for matrices with a negative determinant, which would otherwise flip the normal.
+// The result is not normalized.
+float3 SkinNormal(float3 ObjectSpaceNormal, float3x3 SkinningMatrix, float MirrorSign)
 {
-  float3 OutDir = mul(TransformToRotation(skinningTransforms[BoneIndices.x]), ObjectSpaceDirection) * BoneWeights.x;
-  OutDir += mul(TransformToRotation(skinningTransforms[BoneIndices.y]), ObjectSpaceDirection) * BoneWeights.y;
-  OutDir += mul(TransformToRotation(skinningTransforms[BoneIndices.z]), ObjectSpaceDirection) * BoneWeights.z;
-  OutDir += mul(TransformToRotation(skinningTransforms[BoneIndices.w]), ObjectSpaceDirection) * BoneWeights.w;
+  float3 c0 = cross(SkinningMatrix[1], SkinningMatrix[2]);
+  float3 c1 = cross(SkinningMatrix[2], SkinningMatrix[0]);
+  float3 c2 = cross(SkinningMatrix[0], SkinningMatrix[1]);
 
-  return OutDir;
+  return mul(float3x3(c0, c1, c2), ObjectSpaceNormal) * MirrorSign;
 }
 
 #endif
@@ -73,7 +80,9 @@ VS_OUT FillVertexData(VS_IN Input)
 #endif
 
 #if defined(USE_SKINNING)
-  objectPosition = SkinPosition(objectPosition, Input.BoneWeights, Input.BoneIndices + Input.DataOffsets.w);
+  float3x4 skinningMatrix = GetSkinningMatrix(Input.BoneWeights, Input.BoneIndices + Input.DataOffsets.w);
+  float skinningMirrorSign = determinant((float3x3)skinningMatrix) < 0.0 ? -1.0 : 1.0;
+  objectPosition = mul(skinningMatrix, float4(objectPosition, 1.0));
 #endif
 
   VS_OUT Output;
@@ -95,7 +104,7 @@ VS_OUT FillVertexData(VS_IN Input)
   float3 normal = Input.Normal * 2.0 - 1.0;
 
 #  if defined(USE_SKINNING)
-  normal = SkinDirection(normal, Input.BoneWeights, Input.BoneIndices + Input.DataOffsets.w);
+  normal = SkinNormal(normal, (float3x3)skinningMatrix, skinningMirrorSign);
 #  endif
 
   Output.Normal = normalize(mul(objectToWorldNormal, normal));
@@ -105,10 +114,13 @@ VS_OUT FillVertexData(VS_IN Input)
   float3 tangent = Input.Tangent.xyz * 2.0 - 1.0;
 
 #  if defined(USE_SKINNING)
-  tangent = SkinDirection(tangent, Input.BoneWeights, Input.BoneIndices + Input.DataOffsets.w);
+  tangent = mul((float3x3)skinningMatrix, tangent);
 #  endif
 
   float handednessCorrection = Input.Tangent.w * 2.0 - 1.0;
+#  if defined(USE_SKINNING)
+  handednessCorrection *= skinningMirrorSign; // mirroring bones change the handedness of the tangent space
+#  endif
   float3 bitangent = cross(normal, tangent) * handednessCorrection;
 
   Output.Tangent = normalize(mul(objectToWorldNormal, tangent));

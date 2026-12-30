@@ -7,6 +7,7 @@
 #include <JoltPlugin/Components/JoltHitboxComponent.h>
 #include <JoltPlugin/Shapes/JoltShapeBoxComponent.h>
 #include <JoltPlugin/Shapes/JoltShapeCapsuleComponent.h>
+#include <JoltPlugin/Shapes/JoltShapeConvexHullComponent.h>
 #include <JoltPlugin/Shapes/JoltShapeSphereComponent.h>
 #include <JoltPlugin/System/JoltWorldModule.h>
 #include <RendererCore/AnimationSystem/Declarations.h>
@@ -238,6 +239,19 @@ void ezJoltHitboxComponent::CreatePhysicsShapes(const ezSkeletonResourceHandle& 
       ezJoltShapeCapsuleComponent::CreateComponent(pGO, pShapeComp);
       pShapeComp->SetRadius(geo.m_Transform.m_vScale.z);
       pShapeComp->SetHeight(geo.m_Transform.m_vScale.x);
+    }
+    else if (geo.m_Type == ezSkeletonJointGeometryType::ConvexMesh)
+    {
+      // the vertices are already relative to the bone
+      shape.m_vOffsetPos.SetZero();
+      shape.m_qOffsetRot.SetIdentity();
+
+      ezTempHybridArray<ezVec3, 256> vertices;
+      desc.ComputeConvexVerticesInJointSpace(geo, vertices);
+
+      ezJoltShapeConvexHullComponent* pShapeComp = nullptr;
+      ezJoltShapeConvexHullComponent::CreateComponent(pGO, pShapeComp);
+      pShapeComp->SetCustomVertices(vertices);
     }
     else
     {
