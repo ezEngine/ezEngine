@@ -1,0 +1,76 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+
+CAMERA_MODE
+
+[RENDERSTATE]
+
+DepthTest = false
+DepthTestFunc = CompareFunc_Greater
+DepthWrite = false
+CullMode = CullMode_None
+
+[VERTEXSHADER]
+
+#include <Shaders/Pipeline/FullscreenTriangleVertexShader.h>
+
+[PIXELSHADER]
+
+#include <Shaders/Pipeline/FullscreenTriangleInterpolator.h>
+#include <Shaders/Common/Common.h>
+#include <Shaders/Common/GlobalConstants.h>
+#include <Shaders/Common/ObjectConstants.h>
+#include "ContrastAdaptiveSharpeningConstants.h"
+
+Texture2DArray Input;
+
+float4 main(PS_IN input) : SV_Target
+{
+    uint2 pixelCoord = uint2(input.Position.x, input.Position.y);
+
+    // Fetch local neighborhood to determin sharpening weight.
+    //   a
+    // b c d
+    //   e
+
+    float3 sampleA = Input.Load(int4(pixelCoord.x,   pixelCoord.y-1,0,0)).rgb;
+    float3 sampleB = Input.Load(int4(pixelCoord.x-1, pixelCoord.y,  0,0)).rgb;
+    float3 sampleC = Input.Load(int4(pixelCoord.x,   pixelCoord.y,  0,0)).rgb;
+    float3 sampleD = Input.Load(int4(pixelCoord.x+1, pixelCoord.y,  0,0)).rgb;
+    float3 sampleE = Input.Load(int4(pixelCoord.x,   pixelCoord.y+1,0,0)).rgb;
+
+    float lumA = GetLuminance(sampleA);
+    float lumB = GetLuminance(sampleB);
+    float lumC = GetLuminance(sampleC);
+    float lumD = GetLuminance(sampleD);
+    float lumE = GetLuminance(sampleE);
+
+    // Get the min and max. Just use the green channel for luminance.
+    float minLum = min(min(lumA, lumB), min(lumC, min(lumD, lumE)));
+    float maxLum = max(max(lumA, lumB), max(lumC, max(lumD, lumE)));
+
+    float dMinLum = minLum; // Distance from 0 to minimum
+    float dMaxLum = 1.0 - maxLum; // Distance from 1 to the maximum
+
+    // baseSharpening is higher when local contrast is lower to avoid over-sharpening.
+    float baseSharpening = min(dMinLum, dMaxLum) / max(maxLum, 0.0001);
+    baseSharpening = sqrt(baseSharpening); // bias towards more sharpening
+
+    // Negative weights for sharpening effect, center pixel is always weighted 1.
+    float developerMaximum = lerp(-0.125, -0.2, SharpeningStrength);
+    float weight = baseSharpening * developerMaximum;
+    float totalWeight = weight * 4 + 1.0;
+
+    float3 output =
+    (
+        sampleA * weight +
+        sampleB * weight +
+        sampleC          +
+        sampleD * weight +
+        sampleE * weight
+    ) / totalWeight;
+
+    return float4(output, 1.0);
+}
