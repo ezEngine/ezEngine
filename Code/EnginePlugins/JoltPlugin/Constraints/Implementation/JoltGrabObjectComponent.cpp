@@ -134,7 +134,7 @@ bool ezJoltGrabObjectComponent::FindNearbyObject(ezGameObject*& out_pObject, ezT
   // If we hit a non-kinematic dynamic actor try to find a grab point.
   // If we don't have an dynamic actor or it is kinematic still report the hit so it can be used for other interactions like buttons etc.
   const ezJoltDynamicActorComponent* pActorComp = nullptr;
-  if (pActorObj->TryGetComponentOfBaseType(pActorComp) && !pActorComp->GetKinematic() && !IsCharacterStandingOnActor(pActorComp))
+  if (pActorObj->TryGetComponentOfBaseType(pActorComp) && !pActorComp->GetKinematic())
   {
     if (DetermineGrabPoint(pActorComp, out_localGrabPoint).Failed())
       return false;
