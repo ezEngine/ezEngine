@@ -54,6 +54,20 @@ void ezJoltCharacterControllerComponent::ClearObjectToIgnore()
   m_BodyFilter.ClearFilter();
 }
 
+ezUInt32 ezJoltCharacterControllerComponent::GetGroundBodyID() const
+{
+  static_assert(JPH::BodyID::cInvalidBodyID == ezInvalidIndex);
+
+  if (m_pCharacter == nullptr || !m_pCharacter->IsSupported())
+    return ezInvalidIndex;
+
+  // when in air, touching a vertical surface is also reported as (steep) ground
+  if (m_pCharacter->GetGroundNormal().Dot(m_pCharacter->GetUp()) < 0.1f)
+    return ezInvalidIndex;
+
+  return m_pCharacter->GetGroundBodyID().GetIndexAndSequenceNumber();
+}
+
 void ezJoltCharacterControllerComponent::SerializeComponent(ezWorldWriter& inout_stream) const
 {
   SUPER::SerializeComponent(inout_stream);

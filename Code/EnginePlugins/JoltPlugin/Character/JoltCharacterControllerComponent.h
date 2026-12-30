@@ -67,6 +67,11 @@ public:
   /// \see SetObjectToIgnore()
   void ClearObjectToIgnore();
 
+  /// Returns the Jolt body ID of the object that the character currently stands on, or ezInvalidIndex if there is none.
+  ///
+  /// Merely touching a body, e.g. from the side, doesn't count.
+  ezUInt32 GetGroundBodyID() const;
+
 public:
   /// The collision layer determines with which other actors this actor collides. \see ezJoltActorComponent
   ezUInt8 m_uiCollisionLayer = 0; // [ property ]

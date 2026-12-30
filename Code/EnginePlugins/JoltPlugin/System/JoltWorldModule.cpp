@@ -4,7 +4,6 @@
 #include <Foundation/Types/TagRegistry.h>
 #include <GameEngine/Physics/CollisionFilter.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
-#include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <JoltPlugin/Actors/JoltDynamicActorComponent.h>
 #include <JoltPlugin/Actors/JoltHeightfieldColliderComponent.h>
 #include <JoltPlugin/Actors/JoltQueryShapeActorComponent.h>
@@ -999,11 +998,11 @@ void ezJoltWorldModule::UpdateCharacterGroundBodies()
 
   for (const ezJoltCharacterControllerComponent* pCharacter : m_ActiveCharacters)
   {
-    const JPH::BodyID bodyId = pCharacter->GetJoltCharacter()->GetGroundBodyID();
+    const ezUInt32 uiBodyID = pCharacter->GetGroundBodyID();
 
-    if (!bodyId.IsInvalid())
+    if (uiBodyID != ezInvalidIndex)
     {
-      groundBodies.Insert(bodyId.GetIndexAndSequenceNumber());
+      groundBodies.Insert(uiBodyID);
     }
   }
 }
