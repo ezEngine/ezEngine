@@ -7,6 +7,10 @@
 #include <Texture/Image/Image.h>
 #include <Texture/Image/ImageUtils.h>
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+#  include <GuiFoundation/UIServices/WaylandUtils_Linux.h>
+#endif
+
 #ifdef BUILDSYSTEM_ENABLE_LUA_SUPPORT
 
 int lua_SetColor(lua_State* s)
@@ -158,9 +162,35 @@ void ezQtEditorApp::InitQt(int iArgc, char** pArgv)
   }
   else
   {
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+    // Qt chooses the platform by the type of the desktop session, but it has to be the one that the engine is built for.
+    // An X11 build also works in a Wayland session, through XWayland.
+#  if defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+    constexpr const char* szDisplayVariable = "WAYLAND_DISPLAY";
+    constexpr const char* szPlatform = "wayland";
+#  else
+    constexpr const char* szDisplayVariable = "DISPLAY";
+    constexpr const char* szPlatform = "xcb";
+#  endif
+    if (!qEnvironmentVariableIsSet("QT_QPA_PLATFORM") && qEnvironmentVariableIsSet(szDisplayVariable))
+    {
+      qputenv("QT_QPA_PLATFORM", szPlatform);
+    }
+#endif
+
     m_iArgc = iArgc;
     m_pQtApplication = new QApplication(m_iArgc, pArgv);
     m_pQtApplication->setProperty("Shared", QVariant::fromValue((int)1));
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+    if (ezQtWaylandUtils::IsWayland())
+    {
+      // By default Qt also gives all siblings of a native widget their own native window, including all of their parents.
+      // On Wayland each one is a separate surface and Qt places them incorrectly, if the window has client side decorations.
+      QCoreApplication::setAttribute(Qt::AA_DontCreateNativeWidgetSiblings);
+    }
+#endif
+
     // Locale fixes required by various third party libraries like RmlGui.
     QLocale::setDefault(QLocale::C);
     const char* locales[] = {"C.UTF-8", "C.utf8", "UTF-8"};

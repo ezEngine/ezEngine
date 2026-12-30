@@ -56,6 +56,11 @@ void ezVulkanDispatchContext::InitDevice(vk::Device device, const void* pExtensi
     vkGetSemaphoreFdKHR = (PFN_vkGetSemaphoreFdKHR)device.getProcAddr("vkGetSemaphoreFdKHR");
     vkImportSemaphoreFdKHR = (PFN_vkImportSemaphoreFdKHR)device.getProcAddr("vkImportSemaphoreFdKHR");
   }
+
+  if (extensions.m_bImageDrmFormatModifier)
+  {
+    vkGetImageDrmFormatModifierPropertiesEXT = (PFN_vkGetImageDrmFormatModifierPropertiesEXT)device.getProcAddr("vkGetImageDrmFormatModifierPropertiesEXT");
+  }
 #elif EZ_ENABLED(EZ_PLATFORM_WINDOWS)
   if (extensions.m_bExternalMemoryWin32)
   {

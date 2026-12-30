@@ -10,6 +10,11 @@
 #include <QLabel>
 #include <QTimer>
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+#  include <EditorFramework/DocumentWindow/Implementation/Linux/WaylandViewport_Linux.h>
+#  include <GuiFoundation/UIServices/WaylandUtils_Linux.h>
+#endif
+
 ezUInt32 ezQtEngineViewWidget::s_uiNextViewID = 0;
 
 ezQtEngineViewWidget::InteractionContext ezQtEngineViewWidget::s_InteractionContext;
@@ -38,6 +43,10 @@ public:
     setMinimumSize(64, 64); // prevent the window from becoming zero sized, otherwise the rendering code may crash
 
     setAttribute(Qt::WA_PaintOnScreen, true);
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+    // Every native widget is a separate surface on Wayland. Only the viewport itself needs one, not all of its parents.
+    setAttribute(Qt::WA_DontCreateNativeAncestors, ezQtWaylandUtils::IsWayland());
+#endif
     setAttribute(Qt::WA_NativeWindow, true);
     setAttribute(Qt::WA_NoSystemBackground);
   }
@@ -100,6 +109,11 @@ ezQtEngineViewWidget::~ezQtEngineViewWidget()
 {
   ezEditorEngineProcessConnection::s_Events.RemoveEventHandler(ezMakeDelegate(&ezQtEngineViewWidget::EngineViewProcessEventHandler, this));
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  // All file descriptors in the engine process become invalid once the view is destroyed there, so don't handle any further messages about them.
+  m_pWaylandViewport = nullptr;
+#endif
+
   {
     // Ensure the engine process swap chain is destroyed before the window.
     ezViewDestroyedMsgToEngine msg;
@@ -157,6 +171,14 @@ void ezQtEngineViewWidget::SyncToEngine()
   m_pViewConfig->m_Camera.GetProjectionMatrix((float)m_pViewportWidget->width() / (float)m_pViewportWidget->height(), cam.m_ProjMatrix);
 
   cam.m_uiHWND = (ezUInt64)(m_pViewportWidget->winId());
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  if (m_pWaylandViewport != nullptr)
+  {
+    cam.m_SharedImageModifiers = ezWaylandViewport::GetSupportedModifiers();
+    if (cam.m_SharedImageModifiers.IsEmpty())
+      return;
+  }
+#endif
   // This has to match the size of the native window exactly. Qt rounds when it converts the widget size to native pixels, so do the same here.
   // Truncating instead gives a size that is one pixel too small at fractional DPI scaling, and some Vulkan drivers only allow swapchains of the exact native window size.
   const QSize nativeSize = m_pViewportWidget->size() * m_pViewportWidget->devicePixelRatio();
@@ -402,6 +424,20 @@ void ezQtEngineViewWidget::HandleViewMessage(const ezEditorEngineViewMsg* pMsg)
     HandleMarqueePickingResult(pFullMsg);
     return;
   }
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  else if (const ezViewImagePresentedMsgToEditor* pFullMsg = ezDynamicCast<const ezViewImagePresentedMsgToEditor*>(pMsg))
+  {
+    if (m_pWaylandViewport != nullptr)
+      m_pWaylandViewport->HandleMessage(*pFullMsg);
+    return;
+  }
+  else if (const ezViewImagesMsgToEditor* pFullMsg = ezDynamicCast<const ezViewImagesMsgToEditor*>(pMsg))
+  {
+    if (m_pWaylandViewport != nullptr)
+      m_pWaylandViewport->HandleMessage(*pFullMsg);
+    return;
+  }
+#endif
 }
 
 ezPlane ezQtEngineViewWidget::GetFallbackPickingPlane(ezVec3 vPointOnPlane) const
@@ -794,6 +830,21 @@ void ezQtEngineViewWidget::ShowRestartButton(bool bShow)
 
 void ezQtEngineViewWidget::ShowProcessStuckIndicator(bool bShow)
 {
+  ezStringBuilder sText;
+  if (bShow)
+  {
+    ezOsProcessID engineProcess = ezEditorEngineProcessConnection::GetSingleton()->GetEngineProcessID();
+    sText.SetFormat("Viewport Stalled, ProcessId: {}\nThe engine process might be busy or ran into a problem.", engineProcess);
+  }
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  if (m_pWaylandViewport != nullptr)
+  {
+    m_pWaylandViewport->SetWarning(ezMakeQString(sText));
+    return;
+  }
+#endif
+
   if (m_pStuckIndicator == nullptr && bShow)
   {
     m_pStuckIndicator = new QWidget(m_pViewportWidget);
@@ -806,10 +857,6 @@ void ezQtEngineViewWidget::ShowProcessStuckIndicator(bool bShow)
     pIcon->setPixmap(QIcon(":/GuiFoundation/Icons/Warning.svg").pixmap(32, 32));
     pIcon->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Preferred);
     pLayout->addWidget(pIcon);
-
-    ezOsProcessID engineProcess = ezEditorEngineProcessConnection::GetSingleton()->GetEngineProcessID();
-    ezStringBuilder sText;
-    sText.SetFormat("Viewport Stalled, ProcessId: {}\nThe engine process might be busy or ran into a problem.", engineProcess);
 
     QLabel* pText = new QLabel(ezMakeQString(sText), m_pStuckIndicator);
     pText->setAlignment(Qt::AlignLeft | Qt::AlignVCenter);
@@ -835,6 +882,10 @@ void ezQtEngineViewWidget::ShowProcessStuckIndicator(bool bShow)
 
 void ezQtEngineViewWidget::RecreateEngineViewport()
 {
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  m_pWaylandViewport = nullptr;
+#endif
+
   if (m_pViewportWidget)
   {
     m_pStuckIndicator = nullptr;
@@ -861,6 +912,13 @@ void ezQtEngineViewWidget::RecreateEngineViewport()
     // a timer in resizeEvent to debounce resize events during interactive window resizing.
     m_pViewportWidget->setGeometry(0, 0, width(), height());
   }
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_EDITOR_USES_WAYLAND)
+  if (ezQtWaylandUtils::IsWayland())
+  {
+    m_pWaylandViewport = EZ_DEFAULT_NEW(ezWaylandViewport, this, m_pViewportWidget);
+  }
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////

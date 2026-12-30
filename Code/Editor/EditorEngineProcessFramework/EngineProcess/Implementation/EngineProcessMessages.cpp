@@ -259,6 +259,9 @@ EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewRedrawMsgToEngine, 1, ezRTTIDefaultAllocat
   EZ_BEGIN_PROPERTIES
   {
     EZ_MEMBER_PROPERTY("HWND", m_uiHWND),
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+    EZ_ARRAY_MEMBER_PROPERTY("SharedImageModifiers", m_SharedImageModifiers),
+#endif
     EZ_MEMBER_PROPERTY("WindowWidth", m_uiWindowWidth),
     EZ_MEMBER_PROPERTY("WindowHeight", m_uiWindowHeight),
     EZ_MEMBER_PROPERTY("UpdatePickingData", m_bUpdatePickingData),
@@ -281,6 +284,60 @@ EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewRedrawMsgToEngine, 1, ezRTTIDefaultAllocat
   EZ_END_PROPERTIES;
 }
 EZ_END_DYNAMIC_REFLECTED_TYPE;
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewImagesMsgToEditor, 1, ezRTTIDefaultAllocator<ezViewImagesMsgToEditor>)
+{
+  EZ_BEGIN_PROPERTIES
+  {
+    EZ_MEMBER_PROPERTY("ProcessID", m_uiProcessID),
+    EZ_MEMBER_PROPERTY("ImageSet", m_uiImageSet),
+    EZ_MEMBER_PROPERTY("Width", m_uiWidth),
+    EZ_MEMBER_PROPERTY("Height", m_uiHeight),
+    EZ_MEMBER_PROPERTY("DrmFormat", m_uiDrmFormat),
+    EZ_MEMBER_PROPERTY("DrmModifier", m_uiDrmModifier),
+    EZ_ARRAY_MEMBER_PROPERTY("MemoryFds", m_MemoryFds),
+    EZ_ARRAY_MEMBER_PROPERTY("PlaneOffsets", m_PlaneOffsets),
+    EZ_ARRAY_MEMBER_PROPERTY("PlaneStrides", m_PlaneStrides),
+  }
+  EZ_END_PROPERTIES;
+}
+EZ_END_DYNAMIC_REFLECTED_TYPE;
+
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewImagesReceivedMsgToEngine, 1, ezRTTIDefaultAllocator<ezViewImagesReceivedMsgToEngine>)
+{
+  EZ_BEGIN_PROPERTIES
+  {
+    EZ_MEMBER_PROPERTY("ImageSet", m_uiImageSet),
+  }
+  EZ_END_PROPERTIES;
+}
+EZ_END_DYNAMIC_REFLECTED_TYPE;
+
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewImagePresentedMsgToEditor, 1, ezRTTIDefaultAllocator<ezViewImagePresentedMsgToEditor>)
+{
+  EZ_BEGIN_PROPERTIES
+  {
+    EZ_MEMBER_PROPERTY("ProcessID", m_uiProcessID),
+    EZ_MEMBER_PROPERTY("ImageSet", m_uiImageSet),
+    EZ_MEMBER_PROPERTY("ImageIndex", m_uiImageIndex),
+    EZ_MEMBER_PROPERTY("SyncFd", m_iSyncFd),
+  }
+  EZ_END_PROPERTIES;
+}
+EZ_END_DYNAMIC_REFLECTED_TYPE;
+
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewImageReleasedMsgToEngine, 1, ezRTTIDefaultAllocator<ezViewImageReleasedMsgToEngine>)
+{
+  EZ_BEGIN_PROPERTIES
+  {
+    EZ_MEMBER_PROPERTY("ImageSet", m_uiImageSet),
+    EZ_MEMBER_PROPERTY("ImageIndex", m_uiImageIndex),
+  }
+  EZ_END_PROPERTIES;
+}
+EZ_END_DYNAMIC_REFLECTED_TYPE;
+#endif
 
 EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezViewScreenshotMsgToEngine, 1, ezRTTIDefaultAllocator<ezViewScreenshotMsgToEngine>)
 {

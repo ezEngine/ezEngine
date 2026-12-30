@@ -145,6 +145,10 @@ public:
     bool m_bExternalMemoryFd = false;
     bool m_bExternalSemaphoreFd = false;
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+    bool m_bImageDrmFormatModifier = false; ///< Images can be shared as dma-bufs. Set if all extensions that are needed for that are available.
+#endif
+
     bool m_bExternalMemoryWin32 = false;
     bool m_bExternalSemaphoreWin32 = false;
 

@@ -14,6 +14,10 @@ class ezViewRedrawMsgToEngine;
 class ezEditorEngineViewMsg;
 struct ezGALRenderTargets;
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+class ezViewImagePresenter;
+#endif
+
 using ezRenderPipelineResourceHandle = ezTypedResourceHandle<class ezRenderPipelineResource>;
 
 /// Represents the window inside the editor process, into which the engine process renders
@@ -75,8 +79,9 @@ public:
   /// Draws the world axes, as seen from the current camera, into the top right corner of the view.
   void DrawOrientationIndicator(const ezRectFloat& viewport) const;
 
-protected:
   void SendViewMessage(ezEditorEngineViewMsg* pViewMsg);
+
+protected:
   void HandleWindowUpdate(ezWindowHandle hWnd, ezUInt16 uiWidth, ezUInt16 uiHeight);
   void OnSwapChainChanged(ezGALSwapChainHandle hSwapChain, ezSizeU32 size);
 
@@ -94,6 +99,9 @@ private:
   ezEngineProcessDocumentContext* m_pDocumentContext;
   ezRegisteredWndHandle m_hEditorWindow;
   ezString m_sPendingScreenshotPath;
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  ezUniquePtr<ezViewImagePresenter> m_pImagePresenter; ///< Only set if the editor runs on Wayland.
+#endif
 
 protected:
   ezView* CreateDefaultView(ezStringView sName);

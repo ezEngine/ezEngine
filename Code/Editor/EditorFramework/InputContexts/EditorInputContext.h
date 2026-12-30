@@ -62,6 +62,9 @@ public:
   virtual bool IsPickingSelectedAllowed() const { return true; }
 
   /// How the mouse position is updated when the mouse cursor reaches the screen borders.
+  ///
+  /// On Wayland the position of the mouse cursor can't be changed. HideAndWrapAtScreenBorders has the same effect there, but is implemented with ezQtMouseLock.
+  /// With WrapAtScreenBorders the mouse stops at the screen borders.
   enum class MouseMode
   {
     Normal,                     ///< Nothing happens, the mouse will stop at screen borders as usual

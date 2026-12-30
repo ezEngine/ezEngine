@@ -4,6 +4,7 @@
 #include <EditorFramework/DocumentWindow/EngineViewWidget.moc.h>
 #include <EditorFramework/InputContexts/OrbitCameraContext.h>
 #include <EditorFramework/Preferences/EditorPreferences.h>
+#include <GuiFoundation/Widgets/MouseLock.h>
 
 ezOrbitCameraContext::ezOrbitCameraContext(ezQtEngineDocumentWindow* pOwnerWindow, ezQtEngineViewWidget* pOwnerView)
 {
@@ -212,7 +213,7 @@ ezEditorInput ezOrbitCameraContext::DoMouseMoveEvent(QMouseEvent* e)
 
   const ezEditorPreferencesUser* pEditorPref = ezPreferences::QueryPreferences<ezEditorPreferencesUser>();
 
-  const ezVec2I32 CurMousePos(QCursor::pos().x(), QCursor::pos().y());
+  const ezVec2I32 CurMousePos(ezQtMouseLock::GetGlobalPos().x(), ezQtMouseLock::GetGlobalPos().y());
   const ezVec2I32 mouseDiff = CurMousePos - m_vLastMousePos;
   m_vLastMousePos = UpdateMouseMode(e);
 

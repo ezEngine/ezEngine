@@ -40,30 +40,32 @@ elseif (_GLFW_WAYLAND)
                      posix_time.c posix_thread.c xkb_unicode.c
                      egl_context.c osmesa_context.c)
 
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/stable/xdg-shell/xdg-shell.xml"
-        BASENAME xdg-shell)
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml"
-        BASENAME xdg-decoration)
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/stable/viewporter/viewporter.xml"
-        BASENAME viewporter)
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/unstable/relative-pointer/relative-pointer-unstable-v1.xml"
-        BASENAME relative-pointer-unstable-v1)
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/unstable/pointer-constraints/pointer-constraints-unstable-v1.xml"
-        BASENAME pointer-constraints-unstable-v1)
-    ecm_add_wayland_client_protocol(glfw_SOURCES
-        PROTOCOL
-        "${WAYLAND_PROTOCOLS_PKGDATADIR}/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml"
-        BASENAME idle-inhibit-unstable-v1)
+    #ezEngine change: call wayland-scanner directly instead of through extra-cmake-modules
+    foreach(GLFW_PROTOCOL
+            "stable/xdg-shell/xdg-shell.xml|xdg-shell"
+            "unstable/xdg-decoration/xdg-decoration-unstable-v1.xml|xdg-decoration"
+            "stable/viewporter/viewporter.xml|viewporter"
+            "unstable/relative-pointer/relative-pointer-unstable-v1.xml|relative-pointer-unstable-v1"
+            "unstable/pointer-constraints/pointer-constraints-unstable-v1.xml|pointer-constraints-unstable-v1"
+            "unstable/idle-inhibit/idle-inhibit-unstable-v1.xml|idle-inhibit-unstable-v1")
+        string(REPLACE "|" ";" GLFW_PROTOCOL "${GLFW_PROTOCOL}")
+        list(GET GLFW_PROTOCOL 0 GLFW_PROTOCOL_XML)
+        list(GET GLFW_PROTOCOL 1 GLFW_PROTOCOL_NAME)
+        set(GLFW_PROTOCOL_XML "${WAYLAND_PROTOCOLS_PKGDATADIR}/${GLFW_PROTOCOL_XML}")
+        set(GLFW_PROTOCOL_HEADER "${GLFW_BINARY_DIR}/src/wayland-${GLFW_PROTOCOL_NAME}-client-protocol.h")
+        set(GLFW_PROTOCOL_CODE "${GLFW_BINARY_DIR}/src/wayland-${GLFW_PROTOCOL_NAME}-protocol.c")
+
+        add_custom_command(OUTPUT "${GLFW_PROTOCOL_HEADER}"
+            COMMAND "${WAYLAND_SCANNER_EXECUTABLE}" client-header "${GLFW_PROTOCOL_XML}" "${GLFW_PROTOCOL_HEADER}"
+            DEPENDS "${GLFW_PROTOCOL_XML}"
+            VERBATIM)
+        add_custom_command(OUTPUT "${GLFW_PROTOCOL_CODE}"
+            COMMAND "${WAYLAND_SCANNER_EXECUTABLE}" private-code "${GLFW_PROTOCOL_XML}" "${GLFW_PROTOCOL_CODE}"
+            DEPENDS "${GLFW_PROTOCOL_XML}"
+            VERBATIM)
+        list(APPEND glfw_SOURCES "${GLFW_PROTOCOL_HEADER}" "${GLFW_PROTOCOL_CODE}")
+    endforeach()
+    #ezEngine change end
 elseif (_GLFW_OSMESA)
     set(glfw_HEADERS ${common_HEADERS} null_platform.h null_joystick.h
                      posix_time.h posix_thread.h osmesa_context.h)

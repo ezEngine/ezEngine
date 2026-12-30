@@ -15,3 +15,8 @@ target_link_libraries(${PROJECT_NAME}
   GuiFoundation
   EditorEngineProcessFramework
 )
+
+if(EZ_CMAKE_PLATFORM_LINUX AND GLFW_USE_WAYLAND)
+  ez_link_target_wayland(${PROJECT_NAME} "stable/linux-dmabuf/linux-dmabuf-v1.xml")
+  target_compile_definitions(${PROJECT_NAME} PRIVATE BUILDSYSTEM_EDITOR_USES_WAYLAND)
+endif()
