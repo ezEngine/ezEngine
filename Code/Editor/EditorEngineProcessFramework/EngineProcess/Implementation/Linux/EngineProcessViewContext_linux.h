@@ -16,6 +16,14 @@ ezEditorProcessViewWindow::~ezEditorProcessViewWindow()
 
 ezResult ezEditorProcessViewWindow::UpdateWindow(ezWindowHandle parentWindow, ezUInt16 uiWidth, ezUInt16 uiHeight)
 {
+  if (parentWindow.type == ezWindowHandle::Type::SharedImages)
+  {
+    m_hWnd = parentWindow;
+    m_uiWidth = uiWidth;
+    m_uiHeight = uiHeight;
+    return EZ_SUCCESS;
+  }
+
   if (m_hWnd.type == ezWindowHandle::Type::Invalid)
   {
     // xcb_connect always returns a non-NULL pointer to a xcb_connection_t,

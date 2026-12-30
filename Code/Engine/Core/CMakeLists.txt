@@ -29,4 +29,8 @@ if(EZ_3RDPARTY_GLFW_SUPPORT)
 
   target_link_libraries(${PROJECT_NAME} PRIVATE glfw)
 
+  if(EZ_CMAKE_PLATFORM_LINUX AND GLFW_USE_WAYLAND)
+    target_compile_definitions(${PROJECT_NAME} PRIVATE BUILDSYSTEM_GLFW_USES_WAYLAND)
+  endif()
+
 endif()

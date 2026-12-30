@@ -196,6 +196,7 @@
         "EZ_EXPERIMENTAL_EDITOR_ON_LINUX": "OFF",
         "EZ_3RDPARTY_ASSIMP_SUPPORT": "OFF",
         "EZ_3RDPARTY_BC7ENC_RDO_SUPPORT": "OFF",
+        "EZ_LINUX_WINDOW_SYSTEM": "X11",
         "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/Code/BuildSystem/CMake/toolchain-steamrt.cmake",
         "EZ_FMOD_SDK_LOCATION": "${sourceDir}/Code/ThirdParty/fmod/linux"
       }

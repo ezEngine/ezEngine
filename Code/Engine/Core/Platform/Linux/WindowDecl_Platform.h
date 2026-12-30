@@ -19,13 +19,16 @@ struct ezXcbWindowHandle
   ezUInt32 m_Window;
 };
 
+class ezSharedImagePresenter;
+
 struct ezWindowHandle
 {
   enum class Type
   {
     Invalid = 0,
-    GLFW = 1, // Used by the runtime
-    XCB = 2   // Used by the editor
+    GLFW = 1,        // Used by the runtime
+    XCB = 2,         // Used by the editor on X11
+    SharedImages = 3 // Used by the editor on Wayland, see ezSharedImagePresenter
   };
 
   Type type;
@@ -33,6 +36,7 @@ struct ezWindowHandle
   {
     GLFWwindow* glfwWindow;
     ezXcbWindowHandle xcbWindow;
+    ezSharedImagePresenter* m_pPresenter;
   };
 
   bool operator==(ezWindowHandle& rhs)
@@ -43,6 +47,10 @@ struct ezWindowHandle
     if (type == Type::GLFW)
     {
       return glfwWindow == rhs.glfwWindow;
+    }
+    else if (type == Type::SharedImages)
+    {
+      return m_pPresenter == rhs.m_pPresenter;
     }
     else
     {

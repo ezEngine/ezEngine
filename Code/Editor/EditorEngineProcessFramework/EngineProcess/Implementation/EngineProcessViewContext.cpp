@@ -15,6 +15,10 @@
 #include <RendererFoundation/Device/SwapChain.h>
 #include <Texture/Image/Image.h>
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+#  include <EditorEngineProcessFramework/EngineProcess/Implementation/Linux/ViewImagePresenter_Linux.h>
+#endif
+
 ezEngineProcessViewContext::ezEngineProcessViewContext(ezEngineProcessDocumentContext* pContext)
   : m_pDocumentContext(pContext)
 {
@@ -51,9 +55,21 @@ void ezEngineProcessViewContext::HandleViewMessage(const ezEditorEngineViewMsg* 
       HandleWindowUpdate(reinterpret_cast<ezWindowHandle>(pMsg2->m_uiHWND), pMsg2->m_uiWindowWidth, pMsg2->m_uiWindowHeight);
 #  else
       ezWindowHandle windowHandle;
-      windowHandle.type = ezWindowHandle::Type::XCB;
-      windowHandle.xcbWindow.m_Window = static_cast<ezUInt32>(pMsg2->m_uiHWND);
-      windowHandle.xcbWindow.m_pConnection = nullptr;
+      if (pMsg2->m_SharedImageModifiers.IsEmpty())
+      {
+        windowHandle.type = ezWindowHandle::Type::XCB;
+        windowHandle.xcbWindow.m_Window = static_cast<ezUInt32>(pMsg2->m_uiHWND);
+        windowHandle.xcbWindow.m_pConnection = nullptr;
+      }
+      else
+      {
+        if (m_pImagePresenter == nullptr)
+          m_pImagePresenter = EZ_DEFAULT_NEW(ezViewImagePresenter, this);
+
+        m_pImagePresenter->SetSupportedModifiers(pMsg2->m_SharedImageModifiers);
+        windowHandle.type = ezWindowHandle::Type::SharedImages;
+        windowHandle.m_pPresenter = m_pImagePresenter.Borrow();
+      }
       HandleWindowUpdate(windowHandle, pMsg2->m_uiWindowWidth, pMsg2->m_uiWindowHeight);
 #  endif
       Redraw(true);
@@ -67,6 +83,18 @@ void ezEngineProcessViewContext::HandleViewMessage(const ezEditorEngineViewMsg* 
       m_sPendingScreenshotPath = msg->m_sOutputFile;
     }
   }
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  else if (const ezViewImagesReceivedMsgToEngine* pReceivedMsg = ezDynamicCast<const ezViewImagesReceivedMsgToEngine*>(pMsg))
+  {
+    if (m_pImagePresenter != nullptr)
+      m_pImagePresenter->HandleMessage(*pReceivedMsg);
+  }
+  else if (const ezViewImageReleasedMsgToEngine* pReleasedMsg = ezDynamicCast<const ezViewImageReleasedMsgToEngine*>(pMsg))
+  {
+    if (m_pImagePresenter != nullptr)
+      m_pImagePresenter->HandleMessage(*pReleasedMsg);
+  }
+#  endif
 #else
 #  error "Unsupported platform."
 #endif

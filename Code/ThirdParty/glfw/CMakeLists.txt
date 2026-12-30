@@ -254,20 +254,22 @@ endif()
 # Use Wayland for window creation
 #--------------------------------------------------------------------
 if (_GLFW_WAYLAND)
-    find_package(ECM REQUIRED NO_MODULE)
-    list(APPEND CMAKE_MODULE_PATH "${ECM_MODULE_PATH}")
+    #ezEngine change: use pkg-config like GLFW 3.4 does, instead of requiring extra-cmake-modules
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(GLFW_WAYLAND IMPORTED_TARGET wayland-client>=0.2.7 wayland-cursor>=0.2.7 wayland-egl>=0.2.7 xkbcommon>=0.5.0)
+    pkg_check_modules(GLFW_WAYLAND_PROTOCOLS wayland-protocols>=1.15)
+    find_program(WAYLAND_SCANNER_EXECUTABLE NAMES wayland-scanner)
+    mark_as_advanced(WAYLAND_SCANNER_EXECUTABLE)
 
-    find_package(Wayland REQUIRED Client Cursor Egl)
-    find_package(WaylandScanner REQUIRED)
-    find_package(WaylandProtocols 1.15 REQUIRED)
+    if (NOT GLFW_WAYLAND_FOUND OR NOT GLFW_WAYLAND_PROTOCOLS_FOUND OR NOT WAYLAND_SCANNER_EXECUTABLE)
+        message(FATAL_ERROR "Building for Wayland requires the development packages of wayland, wayland-protocols and xkbcommon, as well as wayland-scanner. Run './RunCMake.sh --setup' to install them. To build for X11 instead, configure with -DEZ_LINUX_WINDOW_SYSTEM=X11.")
+    endif()
+
+    pkg_get_variable(WAYLAND_PROTOCOLS_PKGDATADIR wayland-protocols pkgdatadir)
 
     list(APPEND glfw_PKG_DEPS "wayland-client")
-
-    list(APPEND glfw_INCLUDE_DIRS "${Wayland_INCLUDE_DIRS}")
-    list(APPEND glfw_LIBRARIES "${Wayland_LIBRARIES}" "${CMAKE_THREAD_LIBS_INIT}")
-
-    find_package(XKBCommon REQUIRED)
-    list(APPEND glfw_INCLUDE_DIRS "${XKBCOMMON_INCLUDE_DIRS}")
+    list(APPEND glfw_LIBRARIES PkgConfig::GLFW_WAYLAND "${CMAKE_THREAD_LIBS_INIT}")
+    #ezEngine change end
 
     include(CheckIncludeFiles)
     include(CheckFunctionExists)

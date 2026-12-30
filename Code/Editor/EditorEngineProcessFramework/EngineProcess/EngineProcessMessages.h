@@ -259,6 +259,13 @@ class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewRedrawMsgToEngine : public ezEdi
 
 public:
   ezUInt64 m_uiHWND;
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  /// If this is not empty, the view is not rendered into m_uiHWND but into images that are shared with the editor, see ezViewImagesMsgToEditor.
+  /// These are the DRM format modifiers (image memory layouts) that the editor can display. Used on Wayland.
+  ezHybridArray<ezUInt64, 16> m_SharedImageModifiers;
+#endif
+
   ezUInt16 m_uiWindowWidth;
   ezUInt16 m_uiWindowHeight;
   bool m_bUpdatePickingData;
@@ -280,6 +287,62 @@ public:
   ezMat4 m_ViewMatrix;
   ezMat4 m_ProjMatrix;
 };
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+/// Tells the editor about the images that a view will be rendered into, if ezViewRedrawMsgToEngine::m_SharedImageModifiers is used.
+///
+/// Sent again whenever the images change, e.g. after a resize. The images are Linux dma-bufs.
+/// All file descriptors are only valid in the engine process, the editor has to duplicate them.
+/// It confirms that with ezViewImagesReceivedMsgToEngine, after which the engine process closes them.
+class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewImagesMsgToEditor : public ezEditorEngineViewMsg
+{
+  EZ_ADD_DYNAMIC_REFLECTION(ezViewImagesMsgToEditor, ezEditorEngineViewMsg);
+
+public:
+  ezUInt32 m_uiProcessID = 0;
+  ezUInt32 m_uiImageSet = 0;
+  ezUInt32 m_uiWidth = 0;
+  ezUInt32 m_uiHeight = 0;
+  ezUInt32 m_uiDrmFormat = 0;
+  ezUInt64 m_uiDrmModifier = 0;
+  ezHybridArray<ezInt32, 4> m_MemoryFds;      ///< One per image.
+  ezHybridArray<ezUInt32, 16> m_PlaneOffsets; ///< For every image the values of all its planes.
+  ezHybridArray<ezUInt32, 16> m_PlaneStrides; ///< For every image the values of all its planes.
+};
+
+/// The response to ezViewImagesMsgToEditor.
+class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewImagesReceivedMsgToEngine : public ezEditorEngineViewMsg
+{
+  EZ_ADD_DYNAMIC_REFLECTION(ezViewImagesReceivedMsgToEngine, ezEditorEngineViewMsg);
+
+public:
+  ezUInt32 m_uiImageSet = 0;
+};
+
+/// Sent for every frame that was rendered into one of the images from ezViewImagesMsgToEditor.
+///
+/// The editor always has to respond with ezViewImageReleasedMsgToEngine, even if it doesn't display the image, otherwise the engine process runs out of images.
+class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewImagePresentedMsgToEditor : public ezEditorEngineViewMsg
+{
+  EZ_ADD_DYNAMIC_REFLECTION(ezViewImagePresentedMsgToEditor, ezEditorEngineViewMsg);
+
+public:
+  ezUInt32 m_uiProcessID = 0;
+  ezUInt32 m_uiImageSet = 0;
+  ezUInt32 m_uiImageIndex = 0;
+  ezInt32 m_iSyncFd = -1; ///< Sync file that is signaled when the GPU has finished rendering, or -1 if it already has. Only valid in the engine process.
+};
+
+/// Tells the engine process that the editor neither displays the image anymore, nor needs the sync file that was sent with it.
+class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewImageReleasedMsgToEngine : public ezEditorEngineViewMsg
+{
+  EZ_ADD_DYNAMIC_REFLECTION(ezViewImageReleasedMsgToEngine, ezEditorEngineViewMsg);
+
+public:
+  ezUInt32 m_uiImageSet = 0;
+  ezUInt32 m_uiImageIndex = 0;
+};
+#endif
 
 class EZ_EDITORENGINEPROCESSFRAMEWORK_DLL ezViewScreenshotMsgToEngine : public ezEditorEngineViewMsg
 {

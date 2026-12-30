@@ -6,6 +6,7 @@
 #include <EditorFramework/IPC/EngineProcessConnection.h>
 #include <Foundation/Containers/HybridArray.h>
 #include <Foundation/Math/Size.h>
+#include <Foundation/Types/UniquePtr.h>
 #include <QWidget>
 #include <ads/DockWidget.h>
 
@@ -16,6 +17,10 @@ class QPushButton;
 class QTimer;
 class QVBoxLayout;
 class ezViewMarqueePickingResultMsgToEditor;
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+class ezWaylandViewport;
+#endif
 
 struct EZ_EDITORFRAMEWORK_DLL ezObjectPickingResult
 {
@@ -187,6 +192,10 @@ protected:
   QWidget* m_pViewportWidget = nullptr;
   QWidget* m_pStuckIndicator = nullptr;
   QTimer* m_pResizeTimer = nullptr;
+
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  ezUniquePtr<ezWaylandViewport> m_pWaylandViewport; ///< Displays the output of the engine process in m_pViewportWidget. Only set if the editor runs on Wayland.
+#endif
 
   mutable ezObjectPickingResult m_LastPickingResult;
 

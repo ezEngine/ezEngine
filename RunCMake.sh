@@ -4,7 +4,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # read arguments
 opts=$(getopt \
-  --longoptions help,target:,setup,force,no-unity,solution-name:,workspace-dir: \
+  --longoptions help,target:,setup,force,no-unity,window-system:,solution-name:,workspace-dir: \
   --name "$(basename "$0")" \
   --options "" \
   -- "$@"
@@ -14,6 +14,7 @@ eval set --$opts
 
 Target="linux-gcc-debug"
 NoUnity=""
+WindowSystem=""
 SolutionName=""
 WorkspaceDir=""
 
@@ -21,11 +22,12 @@ WorkspaceDir=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --help)
-      echo "Usage: $(basename $0) [--setup] [--target <preset>] [--no-unity] [--solution-name <name>] [--workspace-dir <dir>]"
+      echo "Usage: $(basename $0) [--setup] [--target <preset>] [--no-unity] [--window-system <auto|x11|wayland>] [--solution-name <name>] [--workspace-dir <dir>]"
       echo "  --setup          Run first time setup. This installs dependencies and makes sure the git repository is setup correctly."
       echo "  --force          Auto confirm any prompts during setup"
       echo "  --target         CMake preset to use (e.g., linux-gcc-debug, linux-clang-dev). Default: linux-gcc-debug"
       echo "  --no-unity       Disable unity builds. This might help to improve code completion in various editors"
+      echo "  --window-system  Build for x11 or wayland. With auto, the one that is currently running is used. Default: auto. Same as the CMake variable EZ_LINUX_WINDOW_SYSTEM"
       echo "  --solution-name  Custom solution name"
       echo "  --workspace-dir  Custom workspace directory (outputs to Workspace/<dir> and Workspace/<dir>-output)"
       exit 0
@@ -49,6 +51,11 @@ while [[ $# -gt 0 ]]; do
     --no-unity)
       NoUnity="-DEZ_ENABLE_FOLDER_UNITY_FILES=OFF"
       shift 1
+      ;;
+
+    --window-system)
+      WindowSystem="-DEZ_LINUX_WINDOW_SYSTEM=$2"
+      shift 2
       ;;
 
     --solution-name)
@@ -109,7 +116,7 @@ PACKAGE_MANAGER=apt
 INSTALL_COMMAND=install
 FORCE_INSTALL=-y
 if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" -o "$Version" = "27" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
-  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
+  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev libwayland-dev wayland-protocols pkg-config liblttng-ust-dev lttng-tools)
 
   # The Jinja2 copy bundled with OpenXR is incompatible with the MarkupSafe version installed on Mint.
   # A system Jinja2 takes precedence over the bundled copy and matches the installed MarkupSafe.
@@ -126,7 +133,7 @@ elif [[ $Distribution = "Arch" ]]; then
     PACKAGE_MANAGER=pacman
     INSTALL_COMMAND=-Sy
     FORCE_INSTALL=--noconfirm
-    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon)
+    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon wayland wayland-protocols pkgconf)
 else
   >&2 echo "Your Distribution or Distribution version is not supported by this script"
   >&2 echo "Currently supported are:"
@@ -181,7 +188,7 @@ if [ "$Setup" = true ]; then
   exit 0
 fi
 
-CMAKE_ARGS=("--preset" "${Target}" $NoUnity)
+CMAKE_ARGS=("--preset" "${Target}" $NoUnity $WindowSystem)
 
 if [ -n "$SolutionName" ]; then
   CMAKE_ARGS+=("-DEZ_SOLUTION_NAME:STRING=${SolutionName}")

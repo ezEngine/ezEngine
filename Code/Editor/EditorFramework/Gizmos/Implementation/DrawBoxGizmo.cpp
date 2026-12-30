@@ -5,6 +5,7 @@
 #include <EditorFramework/DocumentWindow/EngineViewWidget.moc.h>
 #include <EditorFramework/Gizmos/DrawBoxGizmo.h>
 #include <EditorFramework/Gizmos/SnapProvider.h>
+#include <GuiFoundation/Widgets/MouseLock.h>
 
 EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezDrawBoxGizmo, 1, ezRTTINoAllocator)
   ;
@@ -46,7 +47,7 @@ void ezDrawBoxGizmo::DoFocusLost(bool bCancel)
 
 bool ezDrawBoxGizmo::PickPosition(QMouseEvent* e)
 {
-  const QPoint mousePos = GetOwnerWindow()->mapFromGlobal(QCursor::pos());
+  const QPoint mousePos = GetOwnerWindow()->mapFromGlobal(ezQtMouseLock::GetGlobalPos());
 
   const ezObjectPickingResult& res = GetOwnerView()->PickObject(mousePos.x(), mousePos.y());
 

@@ -1041,6 +1041,10 @@ int _glfwPlatformInit(void)
     long cursorSizeLong;
     int cursorSize;
 
+    //ezEngine change: without a mouse the cursor timer is never created and shutting down closed file descriptor 0
+    _glfw.wl.timerfd = -1;
+    _glfw.wl.cursorTimerfd = -1;
+
     _glfw.wl.cursor.handle = _glfw_dlopen("libwayland-cursor.so.0");
     if (!_glfw.wl.cursor.handle)
     {
