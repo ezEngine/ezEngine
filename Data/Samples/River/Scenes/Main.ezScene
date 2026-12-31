@@ -11,7 +11,7 @@ o
 		s %AssetType{"Scene"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{13728670286023982610,10546124558400179789}}
-		u4 %Hash{10491228002266820343}
+		u4 %Hash{11907487873740319547}
 		VarArray %MetaInfo{}
 		VarArray %Outputs{}
 		VarArray %PackageDeps
@@ -43,30 +43,6 @@ o
 }
 Objects
 {
-o
-{
-	Uuid %id{u4{1802249737829435554,4613256690056133696}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
 o
 {
 	Uuid %id{u4{225067096645733293,4615606997311056087}}
@@ -101,15 +77,7 @@ o
 		b %Active{1}
 		VarArray %Children
 		{
-			Uuid{u4{15807836174496254118,4946374050617382330}}
-			Uuid{u4{810498990131670148,5222291099183346911}}
-			Uuid{u4{4581410981685253516,4852550784982798428}}
-			Uuid{u4{6827424811153267592,5440800865480868639}}
 			Uuid{u4{9091874252489006253,5131303424935899244}}
-			Uuid{u4{1841912084619995544,5169901043025142901}}
-			Uuid{u4{827502827450384564,5557865797523910706}}
-			Uuid{u4{1176193892306614183,5111210525799057639}}
-			Uuid{u4{14611603944472494739,5321485258447151560}}
 			Uuid{u4{10551172303621061053,5697515322589282795}}
 		}
 		VarArray %Components{}
@@ -177,30 +145,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{2865529637442328960,4628592184351437398}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -383,80 +327,6 @@ o
 }
 o
 {
-	Uuid %id{u4{12006406932569064124,4669390818743195923}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x3333B33F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00006041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00007042}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{11928679693147192735,4675379397419951785}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{14323793144379581861,5483239879548527970}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x4A2C1143,0xF0A7BF42,0x9CC41342}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range1"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{5772196408581795992,4677167461045332047}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000A040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x0000C03F}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{16717373668456190622,4677470912757506476}}
 	s %t{"ezGreyBoxComponent"}
 	u3 %v{7}
@@ -510,32 +380,6 @@ o
 }
 o
 {
-	Uuid %id{u4{10447741402283028661,4681954542572435583}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{5298484930213021113,4685934127397011982}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000A040,0x0000D041,0x6666A640}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff1"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{10899873365273198469,4682621282258664857}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -562,30 +406,6 @@ o
 }
 o
 {
-	Uuid %id{u4{5298484930213021113,4685934127397011982}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00008040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x0000C03F}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{16410934855355688581,4694928698179722204}}
 	s %t{"ezTerrainBrush2DComponent"}
 	u3 %v{1}
@@ -605,30 +425,6 @@ o
 		f %NoiseStrength{0}
 		f %OuterRadius{0x00009040}
 		i1 %Priority{1}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{6306604608753028765,4696165378611288811}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00008040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x0000C03F}
-		i1 %Priority{-4}
 		VarArray %TerrainTags{}
 	}
 }
@@ -693,30 +489,6 @@ o
 }
 o
 {
-	Uuid %id{u4{12396973829273621159,4748984778519325217}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00008040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Min"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x00008040}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{7885114189608729486,4749548166045998270}}
 	s %t{"ezSplineNodeComponent"}
 	u3 %v{1}
@@ -730,56 +502,6 @@ o
 		Angle %Roll{f{0}}
 		s %TangentModeIn{"ezSplineTangentMode::Auto"}
 		s %TangentModeOut{"ezSplineTangentMode::Auto"}
-	}
-}
-o
-{
-	Uuid %id{u4{2385638452870072722,4757363791920494041}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00006040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Min"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x00006040}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{15483857589130051237,4758024574213799926}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{12006406932569064124,4669390818743195923}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0,0x000002C3,0x00007041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Hill10"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
 	}
 }
 o
@@ -827,7 +549,7 @@ o
 }
 o
 {
-	Uuid %id{u4{2175313749739399808,4781874948421764472}}
+	Uuid %id{u4{11975682092479439295,4792175724759102903}}
 	s %t{"ezTerrainBrush2DComponent"}
 	u3 %v{1}
 	p
@@ -837,15 +559,15 @@ o
 		b %AffectVolumes{0}
 		f %Falloff{0x0000803F}
 		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00006040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x0000C03F}
-		i1 %Priority{-4}
+		f %HalfSizeY{0xD7A3B03F}
+		f %InnerRadius{0}
+		u1 %MaterialIndex{0}
+		f %MaterialStrength{0}
+		s %ModifyMode{"ezTerrainModifyMode2D::Min"}
+		f %NoiseFrequency{0x0000803F}
+		f %NoiseStrength{0}
+		f %OuterRadius{0x00004040}
+		i1 %Priority{0}
 		VarArray %TerrainTags{}
 	}
 }
@@ -899,29 +621,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{13548509513008500656,4812178647404718475}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -1039,7 +738,7 @@ o
 			Uuid{u4{5103963240819960764,4886011031486588932}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000A040,0,0x000020C0}}
+		Vec3 %LocalPosition{f{0x0000A040,0,0x0000C0BF}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
@@ -1147,7 +846,7 @@ o
 }
 o
 {
-	Uuid %id{u4{4581410981685253516,4852550784982798428}}
+	Uuid %id{u4{4456008198935092630,4854146530790027146}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
 	p
@@ -1156,15 +855,15 @@ o
 		VarArray %Children{}
 		VarArray %Components
 		{
-			Uuid{u4{6178608209308770223,5661179783529270094}}
+			Uuid{u4{6223166903149061548,4990668249641194332}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000040C3,0x00008042,0}}
+		Vec3 %LocalPosition{f{0x0000803E,0,0}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
+		s %Name{"Node"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -1281,7 +980,7 @@ o
 			Uuid{u4{4355678159235601086,5682057312289688784}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000C4C1,0x000010C1,0xCDCC4C3F}}
+		Vec3 %LocalPosition{f{0x0000C4C1,0x000010C1,0x6666A63F}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
@@ -1371,30 +1070,6 @@ o
 }
 o
 {
-	Uuid %id{u4{12686961571528310167,4887470833360192949}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{6940804911027151029,4887734538547815135}}
 	s %t{"ezSplineNodeComponent"}
 	u3 %v{1}
@@ -1408,32 +1083,6 @@ o
 		Angle %Roll{f{0}}
 		s %TangentModeIn{"ezSplineTangentMode::Auto"}
 		s %TangentModeOut{"ezSplineTangentMode::Auto"}
-	}
-}
-o
-{
-	Uuid %id{u4{3681586021518988196,4887891785406017702}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{10230124854723399564,5032295810753548496}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00002041,0x00000243,0x00005041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Hill9"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
 	}
 }
 o
@@ -1560,32 +1209,6 @@ o
 }
 o
 {
-	Uuid %id{u4{8622183830062039973,4911313971272083741}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17547378188138166441,5609983241063350078}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x6D871143,0xD7233DC2,0x85EBE941}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range13"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{13334314312779259802,4913982480927655119}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -1664,32 +1287,6 @@ o
 }
 o
 {
-	Uuid %id{u4{10518114329443224250,4937185512752636985}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{12755070638031263126,5399612602909089864}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000A0C0,0x00008CC2,0x00000040}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff10"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{15136817447227089054,4939613065575427197}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -1708,81 +1305,6 @@ o
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
 		s %Name{"Groyne"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{10437467121279209353,4942216733075237935}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{2865529637442328960,4628592184351437398}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0xAAB127C3,0xB0F25942,0xD9CEC841}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range6"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{6846169666511821237,4944256026051516112}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{15807836174496254118,4946374050617382330}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{2064013167679941775,5442381768552889297}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000040C3,0x000040C3,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -1861,30 +1383,6 @@ o
 }
 o
 {
-	Uuid %id{u4{2556878159491899522,4954687675636969492}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00002040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Set"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x9A99993F}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{6164335501790362762,4966049335276539566}}
 	s %t{"ezSplineComponent"}
 	u3 %v{2}
@@ -1894,32 +1392,6 @@ o
 		b %Closed{0}
 		b %EditNodes{0}
 		s %Flags{""}
-	}
-}
-o
-{
-	Uuid %id{u4{3303166849498518177,4967024236549955721}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{1892504594924942525,5702941866390303039}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x02AB6BC2,0xA6FB1C43,0x04D60542}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range4"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
 	}
 }
 o
@@ -1947,56 +1419,6 @@ o
 		b %SlopedTop{0}
 		f %Thickness{0x0000003F}
 		b %UseAsOccluder{1}
-	}
-}
-o
-{
-	Uuid %id{u4{16907839673045647268,4970869444980860753}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{1802249737829435554,4613256690056133696}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x87F61EC3,0x9643ACC1,0x4E62CD41}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range7"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{17161694124533452218,4976435798301379431}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -2050,6 +1472,23 @@ o
 		b %SlopedTop{0}
 		f %Thickness{0x0000003F}
 		b %UseAsOccluder{1}
+	}
+}
+o
+{
+	Uuid %id{u4{6223166903149061548,4990668249641194332}}
+	s %t{"ezSplineNodeComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %CustomTangentIn{f{0,0,0}}
+		Vec3 %CustomTangentOut{f{0,0,0}}
+		b %EditNodes{0}
+		b %LinkCustomTangents{0}
+		Angle %Roll{f{0}}
+		s %TangentModeIn{"ezSplineTangentMode::Auto"}
+		s %TangentModeOut{"ezSplineTangentMode::Auto"}
 	}
 }
 o
@@ -2345,30 +1784,6 @@ o
 }
 o
 {
-	Uuid %id{u4{10230124854723399564,5032295810753548496}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x3333B33F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00006041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00007042}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{17284741580027136176,5051966805830289450}}
 	s %t{"ezTerrainBrush2DComponent"}
 	u3 %v{1}
@@ -2547,32 +1962,6 @@ o
 }
 o
 {
-	Uuid %id{u4{1176193892306614183,5111210525799057639}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{6093035150272022176,5419183532414955625}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00008042,0x000080C2,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{4103552568076118400,5112152439390543347}}
 	s %t{"ezSplineNodeComponent"}
 	u3 %v{1}
@@ -2657,7 +2046,7 @@ o
 		s %ModifyMode{"ezTerrainModifyMode2D::Min"}
 		f %NoiseFrequency{0x0000C040}
 		f %NoiseStrength{0x0AD7A33C}
-		f %OuterRadius{0x66668640}
+		f %OuterRadius{0x00002040}
 		i1 %Priority{-2}
 		VarArray %TerrainTags{}
 	}
@@ -2682,58 +2071,6 @@ o
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
 		s %Name{"Patch River"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{905483698133427119,5133618552078862576}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17480193757568726661,5463621685383724789}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x25069D42,0x73680343,0x21B0E141}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range2"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{17858371734497231753,5136376431482314072}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{12686961571528310167,4887470833360192949}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0xA05AF942,0xF067EEC2,0xFAFE1342}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range12"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -2808,74 +2145,31 @@ o
 }
 o
 {
-	Uuid %id{u4{1841912084619995544,5169901043025142901}}
+	Uuid %id{u4{13823235668086973875,5149762635208470197}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
 	p
 	{
 		b %Active{1}
-		VarArray %Children{}
+		VarArray %Children
+		{
+			Uuid{u4{4456008198935092630,4854146530790027146}}
+			Uuid{u4{16029206264042686012,10297676152752705431}}
+			Uuid{u4{5965856497637331693,15581015637398747021}}
+			Uuid{u4{11988690925032479728,16025831304065622405}}
+		}
 		VarArray %Components
 		{
-			Uuid{u4{2575900749638531207,5282976201044838882}}
+			Uuid{u4{887139534683791745,5353081854927806842}}
+			Uuid{u4{11975682092479439295,4792175724759102903}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000080C2,0x00008042,0}}
+		Vec3 %LocalPosition{f{0x00004FC2,0x00002441,0x3333B340}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{16442481479363397266,5173583785863432428}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x3333B33F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00006041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00008C42}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{7389716801890901645,5179537618652620756}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{14678165264330296498,5328365547248922111}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x4CB76A42,0x58591CC3,0xF0A7E741}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range11"}
+		s %Name{"Upper River Detail"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -2987,56 +2281,6 @@ o
 }
 o
 {
-	Uuid %id{u4{16449025899042901148,5218950439243056373}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00002040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Set"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x9A99993F}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{810498990131670148,5222291099183346911}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17087052465769445015,5754048909054571081}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000040C3,0x000080C2,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{13954296172217260173,5228518193671398367}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -3104,38 +2348,12 @@ o
 			Uuid{u4{3202617330457226431,4997630898172153981}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000C4C1,0x000010C1,0xCDCC4C3F}}
+		Vec3 %LocalPosition{f{0x0000C4C1,0x000010C1,0x6666863F}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
 		s %Name{"Node0"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{8952738007824929470,5249026282856664672}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17145525535527848874,5716736219015764791}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0456DFC2,0xAE87D542,0x235B0E42}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range5"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -3265,32 +2483,6 @@ o
 }
 o
 {
-	Uuid %id{u4{9877743924250067111,5270338601988636239}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{6306604608753028765,4696165378611288811}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00004040,0x00003C42,0xCDCCFC40}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff3"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{7154391996563769273,5275791343203752067}}
 	s %t{"ezSplineNodeComponent"}
 	u3 %v{1}
@@ -3331,131 +2523,6 @@ o
 		b %SlopedTop{0}
 		f %Thickness{0x0000003F}
 		b %UseAsOccluder{1}
-	}
-}
-o
-{
-	Uuid %id{u4{7841435727291977905,5281698814536245403}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{536462995590159243,5506260669555778066}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00009040,0x0000B8C1,0x33337340}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff5"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{2575900749638531207,5282976201044838882}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{731869102693831838,5285027373853239599}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{2385638452870072722,4757363791920494041}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000060C0,0x00001042,0x0000C03F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff2"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{7237166269283373979,5288465443530515443}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{3754145904844962462,5291805632524845781}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x8716B5C2,0x858B17C3,0xA61B0342}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range9"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{3754145904844962462,5291805632524845781}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -3619,32 +2686,6 @@ o
 }
 o
 {
-	Uuid %id{u4{14611603944472494739,5321485258447151560}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{6846169666511821237,4944256026051516112}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00008042,0x00008042,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{8410657767763067047,5323882600684911967}}
 	s %t{"ezTerrainBrush2DComponent"}
 	u3 %v{1}
@@ -3687,30 +2728,6 @@ o
 		f %NoiseFrequency{0x0000A040}
 		f %NoiseStrength{0x8FC2753D}
 		f %OuterRadius{0x0000A040}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{14678165264330296498,5328365547248922111}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
 		i1 %Priority{-4}
 		VarArray %TerrainTags{}
 	}
@@ -3821,25 +2838,15 @@ o
 }
 o
 {
-	Uuid %id{u4{12950750906413124027,5355558277986504200}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
+	Uuid %id{u4{887139534683791745,5353081854927806842}}
+	s %t{"ezSplineComponent"}
+	u3 %v{2}
 	p
 	{
 		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
+		b %Closed{0}
+		b %EditNodes{0}
+		s %Flags{""}
 	}
 }
 o
@@ -3875,7 +2882,7 @@ o
 		VarArray %IncludeTags{}
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
-		s %ResultInfo{"512 x 480 cells, 795 m^2 of water, 7.00 m^3/s in, 7.18 m^3/s out, fastest 4.14 m/s, 7477 triangles, 0.09 MB, 1.5 s"}
+		s %ResultInfo{"512 x 480 cells, 743 m^2 of water, 7.00 m^3/s in, 7.28 m^3/s out, fastest 4.23 m/s, 8233 triangles, 0.10 MB, 1.4 s"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}
@@ -4051,30 +3058,6 @@ o
 }
 o
 {
-	Uuid %id{u4{12755070638031263126,5399612602909089864}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000E040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Min"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x0000A040}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{14003785830266145211,5401257018665526626}}
 	s %t{"ezTerrainBrush2DComponent"}
 	u3 %v{1}
@@ -4111,55 +3094,6 @@ o
 }
 o
 {
-	Uuid %id{u4{9684443084258309276,5411356560176079180}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{5772196408581795992,4677167461045332047}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00004040,0x000038C2,0x3333F340}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff7"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{6093035150272022176,5419183532414955625}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{3153827274186049178,5421081231185498834}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -4186,30 +3120,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{16536725545697649296,5435890883048751186}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -4266,55 +3176,6 @@ o
 }
 o
 {
-	Uuid %id{u4{6827424811153267592,5440800865480868639}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{13548509513008500656,4812178647404718475}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000080C2,0x000040C3,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{2064013167679941775,5442381768552889297}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{6282097399601795764,5456039105494757672}}
 	s %t{"ezGreyBoxComponent"}
 	u3 %v{7}
@@ -4338,32 +3199,6 @@ o
 		b %SlopedTop{0}
 		f %Thickness{0x0000003F}
 		b %UseAsOccluder{1}
-	}
-}
-o
-{
-	Uuid %id{u4{4548400100719726765,5457795540013453087}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{16536725545697649296,5435890883048751186}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0xA69B7641,0xBE3F2B43,0xE926BC41}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range3"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
 	}
 }
 o
@@ -4397,7 +3232,7 @@ o
 			Uuid{u4{1476795070773160849,5521143750911190196}}
 		}
 		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000B4C2,0x00007042,0x0000B041}}
+		Vec3 %LocalPosition{f{0x008084C2,0x00007042,0x0000B041}}
 		Quat %LocalRotation{f{0,0,0,0x0000803F}}
 		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
 		f %LocalUniformScaling{0x0000803F}
@@ -4407,30 +3242,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{17480193757568726661,5463621685383724789}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -4487,30 +3298,6 @@ o
 }
 o
 {
-	Uuid %id{u4{14323793144379581861,5483239879548527970}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{16537347216883894163,5484883626039724969}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -4554,30 +3341,6 @@ o
 }
 o
 {
-	Uuid %id{u4{3472070797555380415,5494714656090327471}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{11461511374041216142,5495081135687323778}}
 	s %t{"ezRiverOutflowComponent"}
 	u3 %v{1}
@@ -4603,54 +3366,6 @@ o
 		Angle %Roll{f{0}}
 		s %TangentModeIn{"ezSplineTangentMode::Auto"}
 		s %TangentModeOut{"ezSplineTangentMode::Auto"}
-	}
-}
-o
-{
-	Uuid %id{u4{536462995590159243,5506260669555778066}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x0000803F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x00004040}
-		u1 %MaterialIndex{2}
-		f %MaterialStrength{0x0000803F}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x0000A040}
-		f %NoiseStrength{0x8FC2753D}
-		f %OuterRadius{0x6666A63F}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{10068204332670516123,5510163949192294676}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x3333B33F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00006041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00008C42}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -4702,32 +3417,6 @@ o
 		f %OuterRadius{0x00007042}
 		i1 %Priority{-4}
 		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{1194988196474295471,5526170740860677424}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{12396973829273621159,4748984778519325217}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x000080C0,0x000004C2,0x9A99993F}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff6"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
 	}
 }
 o
@@ -4811,58 +3500,6 @@ o
 }
 o
 {
-	Uuid %id{u4{827502827450384564,5557865797523910706}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{12950750906413124027,5355558277986504200}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00008042,0x000040C3,0}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Patch"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{11042539562969307269,5560485221924950214}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{8657033420025314998,5654991765155981352}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000C842,0x0000A0C2,0x00004041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Hill8"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{13721412660325658262,5563992011386616309}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -4896,32 +3533,6 @@ o
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
 		s %Name{"Obstacles"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{4136274057900016305,5572187405998058599}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{10068204332670516123,5510163949192294676}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000DC42,0x00002042,0x00006041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Hill7"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -5071,80 +3682,6 @@ o
 }
 o
 {
-	Uuid %id{u4{7779489716289516215,5604765856007662674}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{16449025899042901148,5218950439243056373}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00000040,0x000080C1,0x6666C640}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff4"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{13122200579436955824,5608759747532936585}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{17547378188138166441,5609983241063350078}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{13261523754930880650,5634955577378605152}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -5195,32 +3732,6 @@ o
 }
 o
 {
-	Uuid %id{u4{5971495795845818516,5638981874136109763}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{13122200579436955824,5608759747532936585}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x1D5A05C3,0xCD0CB0C2,0x560E1042}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range8"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{14933930719648885932,5640526304051033946}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -5243,79 +3754,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{3587001645484008351,5642428066921054873}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{2175313749739399808,4781874948421764472}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00001041,0x000050C2,0x00008040}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff8"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{8657033420025314998,5654991765155981352}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0x3333B33F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00006041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00008C42}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{6178608209308770223,5661179783529270094}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -5433,7 +3871,7 @@ o
 		VarArray %IncludeTags{}
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
-		s %ResultInfo{"502 x 480 cells, 627 m^2 of water, 7.00 m^3/s in, 7.00 m^3/s out, fastest 3.21 m/s, 4406 triangles, 0.06 MB, 1.3 s"}
+		s %ResultInfo{"502 x 480 cells, 577 m^2 of water, 7.00 m^3/s in, 7.00 m^3/s out, fastest 3.19 m/s, 3551 triangles, 0.05 MB, 1.0 s"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}
@@ -5537,41 +3975,13 @@ o
 			Uuid{u4{7710941531343871361,4651812674052183996}}
 			Uuid{u4{6811923823728972169,5601102454888083405}}
 			Uuid{u4{635740683221036180,5460435153651347125}}
-			Uuid{u4{5213341471027307156,5714009749643171290}}
 			Uuid{u4{1587985795902378890,5138402841191450187}}
 			Uuid{u4{3565822129324128162,4826371260139579978}}
-			Uuid{u4{4136274057900016305,5572187405998058599}}
-			Uuid{u4{11042539562969307269,5560485221924950214}}
-			Uuid{u4{3681586021518988196,4887891785406017702}}
-			Uuid{u4{15483857589130051237,4758024574213799926}}
 			Uuid{u4{5300936419740929976,4918900825078902495}}
-			Uuid{u4{12172834574747726507,5763925219574924188}}
-			Uuid{u4{11928679693147192735,4675379397419951785}}
-			Uuid{u4{905483698133427119,5133618552078862576}}
-			Uuid{u4{4548400100719726765,5457795540013453087}}
-			Uuid{u4{3303166849498518177,4967024236549955721}}
-			Uuid{u4{8952738007824929470,5249026282856664672}}
-			Uuid{u4{10437467121279209353,4942216733075237935}}
-			Uuid{u4{16907839673045647268,4970869444980860753}}
-			Uuid{u4{5971495795845818516,5638981874136109763}}
-			Uuid{u4{7237166269283373979,5288465443530515443}}
-			Uuid{u4{4072684898771175340,5708309330862685056}}
-			Uuid{u4{7389716801890901645,5179537618652620756}}
-			Uuid{u4{17858371734497231753,5136376431482314072}}
-			Uuid{u4{8622183830062039973,4911313971272083741}}
-			Uuid{u4{16263413841313142703,5698470792992973458}}
-			Uuid{u4{10447741402283028661,4681954542572435583}}
-			Uuid{u4{731869102693831838,5285027373853239599}}
-			Uuid{u4{9877743924250067111,5270338601988636239}}
-			Uuid{u4{7779489716289516215,5604765856007662674}}
-			Uuid{u4{7841435727291977905,5281698814536245403}}
-			Uuid{u4{1194988196474295471,5526170740860677424}}
-			Uuid{u4{9684443084258309276,5411356560176079180}}
-			Uuid{u4{3587001645484008351,5642428066921054873}}
 			Uuid{u4{18328799080121330068,4803413402686203608}}
-			Uuid{u4{10518114329443224250,4937185512752636985}}
 			Uuid{u4{1950804741541832112,5010214928319367264}}
 			Uuid{u4{5816809690381468080,4948274202120290850}}
+			Uuid{u4{13823235668086973875,5149762635208470197}}
 			Uuid{u4{9293695329715129253,4856036816172313124}}
 			Uuid{u4{15114809176207876272,4950871746670623019}}
 			Uuid{u4{6036178256653350333,5603981396999204567}}
@@ -5579,6 +3989,7 @@ o
 			Uuid{u4{4409016850289189765,5398444709966565177}}
 			Uuid{u4{2570756174763558830,5436816114960100017}}
 			Uuid{u4{14532999234108088192,5293871123460201903}}
+			Uuid{u4{11548579127038912320,10366651998855766513}}
 		}
 		VarArray %Components{}
 		s %GlobalKey{""}
@@ -5588,32 +3999,6 @@ o
 		f %LocalUniformScaling{0x0000803F}
 		s %Mode{"ezObjectMode::Automatic"}
 		s %Name{"Brushes"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{16263413841313142703,5698470792992973458}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{2556878159491899522,4954687675636969492}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x00002040,0x00009841,0x3333F340}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Cliff0"}
 		VarArray %Tags
 		{
 			s{"CastShadow"}
@@ -5652,56 +4037,6 @@ o
 }
 o
 {
-	Uuid %id{u4{1892504594924942525,5702941866390303039}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
-	Uuid %id{u4{4072684898771175340,5708309330862685056}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{3472070797555380415,5494714656090327471}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x7B145EC1,0xD5381AC3,0xF628BA41}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range10"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{15923277759615829177,5711809363623078845}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -5724,56 +4059,6 @@ o
 		{
 			s{"CastShadow"}
 		}
-	}
-}
-o
-{
-	Uuid %id{u4{5213341471027307156,5714009749643171290}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{16442481479363397266,5173583785863432428}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0x0000F0C2,0x0000A0C1,0x0000D041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Hill4"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
-	Uuid %id{u4{17145525535527848874,5716736219015764791}}
-	s %t{"ezTerrainBrush2DComponent"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		b %AffectPatches{1}
-		b %AffectVolumes{0}
-		f %Falloff{0xCDCCCC3F}
-		f %HalfSizeX{0}
-		f %HalfSizeY{0}
-		f %InnerRadius{0x0000C040}
-		u1 %MaterialIndex{0}
-		f %MaterialStrength{0}
-		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
-		f %NoiseFrequency{0x00002041}
-		f %NoiseStrength{0x8FC2F53C}
-		f %OuterRadius{0x00006842}
-		i1 %Priority{-4}
-		VarArray %TerrainTags{}
 	}
 }
 o
@@ -5877,29 +4162,6 @@ o
 }
 o
 {
-	Uuid %id{u4{17087052465769445015,5754048909054571081}}
-	s %t{"ezTerrainPatchComponent"}
-	u3 %v{4}
-	p
-	{
-		b %Active{1}
-		u1 %BaseMaterialIndex{0}
-		s %Collider{"ezTerrainPatchColliderMode::QuarterResolution"}
-		s %HeightImage{""}
-		Vec2 %HeightImageOffset{f{0,0}}
-		f %HeightImageScale{0x00000042}
-		Vec2 %HeightImageSize{f{0x0000803F,0x0000803F}}
-		f %LodCellPixelSize{0x00008041}
-		s %Material{"{ a913fda2-9713-41fa-b850-cc44e6d3c51e }"}
-		f %OcclusionCellSize{0x00000040}
-		s %Resolution{"ezTerrainResolution::Res128"}
-		f %Size{0x00000043}
-		VarArray %Surfaces{}
-		VarArray %TerrainTags{}
-	}
-}
-o
-{
 	Uuid %id{u4{1108246593888800944,5756353599990492165}}
 	s %t{"ezGameObject"}
 	u3 %v{1}
@@ -5950,32 +4212,6 @@ o
 }
 o
 {
-	Uuid %id{u4{12172834574747726507,5763925219574924188}}
-	s %t{"ezGameObject"}
-	u3 %v{1}
-	p
-	{
-		b %Active{1}
-		VarArray %Children{}
-		VarArray %Components
-		{
-			Uuid{u4{17161694124533452218,4976435798301379431}}
-		}
-		s %GlobalKey{""}
-		Vec3 %LocalPosition{f{0xCB812343,0x1B2FB141,0x0000F041}}
-		Quat %LocalRotation{f{0,0,0,0x0000803F}}
-		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
-		f %LocalUniformScaling{0x0000803F}
-		s %Mode{"ezObjectMode::Automatic"}
-		s %Name{"Range0"}
-		VarArray %Tags
-		{
-			s{"CastShadow"}
-		}
-	}
-}
-o
-{
 	Uuid %id{u4{18096612296587978288,6449934965513159559}}
 	s %t{"ezSceneDocumentRoot"}
 	u3 %v{2}
@@ -6015,6 +4251,185 @@ o
 		{
 			Uuid{u4{9685776185938554426,9785345781525236172}}
 		}
+	}
+}
+o
+{
+	Uuid %id{u4{16029206264042686012,10297676152752705431}}
+	s %t{"ezGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{17796364968256654930,10434197871603872617}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x0000D040,0x000020C0,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"ezObjectMode::Automatic"}
+		s %Name{"Node"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{11548579127038912320,10366651998855766513}}
+	s %t{"ezGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{16215785585415308107,10667271677849933083}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x0000A040,0x000000C0,0x00002040}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"ezObjectMode::Automatic"}
+		s %Name{"Hill6"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{17796364968256654930,10434197871603872617}}
+	s %t{"ezSplineNodeComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %CustomTangentIn{f{0,0,0}}
+		Vec3 %CustomTangentOut{f{0,0,0}}
+		b %EditNodes{0}
+		b %LinkCustomTangents{0}
+		Angle %Roll{f{0}}
+		s %TangentModeIn{"ezSplineTangentMode::Auto"}
+		s %TangentModeOut{"ezSplineTangentMode::Auto"}
+	}
+}
+o
+{
+	Uuid %id{u4{16215785585415308107,10667271677849933083}}
+	s %t{"ezTerrainBrush2DComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		b %AffectPatches{1}
+		b %AffectVolumes{0}
+		f %Falloff{0x3333B33F}
+		f %HalfSizeX{0}
+		f %HalfSizeY{0}
+		f %InnerRadius{0}
+		u1 %MaterialIndex{0}
+		f %MaterialStrength{0}
+		s %ModifyMode{"ezTerrainModifyMode2D::Max"}
+		f %NoiseFrequency{0x00006041}
+		f %NoiseStrength{0x8FC2F53C}
+		f %OuterRadius{0x0000F041}
+		i1 %Priority{-4}
+		VarArray %TerrainTags{}
+	}
+}
+o
+{
+	Uuid %id{u4{5965856497637331693,15581015637398747021}}
+	s %t{"ezGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{7733015201851300611,15717537356249914207}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x0000AA41,0x000004C1,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"ezObjectMode::Automatic"}
+		s %Name{"Node"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{7733015201851300611,15717537356249914207}}
+	s %t{"ezSplineNodeComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %CustomTangentIn{f{0,0,0}}
+		Vec3 %CustomTangentOut{f{0,0,0}}
+		b %EditNodes{0}
+		b %LinkCustomTangents{0}
+		Angle %Roll{f{0}}
+		s %TangentModeIn{"ezSplineTangentMode::Auto"}
+		s %TangentModeOut{"ezSplineTangentMode::Auto"}
+	}
+}
+o
+{
+	Uuid %id{u4{11988690925032479728,16025831304065622405}}
+	s %t{"ezGameObject"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		VarArray %Children{}
+		VarArray %Components
+		{
+			Uuid{u4{13755849629246448646,16162353022916789591}}
+		}
+		s %GlobalKey{""}
+		Vec3 %LocalPosition{f{0x00000A42,0x000030C1,0}}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		Vec3 %LocalScaling{f{0x0000803F,0x0000803F,0x0000803F}}
+		f %LocalUniformScaling{0x0000803F}
+		s %Mode{"ezObjectMode::Automatic"}
+		s %Name{"Node"}
+		VarArray %Tags
+		{
+			s{"CastShadow"}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{13755849629246448646,16162353022916789591}}
+	s %t{"ezSplineNodeComponent"}
+	u3 %v{1}
+	p
+	{
+		b %Active{1}
+		Vec3 %CustomTangentIn{f{0,0,0}}
+		Vec3 %CustomTangentOut{f{0,0,0}}
+		b %EditNodes{0}
+		b %LinkCustomTangents{0}
+		Angle %Roll{f{0}}
+		s %TangentModeIn{"ezSplineTangentMode::Auto"}
+		s %TangentModeOut{"ezSplineTangentMode::Auto"}
 	}
 }
 }
