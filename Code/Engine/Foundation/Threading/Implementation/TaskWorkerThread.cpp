@@ -14,12 +14,12 @@ static ezString GenerateThreadName(ezWorkerThreadType::Enum threadType, ezUInt32
 }
 
 // The shader compilation tasks need a lot of stack space, because the optimizer of DXC is recursive.
-#if EZ_ENABLED(EZ_PLATFORM_LINUX)
-// This is a hard limit on Linux. Memory is only committed once it is used.
-static constexpr ezUInt32 s_uiWorkerThreadStackSize = 1024 * 1024;
-#else
+#if EZ_ENABLED(EZ_PLATFORM_WINDOWS)
 // On Windows this is only the initially committed size, the stack can grow up to the size reserved by the executable (1 MB by default).
 static constexpr ezUInt32 s_uiWorkerThreadStackSize = 256 * 1024;
+#else
+// On all posix platforms with pthreads this is a hard limit. Memory is only committed once it is used.
+static constexpr ezUInt32 s_uiWorkerThreadStackSize = 1024 * 1024;
 #endif
 
 ezTaskWorkerThread::ezTaskWorkerThread(ezWorkerThreadType::Enum threadType, ezUInt32 uiThreadNumber)
