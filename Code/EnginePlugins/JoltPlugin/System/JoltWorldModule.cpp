@@ -774,6 +774,7 @@ void ezJoltWorldModule::StartSimulation(const ezWorldModule::UpdateContext& cont
   ApplyImpulses();
   UpdateForces();
   UpdateConstraints();
+  UpdateCharacterGroundBodies();
 
   m_SimulateTaskGroupId = ezTaskSystem::StartSingleTask(m_pSimulateTask, ezTaskPriority::EarlyThisFrame);
 }
@@ -988,6 +989,22 @@ void ezJoltWorldModule::UpdateConstraints()
   }
 
   m_RequireUpdate.Clear();
+}
+
+void ezJoltWorldModule::UpdateCharacterGroundBodies()
+{
+  auto& groundBodies = GetContactListener()->m_CharacterGroundBodies;
+  groundBodies.Clear();
+
+  for (const ezJoltCharacterControllerComponent* pCharacter : m_ActiveCharacters)
+  {
+    const ezUInt32 uiBodyID = pCharacter->GetGroundBodyID();
+
+    if (uiBodyID != ezInvalidIndex)
+    {
+      groundBodies.Insert(uiBodyID);
+    }
+  }
 }
 
 ezAtomicInteger32 s_iColMeshVisGeoCounter;

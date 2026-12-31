@@ -176,7 +176,7 @@ bool ezJoltGrabObjectComponent::GrabObject(ezGameObject* pObjectToGrab, const ez
   if (pActorToGrab->GetKinematic())
     return false;
 
-  if (IsCharacterStandingOnObject(pObjectToGrab->GetHandle()))
+  if (IsCharacterStandingOnActor(pActorToGrab))
     return false;
 
   ezJoltCharacterControllerComponent* pController;
@@ -542,16 +542,13 @@ void ezJoltGrabObjectComponent::DetectDistanceViolation(ezJoltDynamicActorCompon
   }
 }
 
-bool ezJoltGrabObjectComponent::IsCharacterStandingOnObject(ezGameObjectHandle hActorToGrab) const
+bool ezJoltGrabObjectComponent::IsCharacterStandingOnActor(const ezJoltDynamicActorComponent* pActor) const
 {
   const ezJoltCharacterControllerComponent* pController;
   if (GetWorld()->TryGetComponent(m_hCharacterControllerComponent, pController))
   {
-    // TODO
-    // if (pController->GetStandingOnActor() == hActorToGrab)
-    //{
-    //  return true;
-    //}
+    const ezUInt32 uiGroundBodyID = pController->GetGroundBodyID();
+    return uiGroundBodyID != ezInvalidIndex && uiGroundBodyID == pActor->GetJoltBodyID();
   }
 
   return false;
@@ -611,7 +608,7 @@ void ezJoltGrabObjectComponent::Update()
 
   DetectDistanceViolation(pGrabbedActor);
 
-  if (IsCharacterStandingOnObject(pGrabbedActor->GetOwner()->GetHandle()))
+  if (IsCharacterStandingOnActor(pGrabbedActor))
   {
     // disallow grabbing something again until that time
     // to prevent grabbing an object in air that we just jumped off of

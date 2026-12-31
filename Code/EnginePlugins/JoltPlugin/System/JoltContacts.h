@@ -82,7 +82,8 @@ public:
   ezMutex m_TriggerMutex;
   ezMap<ezUInt64, TriggerObj> m_Trigs;
 
-  void RemoveTrigger(const ezJoltTriggerComponent* pTrigger);
+  /// The bodies that characters currently stand on. Updated before every simulation, must not be modified while the simulation runs.
+  ezHashSet<ezUInt32> m_CharacterGroundBodies;
 
   virtual void OnContactAdded(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& ref_settings) override;
   virtual void OnContactPersisted(const JPH::Body& body1, const JPH::Body& body2, const JPH::ContactManifold& manifold, JPH::ContactSettings& ref_settings) override;
@@ -92,8 +93,11 @@ public:
   void OnContact(const JPH::Body& body0, const JPH::Body& body1, const JPH::ContactManifold& manifold, JPH::ContactSettings& ref_settings, bool bPersistent, bool bIsDebrisContact);
 
   bool ActivateTrigger(const JPH::Body& body1, const JPH::Body& body2, ezUInt64 uiBody1id, ezUInt64 uiBody2id);
-
   void DeactivateTrigger(ezUInt64 uiBody1id, ezUInt64 uiBody2id);
+  void RemoveTrigger(const ezJoltTriggerComponent* pTrigger);
+
+  /// Whether the body is dynamic and a character currently stands on it.
+  bool IsCharacterStandingOn(const JPH::Body& body) const;
 };
 
 class ezJoltSoftBodyContactListener : public JPH::SoftBodyContactListener

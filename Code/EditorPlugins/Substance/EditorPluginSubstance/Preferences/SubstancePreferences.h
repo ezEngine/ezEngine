@@ -11,13 +11,13 @@ class EZ_EDITORPLUGINSUBSTANCE_DLL ezSubstancePreferences : public ezPreferences
 public:
   ezSubstancePreferences();
 
-  /// \brief Returns the configured Substance Designer installation folder. Fails if the folder does not contain the Substance tools.
+  /// Returns the configured Substance Designer installation folder. Fails if the folder does not contain the Substance tools.
   ezResult GetInstallationPath(ezStringBuilder& out_sPath) const;
 
-  /// \brief Timeout in seconds for running sbscooker and sbsrender.
+  /// Timeout in seconds for running sbscooker and sbsrender.
   ezUInt32 GetToolTimeout() const { return static_cast<ezUInt32>(m_ToolTimeout.GetSeconds()); }
 
-  /// \brief Tries to locate the Substance Designer installation folder on this machine.
+  /// Tries to locate the Substance Designer installation folder on this machine.
   static ezResult DetectInstallationPath(ezStringBuilder& out_sPath);
 
 private:

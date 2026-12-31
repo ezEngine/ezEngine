@@ -71,7 +71,7 @@ void ezEngineProcessDocumentContext::DestroyDocumentContext(ezUuid guid)
 
 namespace
 {
-  /// \brief Searches all document contexts for the one whose world matches the world index that is baked into the handle.
+  /// Searches all document contexts for the one whose world matches the world index that is baked into the handle.
   const ezEngineProcessDocumentContext* FindContextForWorld(ezUInt32 uiWorldIndex, const ezHashTable<ezUuid, ezEngineProcessDocumentContext*>& contexts)
   {
     for (auto it = contexts.GetIterator(); it.IsValid(); ++it)

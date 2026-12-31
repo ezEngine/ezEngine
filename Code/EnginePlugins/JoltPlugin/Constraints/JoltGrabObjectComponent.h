@@ -59,6 +59,9 @@ public:
   /// Returns the grabbed object's mass.
   float GetGrabbedActorMass() const { return m_fGrabbedActorInverseMass > 0.0f ? 1.0f / m_fGrabbedActorInverseMass : 0.0f; }
 
+  /// Returns whether the character that this component belongs to currently stands on the given actor. Such actors can't be grabbed.
+  bool IsCharacterStandingOnActor(const ezJoltDynamicActorComponent* pActor) const;
+
   /// The grabbed object is dropped in place.
   ///
   /// If an impulse type is given (see ezImpulseTypeConfig) the dropped object is allowed to retain as much linear velocity
@@ -118,7 +121,6 @@ protected:
   ezResult DetermineGrabPoint(const ezComponent* pActor, ezTransform& out_LocalGrabPoint) const;
   void CreateJoint(ezJoltDynamicActorComponent* pParent, ezJoltDynamicActorComponent* pChild);
   void DetectDistanceViolation(ezJoltDynamicActorComponent* pGrabbedActor);
-  bool IsCharacterStandingOnObject(ezGameObjectHandle hActorToGrab) const;
 
   void OnMsgReleaseObjectGrab(ezMsgReleaseObjectGrab& msg); // [ message handler ]
 
