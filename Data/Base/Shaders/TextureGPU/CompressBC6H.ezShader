@@ -9,7 +9,7 @@ ALL
 //
 // 1. The error of all partition shapes is estimated, by assuming that all pixels of a region are projected onto their principal axis.
 // 2. All threads fit endpoints for different combinations of mode and partition shape.
-// 3. The best results are improved by a local search on the quantized endpoints.
+// 3. The best results are improved by moving the endpoints along the line between them, followed by a local search in all directions.
 // 4. The best result is stored.
 //
 // The hardware interpolates the bit pattern of 16 bit floats, so all computations use that representation (as signed integer).
@@ -19,9 +19,12 @@ ALL
 #include <Shaders/TextureGPU/BC67Tables.h>
 #include <Shaders/TextureGPU/BC6HTables.h>
 
-#define NUM_REFINE_CANDIDATES 2
+#define NUM_REFINE_CANDIDATES 3
+#define NUM_GRID_ROUNDS 2
 #define NUM_REFINE_ROUNDS 8
 #define NUM_TWO_REGION_MODES 10
+#define MAX_EXTRAPOLATION 128.0f // makes a pixel at most 12.5% brighter, the exponent changes every 1024 steps
+#define RESERVED_THREAD 2 // tests the third mode with one region
 
 static const uint s_ModeBits[14] = {0x00, 0x01, 0x02, 0x06, 0x0a, 0x0e, 0x12, 0x16, 0x1a, 0x1e, 0x03, 0x07, 0x0b, 0x0f};
 static const int s_ModePrecision[14] = {10, 7, 11, 11, 11, 9, 8, 8, 8, 6, 10, 11, 12, 16};
@@ -43,8 +46,9 @@ groupshared int3 g_CandidateEndpoints[NUM_REFINE_CANDIDATES * 4];
 groupshared float g_CandidateError[NUM_REFINE_CANDIDATES];
 groupshared uint g_Improved;
 
-// The value range of the block. Endpoints outside of it can reduce the error of the integer representation, but as that is
-// exponential, the few pixels that are extrapolated would become much too bright.
+// The value range of the block, extended by MAX_EXTRAPOLATION. The best endpoints are often slightly outside of the range of the pixels.
+// Without a limit, they could reduce the error of the integer representation, but as that is exponential, the few pixels that are
+// extrapolated would become much too bright.
 static float3 s_vMinPixel;
 static float3 s_vMaxPixel;
 
@@ -81,24 +85,27 @@ float GetMaxIndex(uint uiConfig)
 }
 
 /// Converts the bits of a 32 bit float to the bits of a 16 bit float, without the sign.
-uint ConvertToHalf(uint uiFloat)
+///
+/// The result isn't rounded to an integer, because the exact value is needed to find the closest color.
+float ConvertToHalf(uint uiFloat)
 {
   const uint uiAbs = uiFloat & 0x7FFFFFFFu;
 
   if (uiAbs > 0x7F800000u) // NaN
     return 0;
   if (uiAbs >= 0x477FE000u)
-    return 0x7BFFu;
+    return 31743.0f; // 0x7BFF
   if (uiAbs < 0x38800000u) // the result is denormalized
-    return uint(asfloat(uiAbs) * 16777216.0f + 0.5f);
+    return asfloat(uiAbs) * 16777216.0f;
 
-  return (uiAbs - 0x38000000u + 0x0FFFu + ((uiAbs >> 13) & 1u)) >> 13;
+  const uint uiHalf = uiAbs - 0x38000000u;
+  return float(uiHalf >> 13) + float(uiHalf & 0x1FFFu) * (1.0f / 8192.0f);
 }
 
 float LoadChannel(uint uiOffset)
 {
   const uint uiValue = SourcePixels.Load(uiOffset);
-  const float fHalf = float(ConvertToHalf(uiValue));
+  const float fHalf = ConvertToHalf(uiValue);
 
   if ((uiValue & 0x80000000u) != 0)
     return IsSigned() ? -fHalf : 0.0f;
@@ -377,6 +384,118 @@ Encoding FitEncoding(uint uiConfig)
   return best;
 }
 
+/// Replaces the endpoints of a candidate with the best ones of all threads, if that reduces the error.
+void ApplyBestEndpoints(uint uiThread, uint uiCandidate, int3 vEndpoints[4], bool bValid)
+{
+  const uint uiConfig = g_CandidateConfig[uiCandidate];
+
+  float fError = 0;
+  if (bValid)
+  {
+    LeastSquares ls;
+    fError = ComputeRegionError(uiConfig, 0, vEndpoints[0], vEndpoints[1], ls);
+    if ((uiConfig & 15u) < NUM_TWO_REGION_MODES)
+      fError += ComputeRegionError(uiConfig, 1, vEndpoints[2], vEndpoints[3], ls);
+  }
+
+  // The order of positive floats is the same as the order of their bits
+  const uint uiError = bValid ? asuint(fError) : 0xFFFFFFFFu;
+  InterlockedMin(g_BestError, uiError);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_BestError == uiError)
+    InterlockedMin(g_BestThread, uiThread);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_BestThread == uiThread && bValid && fError < g_CandidateError[uiCandidate])
+  {
+    g_Improved = 1;
+    g_CandidateError[uiCandidate] = fError;
+    for (uint i = 0; i < 4; ++i)
+      g_CandidateEndpoints[uiCandidate * 4 + i] = vEndpoints[i];
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+}
+
+/// Checks the limits of the values that are stored relative to the first endpoint.
+bool AreDeltasValid(uint uiMode, int3 vEndpoints[4])
+{
+  int3 vMinDelta, vMaxDelta;
+  GetDeltaRange(uiMode, vMinDelta, vMaxDelta);
+
+  bool bValid = true;
+  const uint uiNumEndpoints = uiMode < NUM_TWO_REGION_MODES ? 4 : 2;
+  for (uint i = 1; i < uiNumEndpoints; ++i)
+  {
+    const int3 vDelta = vEndpoints[i] - vEndpoints[0];
+    bValid = bValid && all(vDelta >= vMinDelta) && all(vDelta <= vMaxDelta);
+  }
+
+  return bValid;
+}
+
+/// The range of the endpoints for the pixels of this block.
+void GetEndpointRange(uint uiMode, out int3 vMin, out int3 vMax)
+{
+  int iMin, iMax;
+  GetValueRange(uiMode, iMin, iMax);
+
+  // Allow one additional step, the exact value may not be representable
+  vMin = max(QuantizeEndpoint(s_vMinPixel, s_ModePrecision[uiMode]) - 1, iMin);
+  vMax = min(QuantizeEndpoint(s_vMaxPixel, s_ModePrecision[uiMode]) + 1, iMax);
+}
+
+/// Moves both endpoints of a region along the line between them. Every thread tests a different combination of distances.
+///
+/// In smooth blocks, the error has many local minima, because only some endpoints result in indices that match the pixels.
+/// RefineCandidate() can't leave those, as it only takes small steps.
+void SearchGrid(uint uiThread, uint uiCandidate, uint uiRound)
+{
+  if (uiThread == 0)
+  {
+    g_BestError = 0xFFFFFFFFu;
+    g_BestThread = 0xFFFFFFFFu;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  const uint uiMode = g_CandidateConfig[uiCandidate] & 15u;
+  const bool bTwoRegions = uiMode < NUM_TWO_REGION_MODES;
+  const uint uiFirst = bTwoRegions ? (uiRound & 1u) * 2 : 0;
+
+  int3 vEndpoints[4];
+  for (uint i = 0; i < 4; ++i)
+    vEndpoints[i] = g_CandidateEndpoints[uiCandidate * 4 + i];
+
+  // If there is no second region, use the odd rounds to test the other order of the endpoints, as the interpolation rounds differently
+  if (!bTwoRegions && (uiRound & 1u) != 0)
+  {
+    const int3 vTemp = vEndpoints[0];
+    vEndpoints[0] = vEndpoints[1];
+    vEndpoints[1] = vTemp;
+  }
+
+  const float3 vDir = float3(vEndpoints[uiFirst + 1] - vEndpoints[uiFirst]);
+  const float fLongest = max(abs(vDir.x), max(abs(vDir.y), abs(vDir.z)));
+
+  // Cover the same range with all precisions
+  const int iStep = int(1u << uint(max(s_ModePrecision[uiMode] - 12, 0)));
+
+  const float3 vAxis = vDir * (float(iStep) / max(fLongest, 1.0f));
+  const float fDistance0 = float(uiThread & 7u) - 4.0f;
+  const float fDistance1 = float(uiThread >> 3) - 3.0f;
+
+  int3 vMin, vMax;
+  GetEndpointRange(uiMode, vMin, vMax);
+  vEndpoints[uiFirst + 0] = clamp(vEndpoints[uiFirst + 0] + int3(round(vAxis * fDistance0)), vMin, vMax);
+  vEndpoints[uiFirst + 1] = clamp(vEndpoints[uiFirst + 1] + int3(round(vAxis * fDistance1)), vMin, vMax);
+
+  ApplyBestEndpoints(uiThread, uiCandidate, vEndpoints, fLongest > 0.0f && AreDeltasValid(uiMode, vEndpoints));
+}
+
 /// Improves the endpoints of a candidate. Every thread applies a different modification, the best one is kept.
 void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound)
 {
@@ -427,61 +546,18 @@ void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound)
     vStep *= 3;
   }
 
-  int iMin, iMax;
-  GetValueRange(uiMode, iMin, iMax);
-
-  // Allow one additional step, the exact value may not be representable
-  const int3 vMin = max(QuantizeEndpoint(s_vMinPixel, s_ModePrecision[uiMode]) - 1, iMin);
-  const int3 vMax = min(QuantizeEndpoint(s_vMaxPixel, s_ModePrecision[uiMode]) + 1, iMax);
-  int3 vMinDelta, vMaxDelta;
-  GetDeltaRange(uiMode, vMinDelta, vMaxDelta);
+  int3 vMin, vMax;
+  GetEndpointRange(uiMode, vMin, vMax);
 
   int3 vEndpoints[4];
-  bool bValid = !bConverged;
-  uint i;
-
-  for (i = 0; i < 4; ++i)
+  for (uint i = 0; i < 4; ++i)
   {
     const uint uiOperation = (uiEndpoints >> (i * 2)) & 3u;
     const int iFactor = uiOperation == 1 ? 1 : (uiOperation == 2 ? -1 : 0);
     vEndpoints[i] = clamp(g_CandidateEndpoints[uiCandidate * 4 + i] + vStep * iFactor, vMin, vMax);
-
-    if (i > 0 && (bTwoRegions || i < 2))
-    {
-      const int3 vDelta = vEndpoints[i] - vEndpoints[0];
-      bValid = bValid && all(vDelta >= vMinDelta) && all(vDelta <= vMaxDelta);
-    }
   }
 
-  float fError = 0;
-  if (bValid)
-  {
-    LeastSquares ls;
-    fError = ComputeRegionError(uiConfig, 0, vEndpoints[0], vEndpoints[1], ls);
-    if (bTwoRegions)
-      fError += ComputeRegionError(uiConfig, 1, vEndpoints[2], vEndpoints[3], ls);
-  }
-
-  // The order of positive floats is the same as the order of their bits
-  const uint uiError = bValid ? asuint(fError) : 0xFFFFFFFFu;
-  InterlockedMin(g_BestError, uiError);
-
-  GroupMemoryBarrierWithGroupSync();
-
-  if (g_BestError == uiError)
-    InterlockedMin(g_BestThread, uiThread);
-
-  GroupMemoryBarrierWithGroupSync();
-
-  if (g_BestThread == uiThread && bValid && fError < g_CandidateError[uiCandidate])
-  {
-    g_Improved = 1;
-    g_CandidateError[uiCandidate] = fError;
-    for (i = 0; i < 4; ++i)
-      g_CandidateEndpoints[uiCandidate * 4 + i] = vEndpoints[i];
-  }
-
-  GroupMemoryBarrierWithGroupSync();
+  ApplyBestEndpoints(uiThread, uiCandidate, vEndpoints, !bConverged && AreDeltasValid(uiMode, vEndpoints));
 }
 
 uint4 PackBlock(uint uiConfig, int3 vEndpoints[4])
@@ -556,6 +632,9 @@ void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
     s_vMaxPixel = max(s_vMaxPixel, g_Pixels[i]);
   }
 
+  s_vMinPixel -= MAX_EXTRAPOLATION;
+  s_vMaxPixel += MAX_EXTRAPOLATION;
+
   // Step 1: Find the best shapes
 
   if (uiThread < 32)
@@ -582,13 +661,22 @@ void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
 
   GroupMemoryBarrierWithGroupSync();
 
+  const float fReservedError = g_ThreadErrors[RESERVED_THREAD];
   uint uiRank = 0;
+  uint uiReservedRank = 0;
   for (i = 0; i < NUM_THREADS; ++i)
   {
     const float fOther = g_ThreadErrors[i];
     if (fOther < best.m_fError || (fOther == best.m_fError && i < uiThread))
       ++uiRank;
+    if (fOther < fReservedError || (fOther == fReservedError && i < RESERVED_THREAD))
+      ++uiReservedRank;
   }
+
+  // Always refine the mode with one region and 12 bits. It has more indices and a higher precision than most other modes, so in smooth
+  // blocks it often ends up as the best one, even if it isn't among the best ones before the refinement.
+  if (uiReservedRank >= NUM_REFINE_CANDIDATES && uiRank >= NUM_REFINE_CANDIDATES - 1)
+    uiRank = uiThread == RESERVED_THREAD ? NUM_REFINE_CANDIDATES - 1 : NUM_THREADS;
 
   if (uiRank < NUM_REFINE_CANDIDATES)
   {
@@ -602,6 +690,11 @@ void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
 
   for (uint uiCandidate = 0; uiCandidate < NUM_REFINE_CANDIDATES; ++uiCandidate)
   {
+    for (uint uiGridRound = 0; uiGridRound < NUM_GRID_ROUNDS; ++uiGridRound)
+    {
+      SearchGrid(uiThread, uiCandidate, uiGridRound);
+    }
+
     for (uint uiRound = 0; uiRound < NUM_REFINE_ROUNDS; ++uiRound)
     {
       RefineCandidate(uiThread, uiCandidate, uiRound);

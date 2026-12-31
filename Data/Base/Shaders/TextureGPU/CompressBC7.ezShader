@@ -450,7 +450,7 @@ void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound, bool bOpaque
 
   if (uiThread == 0)
   {
-    // It takes up to two rounds to test all modifications
+    // It takes multiple rounds to test all modifications, but after two failed ones, further improvements are unlikely
     g_NumFailedRounds = uiRound == 0 ? 0 : (g_Improved != 0 ? 0 : g_NumFailedRounds + 1);
     g_Improved = 0;
   }
@@ -477,9 +477,10 @@ void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound, bool bOpaque
   const bool bHasAlpha = part.m_vChannelMask.w != 0;
   const uint uiFirstChannel = bHasColor ? 0 : 3;
   const uint uiNumChannels = (bHasColor ? 3 : 0) + (bHasAlpha ? 1 : 0);
+  const uint uiNumAxes = uiNumChannels + (bHasColor ? 1 : 0); // the last one changes all channels, which moves along the gray axis
 
   const uint uiNumPBitModifications = part.m_uiPBits == PBITS_NONE ? 0 : 3;
-  const uint uiNumStepModifications = uiNumChannels * 8;
+  const uint uiNumStepModifications = uiNumAxes * 8;
   const uint uiNumModifications = uiNumStepModifications + uiNumPBitModifications;
 
   const uint uiIndex = uiModification % uiNumModifications;
@@ -487,12 +488,23 @@ void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound, bool bOpaque
 
   if (uiIndex < uiNumStepModifications)
   {
-    const uint uiChannel = uiFirstChannel + (uiIndex % uiNumChannels);
-    const uint uiKind = uiIndex / uiNumChannels;
+    const uint uiAxis = uiIndex % uiNumAxes;
+    const uint uiKind = uiIndex / uiNumAxes;
+    int4 vStep;
 
-    // Keep the p-bit
-    const int iStep = part.m_uiPBits == PBITS_NONE ? iStepSize : iStepSize * 2;
-    const int4 vStep = int4(uiChannel == 0 ? iStep : 0, uiChannel == 1 ? iStep : 0, uiChannel == 2 ? iStep : 0, uiChannel == 3 ? iStep : 0);
+    if (uiAxis < uiNumChannels)
+    {
+      // Keep the p-bit
+      const uint uiChannel = uiFirstChannel + uiAxis;
+      const int iStep = part.m_uiPBits == PBITS_NONE ? iStepSize : iStepSize * 2;
+      vStep = int4(uiChannel == 0 ? iStep : 0, uiChannel == 1 ? iStep : 0, uiChannel == 2 ? iStep : 0, uiChannel == 3 ? iStep : 0);
+    }
+    else
+    {
+      // The p-bit is the lowest bit of all channels, so it stays the same for all of them, but it may only change if it is independent
+      const bool bKeepPBit = part.m_uiPBits == PBITS_SHARED || part.m_bForcePBits;
+      vStep = int4(part.m_vChannelMask) * (bKeepPBit ? iStepSize * 2 : iStepSize);
+    }
 
     if (uiKind == 0 || uiKind == 4 || uiKind == 6)
       e0 += vStep;
