@@ -1,0 +1,17 @@
+// for a description of the options see:
+// https://ezengine.net/pages/docs/editor/editor-plugins.html
+
+PluginInfo
+{
+	string %DisplayName{"River"}
+	string %Description{"Adds rivers and waterfalls whose flow around obstacles is computed in the editor."}
+	string %EditorPlugins{"ezEditorPluginRiver"}
+	string %EditorEnginePlugins{"ezEnginePluginRiver"}
+	string %RuntimePlugins{"ezRiverPlugin"}
+	string %PackageDependencies{}
+	string %DataDirectories{">sdk/Data/Plugins/RiverPlugin"}
+	string %RequiredPlugins{}
+	string %ExclusiveFeatures{}
+	string %EnabledInTemplates{}
+	string %CMakeTargetName{"RiverPlugin"}
+}

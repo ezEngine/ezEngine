@@ -1,0 +1,40 @@
+// Second pass of a step: lists the tiles that have water in or next to them.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+StructuredBuffer<uint> TileWet BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<ezRiverBakeControl> Control BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<uint> TileListOut BIND_GROUP(BG_FRAME);
+RWByteAddressBuffer TileDispatch BIND_GROUP(BG_FRAME);
+
+[numthreads(64, 1, 1)]
+void main(uint uiTile : SV_DispatchThreadID)
+{
+  if (uiTile >= TileGrid.x * TileGrid.y || Control[0].TimeStep <= 0)
+    return;
+
+  const int2 vTile = int2(uiTile % TileGrid.x, uiTile / TileGrid.x);
+  const int2 vFrom = max(vTile - 1, 0);
+  const int2 vTo = min(vTile + 1, int2(TileGrid) - 1);
+  uint uiWet = 0;
+  for (int y = vFrom.y; y <= vTo.y; ++y)
+  {
+    for (int x = vFrom.x; x <= vTo.x; ++x)
+      uiWet |= TileWet[y * TileGrid.x + x];
+  }
+  if (uiWet == 0)
+    return;
+
+  uint uiSlot;
+  TileDispatch.InterlockedAdd(0, 1, uiSlot);
+  TileListOut[uiSlot] = uiTile;
+  uint uiUnused;
+  InterlockedAdd(Control[0].TileUpdates, 1, uiUnused);
+}

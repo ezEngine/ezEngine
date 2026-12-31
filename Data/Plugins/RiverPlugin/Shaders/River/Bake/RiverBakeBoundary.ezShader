@@ -1,0 +1,49 @@
+// Last pass of a step: water enters and leaves. Each cell is listed once.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+StructuredBuffer<ezRiverBakeBoundary> Boundary BIND_GROUP(BG_FRAME);
+StructuredBuffer<ezRiverBakeControl> ControlIn BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<float4> CellsOut BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<uint> TileWet BIND_GROUP(BG_FRAME);
+/// Depth that left each cell since the start as the sum of two floats: thousands of seconds in steps of milliseconds.
+RWStructuredBuffer<float2> Removed BIND_GROUP(BG_FRAME);
+
+[numthreads(64, 1, 1)]
+void main(uint uiIndex : SV_DispatchThreadID)
+{
+  uint uiCount, uiStructSize;
+  Boundary.GetDimensions(uiCount, uiStructSize);
+  const float dt = ControlIn[0].TimeStep;
+  if (uiIndex >= uiCount || dt <= 0)
+    return;
+
+  const ezRiverBakeBoundary b = Boundary[uiIndex];
+  float4 c = CellsOut[b.Cell];
+  c.xyz += dt * b.Inflow;
+
+  if (b.Outflow != RIVER_OUTFLOW_NONE)
+  {
+    const float h = c.x;
+    // drains like a weir over the length of the outflow, or keeps its level
+    c.x = b.Outflow == RIVER_OUTFLOW_FREE ? h - min(h, dt * sqrt(Gravity * h) * h * b.OutflowValue) : b.OutflowValue;
+    c.yz *= h > DryDepth ? min(c.x / h, 1) : 0;
+
+    precise const float2 before = Removed[uiIndex];
+    precise const float add = (h - c.x) - before.y;
+    precise const float sum = before.x + add;
+    precise const float error = (sum - before.x) - add;
+    Removed[uiIndex] = float2(sum, error);
+  }
+
+  CellsOut[b.Cell] = c;
+  if (c.x > 0)
+    TileWet[b.Tile] = 2;
+}

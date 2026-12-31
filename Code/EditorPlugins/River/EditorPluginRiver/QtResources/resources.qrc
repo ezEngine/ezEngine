@@ -1,0 +1,8 @@
+<RCC>
+  <qresource prefix="TypeIcons">
+    <file>ezRiverComponent.svg</file>
+    <file>ezRiverInflowComponent.svg</file>
+    <file>ezRiverOutflowComponent.svg</file>
+    <file>ezRiverWaterfallComponent.svg</file>
+  </qresource>
+</RCC>

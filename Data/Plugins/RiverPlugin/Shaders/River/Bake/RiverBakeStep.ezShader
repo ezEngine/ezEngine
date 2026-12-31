@@ -1,0 +1,243 @@
+// Third pass of a step: moves the water of one tile. Finite volumes with HLL fluxes and hydrostatic reconstruction (well
+// balanced, keeps the depth positive), second order in space and time (MUSCL-Hancock with minmod), Manning friction,
+// Smagorinsky eddy viscosity. Each cell computes all four of its fluxes; the neighbour gets the same value for the shared
+// face from the same formula, therefore the fluxes are 'precise'.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+StructuredBuffer<float4> CellsIn BIND_GROUP(BG_FRAME);
+StructuredBuffer<uint> TileList BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<float4> CellsOut BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<uint> TileWet BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<ezRiverBakeControl> Control BIND_GROUP(BG_FRAME);
+
+groupshared uint g_FastestWave;
+groupshared uint g_Wet;
+
+struct Water
+{
+  float h;    // depth
+  float2 u;   // velocity
+  float eta;  // height of the surface
+  bool wet;
+};
+
+Water Load(uint uiCell)
+{
+  const float4 c = CellsIn[uiCell];
+  Water w;
+  w.h = c.x;
+  w.eta = c.x + c.w;
+  w.wet = c.x > DryDepth;
+  // damped for films thinner than 1 cm
+  const float h2 = c.x * c.x;
+  w.u = w.wet ? clamp(c.yz * (2 * c.x / (h2 + max(h2, 1e-4))), -MaxVelocity, MaxVelocity) : 0;
+  return w;
+}
+
+// A cell in the middle of the step, with its slopes.
+struct Cell
+{
+  float h;
+  float2 u;
+  float eta;
+  float4 slopeX; // depth, surface, velocity x, y
+  float4 slopeY;
+  float viscosity;
+};
+
+float4 MinMod(float4 a, float4 b)
+{
+  return max(0, min(a, b)) + min(0, max(a, b));
+}
+
+Cell Reconstruct(Water c, Water w, Water e, Water s, Water n, float dt)
+{
+  Cell r;
+  r.slopeX = 0;
+  r.slopeY = 0;
+  // first order next to dry cells
+  if (c.wet && w.wet && e.wet && s.wet && n.wet)
+  {
+    const float4 v = float4(c.h, c.eta, c.u);
+    r.slopeX = MinMod(v - float4(w.h, w.eta, w.u), float4(e.h, e.eta, e.u) - v);
+    r.slopeY = MinMod(v - float4(s.h, s.eta, s.u), float4(n.h, n.eta, n.u) - v);
+  }
+
+  const float k = 0.5 * dt / CellSize;
+  r.h = c.h;
+  r.u = c.u;
+  if (c.wet)
+  {
+    r.h = max(0, c.h - k * (c.h * (r.slopeX.z + r.slopeY.w) + c.u.x * r.slopeX.x + c.u.y * r.slopeY.x));
+    r.u = c.u - k * (c.u.x * r.slopeX.zw + c.u.y * r.slopeY.zw + Gravity * float2(r.slopeX.y, r.slopeY.y));
+  }
+  r.eta = c.eta + (r.h - c.h);
+
+  const float2 dx = (e.u - w.u) * (0.5 / CellSize);
+  const float2 dy = (n.u - s.u) * (0.5 / CellSize);
+  const float shear = dy.x + dx.y;
+  r.viscosity = Viscosity + MixingLengthSq * sqrt(2 * (dx.x * dx.x + dy.y * dy.y) + shear * shear);
+  return r;
+}
+
+// The water on one side of a face.
+struct Side
+{
+  float h;
+  float z;  // height of the bed
+  float un; // velocity through the face
+  float ut; // and along it
+};
+
+Side SideX(Cell c, float fSign)
+{
+  Side s;
+  s.h = max(0, c.h + fSign * 0.5 * c.slopeX.x);
+  s.z = c.eta + fSign * 0.5 * c.slopeX.y - s.h;
+  s.un = c.u.x + fSign * 0.5 * c.slopeX.z;
+  s.ut = c.u.y + fSign * 0.5 * c.slopeX.w;
+  return s;
+}
+
+Side SideY(Cell c, float fSign)
+{
+  Side s;
+  s.h = max(0, c.h + fSign * 0.5 * c.slopeY.x);
+  s.z = c.eta + fSign * 0.5 * c.slopeY.y - s.h;
+  s.un = c.u.y + fSign * 0.5 * c.slopeY.w;
+  s.ut = c.u.x + fSign * 0.5 * c.slopeY.z;
+  return s;
+}
+
+// Water, momentum along the face, momentum through the face as seen by the left and the right cell.
+float4 Flux(Side l, Side r)
+{
+  const float z = max(l.z, r.z);
+  float hl = max(0, l.h + l.z - z);
+  float hr = max(0, r.h + r.z - z);
+  float ul = l.un, ur = r.un, vl = l.ut, vr = r.ut;
+
+  // a dry cell whose bed is above the water of the other one is a wall: mirrored state, no mass passes
+  if (r.h <= DryDepth && r.z >= l.h + l.z && l.h > DryDepth)
+  {
+    hr = hl;
+    ur = -ul;
+    vr = vl;
+  }
+  else if (l.h <= DryDepth && l.z >= r.h + r.z && r.h > DryDepth)
+  {
+    hl = hr;
+    ul = -ur;
+    vl = vr;
+  }
+
+  const float cl = sqrt(Gravity * hl), cr = sqrt(Gravity * hr);
+  float sl = min(ul - cl, ur - cr);
+  float sr = max(ul + cl, ur + cr);
+  if (hl <= 0)
+  {
+    sl = ur - 2 * cr;
+    sr = ur + cr;
+  }
+  if (hr <= 0)
+  {
+    sl = ul - cl;
+    sr = ul + 2 * cl;
+  }
+  sl = min(sl, 0);
+  sr = max(sr, 0);
+
+  const float ql = hl * ul, qr = hr * ur;
+  const float fScale = 1 / (sr - sl + 1e-12);
+  const float fWater = (sr * ql - sl * qr + sl * sr * (hr - hl)) * fScale;
+  const float fLeft = ql * ul + 0.5 * Gravity * hl * hl;
+  const float fRight = qr * ur + 0.5 * Gravity * hr * hr;
+  const float fNormal = (sr * fLeft - sl * fRight + sl * sr * (qr - ql)) * fScale;
+  precise float4 result = float4(fWater, fWater * (fWater > 0 ? vl : vr), fNormal + 0.5 * Gravity * (l.h * l.h - hl * hl), fNormal + 0.5 * Gravity * (r.h * r.h - hr * hr));
+  return result;
+}
+
+// Exchange of momentum by the eddies between two neighbours, along x and y.
+float2 Eddies(Water a, Water b, Cell ca, Cell cb)
+{
+  if (!a.wet || !b.wet)
+    return 0;
+  precise float2 result = (ca.viscosity + cb.viscosity) * (0.5 / CellSize) * min(a.h, b.h) * (b.u - a.u);
+  return result;
+}
+
+[numthreads(RIVER_TILE_SIZE, RIVER_TILE_SIZE, 1)]
+void main(uint3 vGroup : SV_GroupID, uint3 vCell : SV_GroupThreadID, uint uiThread : SV_GroupIndex)
+{
+  if (uiThread == 0)
+  {
+    g_FastestWave = 0;
+    g_Wet = 0;
+  }
+  GroupMemoryBarrierWithGroupSync();
+
+  const uint uiTile = TileList[vGroup.x];
+  const uint i = CellIndex(uiTile, vCell.xy);
+  const float4 before = CellsIn[i];
+  float4 after = float4(0, 0, 0, before.w);
+
+  const Water c = Load(i);
+  const Water w = Load(i - 1), e = Load(i + 1), s = Load(i - Stride), n = Load(i + Stride);
+  // much of a tile next to the river is land: nothing can happen without water in or next to the cell
+  if (c.h + w.h + e.h + s.h + n.h > 0)
+  {
+    const float dt = Control[0].TimeStep;
+    const Water sw = Load(i - Stride - 1), se = Load(i - Stride + 1), nw = Load(i + Stride - 1), ne = Load(i + Stride + 1);
+    const Cell cc = Reconstruct(c, w, e, s, n, dt);
+    const Cell cw = Reconstruct(w, Load(i - 2), c, sw, nw, dt);
+    const Cell ce = Reconstruct(e, c, Load(i + 2), se, ne, dt);
+    const Cell cs = Reconstruct(s, sw, se, Load(i - 2 * Stride), c, dt);
+    const Cell cn = Reconstruct(n, nw, ne, c, Load(i + 2 * Stride), dt);
+
+    const Side west = SideX(cc, -1), east = SideX(cc, 1), south = SideY(cc, -1), north = SideY(cc, 1);
+    const float4 fw = Flux(SideX(cw, 1), west);
+    const float4 fe = Flux(east, SideX(ce, -1));
+    const float4 fs = Flux(SideY(cs, 1), south);
+    const float4 fn = Flux(north, SideY(cn, -1));
+
+    float h = before.x - dt / CellSize * (fe.x - fw.x + fn.x - fs.x);
+    float2 q;
+    q.x = before.y - dt / CellSize * (fe.z - fw.w + fn.y - fs.y + 0.5 * Gravity * (west.h + east.h) * (east.z - west.z));
+    q.y = before.z - dt / CellSize * (fe.y - fw.y + fn.z - fs.w + 0.5 * Gravity * (south.h + north.h) * (north.z - south.z));
+    q += dt / CellSize * (Eddies(c, e, cc, ce) - Eddies(w, c, cw, cc) + Eddies(c, n, cc, cn) - Eddies(s, c, cs, cc));
+
+    h = max(h, 0);
+    if (h > DryDepth)
+    {
+      const float hs = max(h, 0.01);
+      q /= 1 + dt * Friction * length(q) / hs / pow(hs, 4.0 / 3.0);
+      q = clamp(q, -hs * MaxVelocity, hs * MaxVelocity);
+      InterlockedMax(g_FastestWave, asuint(max(abs(q.x), abs(q.y)) / hs + sqrt(Gravity * h)));
+    }
+    else
+    {
+      q = 0;
+    }
+    if (h > 0)
+      InterlockedOr(g_Wet, 1);
+    after = float4(h, q, before.w);
+  }
+  CellsOut[i] = after;
+
+  GroupMemoryBarrierWithGroupSync();
+  if (uiThread == 0)
+  {
+    uint uiUnused;
+    InterlockedMax(Control[0].FastestWave, g_FastestWave, uiUnused);
+    // One step longer than there is water: a tile may only be left alone when both buffers are dry.
+    TileWet[uiTile] = g_Wet != 0 ? 2 : (TileWet[uiTile] == 2 ? 1 : 0);
+  }
+}

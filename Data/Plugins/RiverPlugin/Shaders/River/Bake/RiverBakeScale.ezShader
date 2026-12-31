@@ -1,0 +1,24 @@
+// Multiplies the depth wherever the surface is high enough, velocities stay. Not mass conserving, to reach the steady state sooner.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+RWStructuredBuffer<float4> CellsOut BIND_GROUP(BG_FRAME);
+
+[numthreads(RIVER_TILE_SIZE, RIVER_TILE_SIZE, 1)]
+void main(uint3 vGroup : SV_GroupID, uint3 vCell : SV_GroupThreadID)
+{
+  const uint i = CellIndex(vGroup.x, vCell.xy);
+  float4 c = CellsOut[i];
+  if (c.x > 0 && c.x + c.w > GET_PUSH_CONSTANT(ezRiverBakePass, KeepBelow))
+  {
+    c.xyz *= GET_PUSH_CONSTANT(ezRiverBakePass, Factor);
+    CellsOut[i] = c;
+  }
+}

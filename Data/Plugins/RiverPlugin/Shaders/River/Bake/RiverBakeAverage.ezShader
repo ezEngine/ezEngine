@@ -1,0 +1,38 @@
+// Adds the current state to the average.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+StructuredBuffer<float4> CellsIn BIND_GROUP(BG_FRAME);
+StructuredBuffer<uint> TileList BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<ezRiverBakeSum> Sums BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<ezRiverBakeControl> Control BIND_GROUP(BG_FRAME);
+
+[numthreads(RIVER_TILE_SIZE, RIVER_TILE_SIZE, 1)]
+void main(uint3 vGroup : SV_GroupID, uint3 vCell : SV_GroupThreadID, uint uiThread : SV_GroupIndex)
+{
+  uint uiUnused;
+  if (vGroup.x == 0 && uiThread == 0)
+    InterlockedAdd(Control[0].Samples, 1, uiUnused);
+
+  const uint i = CellIndex(TileList[vGroup.x], vCell.xy);
+  const float4 c = CellsIn[i];
+  if (c.x <= 0.01)
+    return;
+
+  ezRiverBakeSum s = Sums[i];
+  const float2 v = c.yz / c.x;
+  s.Depth += c.x;
+  s.Discharge += c.yz;
+  s.Velocity += v;
+  s.VelocitySq += dot(v, v);
+  s.Level += c.x + c.w;
+  s.Wet += 1;
+  Sums[i] = s;
+}

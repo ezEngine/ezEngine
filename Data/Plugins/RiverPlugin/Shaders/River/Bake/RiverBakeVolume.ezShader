@@ -1,0 +1,34 @@
+// Sum of the depths of each tile after a batch. The batch may have ended early, so only now it is known which buffer is the current one.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+StructuredBuffer<float4> Cells0 BIND_GROUP(BG_FRAME);
+StructuredBuffer<float4> Cells1 BIND_GROUP(BG_FRAME);
+StructuredBuffer<ezRiverBakeControl> ControlIn BIND_GROUP(BG_FRAME);
+RWStructuredBuffer<float> TileDepth BIND_GROUP(BG_FRAME);
+
+[numthreads(64, 1, 1)]
+void main(uint uiTile : SV_DispatchThreadID)
+{
+  if (uiTile >= TileGrid.x * TileGrid.y)
+    return;
+
+  const bool bSecond = ((GET_PUSH_CONSTANT(ezRiverBakePass, FirstInput) + ControlIn[0].Steps) & 1) != 0;
+  float fSum = 0;
+  for (uint y = 0; y < RIVER_TILE_SIZE; ++y)
+  {
+    for (uint x = 0; x < RIVER_TILE_SIZE; ++x)
+    {
+      const uint i = CellIndex(uiTile, uint2(x, y));
+      fSum += bSecond ? Cells1[i].x : Cells0[i].x;
+    }
+  }
+  TileDepth[uiTile] = fSum;
+}
