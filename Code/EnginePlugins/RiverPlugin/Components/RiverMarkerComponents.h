@@ -31,7 +31,7 @@ public:
   virtual void DeserializeComponent(ezWorldReader& inout_stream) override;
 
   ezVec3 m_vExtents = ezVec3(3, 10, 3);
-  bool m_bHoldLevel = false;
+  bool m_bKeepWaterLevel = false;
 };
 
 using ezRiverWaterfallComponentManager = ezComponentManager<class ezRiverWaterfallComponent, ezBlockStorageType::Compact>;

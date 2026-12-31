@@ -3088,7 +3088,7 @@ o
 	{
 		b %Active{1}
 		Vec3 %Extents{f{0x0000003F,0x0000E040,0x00004040}}
-		b %HoldLevel{0}
+		b %KeepWaterLevel{0}
 	}
 }
 o
@@ -3347,7 +3347,7 @@ o
 	{
 		b %Active{1}
 		Vec3 %Extents{f{0x00004040,0x00004041,0x00004040}}
-		b %HoldLevel{1}
+		b %KeepWaterLevel{1}
 	}
 }
 o

@@ -21,5 +21,5 @@ ezRiverComponent::ResultInfo;Result;Statistics of the last bake.
 ezRiverInflowComponent::Extents;Extents;Water appears inside this box and moves along the X axis of the object.
 ezRiverInflowComponent::Discharge;Discharge;How much water flows in here. A river with several inflows carries the sum of them.
 ezRiverInflowComponent::Speed;Speed;How fast the added water moves.
-ezRiverOutflowComponent::HoldLevel;Hold Level;On: the water level stays at the height of this object, as in a lake. Off: the water leaves as over a weir.
+ezRiverOutflowComponent::KeepWaterLevel;Keep Water Level;On: the water level stays at the height of this object, as in a lake. Off: the water leaves as over a weir.
 ezRiverWaterfallComponent::Width;Width;Width of the falls, across the X axis of the object.

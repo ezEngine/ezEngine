@@ -303,7 +303,7 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
       else if (const auto* pOutflow = ezDynamicCast<const ezRiverOutflowComponent*>(pComponent))
       {
         rect.m_vHalfSize = pOutflow->m_vExtents.GetAsVec2() * 0.5f;
-        m_Settings.m_Flow.m_Outflows.PushBack({rect, !pOutflow->m_bHoldLevel, vPos.z});
+        m_Settings.m_Flow.m_Outflows.PushBack({rect, !pOutflow->m_bKeepWaterLevel, vPos.z});
       }
       else if (const auto* pWaterfall = ezDynamicCast<const ezRiverWaterfallComponent*>(pComponent))
       {

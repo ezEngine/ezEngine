@@ -29,7 +29,7 @@ EZ_BEGIN_COMPONENT_TYPE(ezRiverOutflowComponent, 1, ezComponentMode::Static)
   EZ_BEGIN_PROPERTIES
   {
     EZ_MEMBER_PROPERTY("Extents", m_vExtents)->AddAttributes(new ezDefaultValueAttribute(ezVec3(3, 10, 3)), new ezClampValueAttribute(ezVec3(0.1f), ezVariant())),
-    EZ_MEMBER_PROPERTY("HoldLevel", m_bHoldLevel),
+    EZ_MEMBER_PROPERTY("KeepWaterLevel", m_bKeepWaterLevel),
   }
   EZ_END_PROPERTIES;
   EZ_BEGIN_ATTRIBUTES
@@ -76,13 +76,13 @@ void ezRiverInflowComponent::DeserializeComponent(ezWorldReader& inout_stream)
 void ezRiverOutflowComponent::SerializeComponent(ezWorldWriter& inout_stream) const
 {
   SUPER::SerializeComponent(inout_stream);
-  inout_stream.GetStream() << m_vExtents << m_bHoldLevel;
+  inout_stream.GetStream() << m_vExtents << m_bKeepWaterLevel;
 }
 
 void ezRiverOutflowComponent::DeserializeComponent(ezWorldReader& inout_stream)
 {
   SUPER::DeserializeComponent(inout_stream);
-  inout_stream.GetStream() >> m_vExtents >> m_bHoldLevel;
+  inout_stream.GetStream() >> m_vExtents >> m_bKeepWaterLevel;
 }
 
 void ezRiverWaterfallComponent::SerializeComponent(ezWorldWriter& inout_stream) const
