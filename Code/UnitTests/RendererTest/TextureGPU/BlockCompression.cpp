@@ -36,6 +36,8 @@ namespace
     {"BC7 sRGB", ezImageFormat::R8G8B8A8_UNORM_SRGB, ezImageFormat::BC7_UNORM_SRGB, false, 270},
   };
 
+  constexpr ezInt32 s_iTextureArraySubTest = EZ_ARRAY_SIZE(s_Tests);
+
   double ComputeMSE(const ezImageView& a, const ezImageView& b)
   {
     const ezImageFormat::Enum format = a.GetImageFormat();
@@ -88,6 +90,8 @@ void ezRendererTestBlockCompression::SetupSubTests()
   {
     AddSubTest(s_Tests[i].m_szName, i);
   }
+
+  AddSubTest("Texture Arrays", s_iTextureArraySubTest);
 }
 
 ezResult ezRendererTestBlockCompression::InitializeTest()
@@ -193,8 +197,61 @@ void ezRendererTestBlockCompression::CreateSourceImage(ezImageFormat::Enum forma
   }
 }
 
+void ezRendererTestBlockCompression::TestTextureArrays()
+{
+  ezImageConversionGPU::Enable();
+
+  for (const CompressionTest& test : s_Tests)
+  {
+    // The size isn't a power of two, to test the padding of the mipmaps.
+    // The smallest mipmap only has a single pixel, so for most formats the second slice isn't aligned.
+    ezImageHeader header;
+    header.SetWidth(62);
+    header.SetHeight(46);
+    header.SetNumMipLevels(6);
+    header.SetNumArrayIndices(2);
+    header.SetImageFormat(test.m_SourceFormat);
+
+    ezImage source;
+    source.ResetAndAlloc(header);
+
+    ezImage content;
+    CreateSourceImage(test.m_SourceFormat, test.m_bOpaque, content);
+
+    for (ezUInt32 uiSlice = 0; uiSlice < header.GetNumArrayIndices(); ++uiSlice)
+    {
+      for (ezUInt32 uiMip = 0; uiMip < header.GetNumMipLevels(); ++uiMip)
+      {
+        for (ezUInt32 y = 0; y < header.GetHeight(uiMip); ++y)
+        {
+          // Use the part with the waves
+          ezMemoryUtils::RawByteCopy(source.GetPixelPointer<void>(uiMip, 0, uiSlice, 0, y), content.GetPixelPointer<void>(0, 0, 0, 64, y), static_cast<size_t>(source.GetRowPitch(uiMip)));
+        }
+      }
+    }
+
+    ezImage compressed;
+    if (!EZ_TEST_RESULT_MSG(ezImageConversion::Convert(source, compressed, test.m_TargetFormat), "%s", test.m_szName))
+      continue;
+
+    for (ezUInt32 uiMip = 0; uiMip < header.GetNumMipLevels(); ++uiMip)
+    {
+      const ezConstByteBlobPtr slice0 = compressed.GetSubImageView(uiMip, 0, 0).GetByteBlobPtr();
+      const ezConstByteBlobPtr slice1 = compressed.GetSubImageView(uiMip, 0, 1).GetByteBlobPtr();
+
+      EZ_TEST_BOOL_MSG(slice0.GetCount() == slice1.GetCount() && ezMemoryUtils::RawByteCompare(slice0.GetPtr(), slice1.GetPtr(), static_cast<size_t>(slice0.GetCount())) == 0, "%s: The slices differ in mipmap %u", test.m_szName, uiMip);
+    }
+  }
+}
+
 ezTestAppRun ezRendererTestBlockCompression::RunSubTest(ezInt32 iIdentifier, ezUInt32 uiInvocationCount)
 {
+  if (iIdentifier == s_iTextureArraySubTest)
+  {
+    TestTextureArrays();
+    return ezTestAppRun::Quit;
+  }
+
   const CompressionTest& test = s_Tests[iIdentifier];
 
   ezImage source;

@@ -21,5 +21,8 @@ private:
   virtual ezResult DeInitializeSubTest(ezInt32 iIdentifier) override { return EZ_SUCCESS; }
   virtual ezTestAppRun RunSubTest(ezInt32 iIdentifier, ezUInt32 uiInvocationCount) override;
 
+  /// Compresses images with multiple array slices and mipmaps. The slices have the same content, so the results have to be the same as well.
+  void TestTextureArrays();
+
   void CreateSourceImage(ezImageFormat::Enum format, bool bOpaque, ezImage& out_image) const;
 };

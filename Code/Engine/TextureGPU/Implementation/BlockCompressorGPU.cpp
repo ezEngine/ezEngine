@@ -145,12 +145,24 @@ ezResult ezBlockCompressorGPU::CompressBlocks(ezConstByteBlobPtr source, ezByteB
     constants.SourceType = pInfo->m_uiSourceType;
     constants.IsSigned = pInfo->m_bSigned ? 1 : 0;
 
+    ezConstByteArrayPtr sourceData(source.GetPtr() + uiSourceOffset, uiSourceBytesPerBlockRow * uiNumRows);
+
+    // Buffer updates require aligned data. The faces and array slices of an image with mipmaps usually aren't, because they directly follow
+    // the smallest mipmap of the previous one.
+    if (!ezMemoryUtils::IsAligned(sourceData.GetPtr(), 16))
+    {
+      // All supported formats use at least 16 bytes per block, so the size is a multiple of the element size
+      m_AlignedSource.SetCountUninitialized(sourceData.GetCount() / sizeof(ezSimdVec4f));
+      ezMemoryUtils::RawByteCopy(m_AlignedSource.GetData(), sourceData.GetPtr(), sourceData.GetCount());
+      sourceData = m_AlignedSource.GetByteArrayPtr();
+    }
+
     ezResult result = EZ_SUCCESS;
 
     m_pDevice->BeginFrame();
     ezGALCommandEncoder* pEncoder = m_pDevice->BeginCommands("Compress Blocks");
 
-    pEncoder->UpdateBuffer(m_hSourceBuffer, 0, ezConstByteArrayPtr(source.GetPtr() + uiSourceOffset, uiSourceBytesPerBlockRow * uiNumRows), ezGALUpdateMode::AheadOfTime);
+    pEncoder->UpdateBuffer(m_hSourceBuffer, 0, sourceData, ezGALUpdateMode::AheadOfTime);
     pEncoder->BufferBarrier(m_hTargetBuffer, ezGALResourceState::Default, ezGALResourceState::UnorderedAccess);
 
     pRenderContext->BeginCompute("Compress Blocks");

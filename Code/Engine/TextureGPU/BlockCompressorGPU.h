@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Foundation/Containers/DynamicArray.h>
+#include <Foundation/SimdMath/SimdVec4f.h>
 #include <Foundation/Types/ArrayPtr.h>
 #include <Foundation/Types/UniquePtr.h>
 #include <RendererCore/Shader/ShaderResource.h>
@@ -50,4 +52,5 @@ private:
   ezUInt32 m_uiSourceBufferSize = 0;
   ezUInt32 m_uiTargetBufferSize = 0;
   ezGALReadbackBufferHelper m_Readback;
+  ezDynamicArray<ezSimdVec4f, ezAlignedAllocatorWrapper> m_AlignedSource; ///< Only used for source data that isn't aligned.
 };
