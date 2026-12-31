@@ -60,8 +60,6 @@ public:
 
   ezRandom& GetRNG() { return m_Random; }
 
-  ezUInt64 GetRandomSeed() const { return m_uiRandomSeed; }
-
   /// The resolution of the grid on which wind behaviors sample the wind, see ezParticleBehavior_Wind.
   ezVec3U32 GetNumWindSamples() const { return m_vNumWindSamples; }
 
@@ -205,7 +203,6 @@ private:
   mutable ezTime m_EffectIsVisible;
   ezParticleEffectInstance* m_pVisibleIf = nullptr;
   ezEnum<ezEffectInvisibleUpdateRate> m_InvisibleUpdateRate;
-  ezUInt64 m_uiRandomSeed = 0;
 
   /// @}
   /// \name Effect Parameters
