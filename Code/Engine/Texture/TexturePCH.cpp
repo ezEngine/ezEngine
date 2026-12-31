@@ -7,7 +7,6 @@ EZ_STATICLINK_LIBRARY(Texture)
 
   EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_BC7EncConversions);
   EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_DXTConversions);
-  EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_DXTexConversions);
   EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_DXTexCpuConversions);
   EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_PixelConversions);
   EZ_STATICLINK_REFERENCE(Texture_Image_Conversions_PlanarConversions);

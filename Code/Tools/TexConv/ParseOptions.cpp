@@ -117,14 +117,7 @@ ezCommandLineOptionEnum opt_Compression("_TexConv", "-compression", "Compression
 
 #ifdef BUILDSYSTEM_HAS_TEXTUREGPU
 ezCommandLineOptionBool opt_GpuCompression("_TexConv", "-gpuCompression",
-  "Whether to compress textures with compute shaders. If there is no GPU, the CPU is used instead.\n\
-   Enabled by default on platforms where the image library only has CPU implementations.",
-#  if EZ_ENABLED(EZ_PLATFORM_LINUX)
-  true
-#  else
-  false
-#  endif
-);
+  "Whether to compress textures with compute shaders. If there is no GPU, the CPU is used instead.", true);
 #endif
 
 ezCommandLineOptionEnum opt_Usage("_TexConv", "-usage", "What type of data the image contains. Affects which final output format is used and how mipmaps are generated.", "Auto = 0 | Color = 1 | Linear = 2 | HDR = 3 | NormalMap = 4 | NormalMap_Inverted = 5 | BumpMap = 6 | ConeMap = 7 | ConeMapFast = 8", 0);

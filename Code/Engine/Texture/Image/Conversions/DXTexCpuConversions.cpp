@@ -1,6 +1,6 @@
 #include <Texture/TexturePCH.h>
 
-#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+#if EZ_ENABLED(EZ_PLATFORM_LINUX) || EZ_ENABLED(EZ_PLATFORM_WINDOWS_DESKTOP)
 
 // BC.h poisons the preprocessor, making it impossible to include algorithm afterwards, so this has to be here.
 #  include <algorithm>

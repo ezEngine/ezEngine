@@ -285,13 +285,10 @@ ezTestAppRun ezRendererTestBlockCompression::RunSubTest(ezInt32 iIdentifier, ezU
 
   EZ_TEST_BOOL_MSG(fErrorGPU <= test.m_fMaxError, "The mean square error is %.4f, but should be at most %.4f", fErrorGPU, test.m_fMaxError);
 
-  // On Windows the other implementations may use the GPU as well
-#  if EZ_ENABLED(EZ_PLATFORM_LINUX)
   if (bHasCpuImplementation)
   {
     EZ_TEST_BOOL_MSG(fErrorGPU <= fErrorCPU, "The mean square error is %.4f with the GPU and %.4f with the CPU", fErrorGPU, fErrorCPU);
   }
-#  endif
 
   return ezTestAppRun::Quit;
 }
