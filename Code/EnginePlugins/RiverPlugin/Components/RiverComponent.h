@@ -70,7 +70,6 @@ public:
 
   ezVec3 m_vExtents = ezVec3(40, 80, 20);
   float m_fCellSize = 0.125f;
-  float m_fDischarge = 6.0f;
   float m_fRoughness = 0.035f;
   float m_fSettleTime = 1800.0f;
   float m_fAverageTime = 60.0f;

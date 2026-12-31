@@ -15,6 +15,7 @@ public:
   virtual void DeserializeComponent(ezWorldReader& inout_stream) override;
 
   ezVec3 m_vExtents = ezVec3(3, 8, 3);
+  float m_fDischarge = 6.0f;
   float m_fSpeed = 1.5f;
 };
 

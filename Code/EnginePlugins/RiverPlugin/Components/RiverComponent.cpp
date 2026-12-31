@@ -54,7 +54,6 @@ EZ_BEGIN_COMPONENT_TYPE(ezRiverComponent, 1, ezComponentMode::Static)
   {
     EZ_MEMBER_PROPERTY("Extents", m_vExtents)->AddAttributes(new ezDefaultValueAttribute(ezVec3(40, 80, 20)), new ezClampValueAttribute(ezVec3(1), ezVariant())),
     EZ_MEMBER_PROPERTY("CellSize", m_fCellSize)->AddAttributes(new ezDefaultValueAttribute(0.125f), new ezClampValueAttribute(0.1f, 2.0f), new ezSuffixAttribute(" m")),
-    EZ_MEMBER_PROPERTY("Discharge", m_fDischarge)->AddAttributes(new ezDefaultValueAttribute(6.0f), new ezClampValueAttribute(0.0f, ezVariant()), new ezSuffixAttribute(" m^3/s")),
     EZ_MEMBER_PROPERTY("Roughness", m_fRoughness)->AddAttributes(new ezDefaultValueAttribute(0.035f), new ezClampValueAttribute(0.0f, 0.2f)),
     EZ_MEMBER_PROPERTY("SettleTime", m_fSettleTime)->AddAttributes(new ezDefaultValueAttribute(1800.0f), new ezClampValueAttribute(20.0f, 20000.0f), new ezSuffixAttribute(" s")),
     EZ_MEMBER_PROPERTY("AverageTime", m_fAverageTime)->AddAttributes(new ezDefaultValueAttribute(60.0f), new ezClampValueAttribute(1.0f, 600.0f), new ezSuffixAttribute(" s")),
@@ -123,7 +122,7 @@ void ezRiverComponent::SerializeComponent(ezWorldWriter& inout_stream) const
   SUPER::SerializeComponent(inout_stream);
   ezStreamWriter& s = inout_stream.GetStream();
   s << m_BakeId;
-  s << m_vExtents << m_fCellSize << m_fDischarge << m_fRoughness << m_fSettleTime << m_fAverageTime;
+  s << m_vExtents << m_fCellSize << m_fRoughness << m_fSettleTime << m_fAverageTime;
   s << m_hMaterial;
   s << m_bShowFlow;
   m_IncludeTags.Save(s);
@@ -137,7 +136,7 @@ void ezRiverComponent::DeserializeComponent(ezWorldReader& inout_stream)
   SUPER::DeserializeComponent(inout_stream);
   ezStreamReader& s = inout_stream.GetStream();
   s >> m_BakeId;
-  s >> m_vExtents >> m_fCellSize >> m_fDischarge >> m_fRoughness >> m_fSettleTime >> m_fAverageTime;
+  s >> m_vExtents >> m_fCellSize >> m_fRoughness >> m_fSettleTime >> m_fAverageTime;
   s >> m_hMaterial;
   s >> m_bShowFlow;
   m_IncludeTags.Load(s, ezTagRegistry::GetGlobalRegistry());

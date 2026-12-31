@@ -275,7 +275,6 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
     ++m_Settings.m_uiLevels;
 
   // inflows, outflows and waterfalls among the children
-  float fInflowArea = 0;
   ezDynamicArray<const ezGameObject*> children;
   children.PushBack(pOwner);
   for (ezUInt32 i = 0; i < children.GetCount(); ++i)
@@ -299,8 +298,7 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
       if (const auto* pInflow = ezDynamicCast<const ezRiverInflowComponent*>(pComponent))
       {
         rect.m_vHalfSize = pInflow->m_vExtents.GetAsVec2() * 0.5f;
-        m_Settings.m_Flow.m_Inflows.PushBack({rect, rect.m_vHalfSize.y, pInflow->m_fSpeed}); // width for now
-        fInflowArea += rect.m_vHalfSize.y;
+        m_Settings.m_Flow.m_Inflows.PushBack({rect, pInflow->m_fDischarge, pInflow->m_fSpeed});
       }
       else if (const auto* pOutflow = ezDynamicCast<const ezRiverOutflowComponent*>(pComponent))
       {
@@ -319,9 +317,6 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
     ezLog::Error("River bake: child objects with a ezRiverInflowComponent and a ezRiverOutflowComponent are needed.");
     return EZ_FAILURE;
   }
-  // the discharge is shared by the widths of the inflows
-  for (ezRiverInflow& inflow : m_Settings.m_Flow.m_Inflows)
-    inflow.m_fDischarge = pRiver->m_fDischarge * inflow.m_fDischarge / fInflowArea;
 
   ezRiverBedBuilder builder;
   builder.Init(uiWidth, uiHeight, fCell, vCenter.z + vExtents.z * 0.5f);

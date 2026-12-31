@@ -10,6 +10,7 @@ EZ_BEGIN_COMPONENT_TYPE(ezRiverInflowComponent, 1, ezComponentMode::Static)
   EZ_BEGIN_PROPERTIES
   {
     EZ_MEMBER_PROPERTY("Extents", m_vExtents)->AddAttributes(new ezDefaultValueAttribute(ezVec3(3, 8, 3)), new ezClampValueAttribute(ezVec3(0.1f), ezVariant())),
+    EZ_MEMBER_PROPERTY("Discharge", m_fDischarge)->AddAttributes(new ezDefaultValueAttribute(6.0f), new ezClampValueAttribute(0.0f, ezVariant()), new ezSuffixAttribute(" m^3/s")),
     EZ_MEMBER_PROPERTY("Speed", m_fSpeed)->AddAttributes(new ezDefaultValueAttribute(1.5f), new ezSuffixAttribute(" m/s")),
   }
   EZ_END_PROPERTIES;
@@ -63,13 +64,13 @@ EZ_END_COMPONENT_TYPE;
 void ezRiverInflowComponent::SerializeComponent(ezWorldWriter& inout_stream) const
 {
   SUPER::SerializeComponent(inout_stream);
-  inout_stream.GetStream() << m_vExtents << m_fSpeed;
+  inout_stream.GetStream() << m_vExtents << m_fDischarge << m_fSpeed;
 }
 
 void ezRiverInflowComponent::DeserializeComponent(ezWorldReader& inout_stream)
 {
   SUPER::DeserializeComponent(inout_stream);
-  inout_stream.GetStream() >> m_vExtents >> m_fSpeed;
+  inout_stream.GetStream() >> m_vExtents >> m_fDischarge >> m_fSpeed;
 }
 
 void ezRiverOutflowComponent::SerializeComponent(ezWorldWriter& inout_stream) const

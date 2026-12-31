@@ -11,7 +11,7 @@ o
 		s %AssetType{"Scene"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{13728670286023982610,10546124558400179789}}
-		u4 %Hash{11907487873740319547}
+		u4 %Hash{14128502959125281846}
 		VarArray %MetaInfo{}
 		VarArray %Outputs{}
 		VarArray %PackageDeps
@@ -2872,7 +2872,6 @@ o
 		b %Active{1}
 		f %AverageTime{0x00007042}
 		f %CellSize{0x0000003E}
-		f %Discharge{0x0000E040}
 		VarArray %ExcludeTags{}
 		Vec3 %Extents{f{0x00008042,0x00007042,0x00001041}}
 		VarArray %GroundTags
@@ -2882,7 +2881,7 @@ o
 		VarArray %IncludeTags{}
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
-		s %ResultInfo{"512 x 480 cells, 743 m^2 of water, 7.00 m^3/s in, 7.28 m^3/s out, fastest 4.23 m/s, 8233 triangles, 0.10 MB, 1.4 s"}
+		s %ResultInfo{"512 x 480 cells, 745 m^2 of water, 7.00 m^3/s in, 6.92 m^3/s out, fastest 4.22 m/s, 8141 triangles, 0.10 MB, 1.5 s"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}
@@ -3764,6 +3763,7 @@ o
 	p
 	{
 		b %Active{1}
+		f %Discharge{0x0000E040}
 		Vec3 %Extents{f{0x00004040,0x0000C040,0x00004040}}
 		f %Speed{0x0000C03F}
 	}
@@ -3861,7 +3861,6 @@ o
 		b %Active{1}
 		f %AverageTime{0x00007042}
 		f %CellSize{0x0000003E}
-		f %Discharge{0x0000E040}
 		VarArray %ExcludeTags{}
 		Vec3 %Extents{f{0x00007B42,0x00007042,0x00001041}}
 		VarArray %GroundTags
@@ -3871,7 +3870,7 @@ o
 		VarArray %IncludeTags{}
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
-		s %ResultInfo{"502 x 480 cells, 577 m^2 of water, 7.00 m^3/s in, 7.00 m^3/s out, fastest 3.19 m/s, 3551 triangles, 0.05 MB, 1.0 s"}
+		s %ResultInfo{"502 x 480 cells, 577 m^2 of water, 7.00 m^3/s in, 7.00 m^3/s out, fastest 3.19 m/s, 3551 triangles, 0.05 MB, 1.2 s"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}
@@ -3938,6 +3937,7 @@ o
 	p
 	{
 		b %Active{1}
+		f %Discharge{0x0000E040}
 		Vec3 %Extents{f{0x00008040,0x0000C040,0x00004040}}
 		f %Speed{0x0000003F}
 	}
