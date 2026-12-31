@@ -1,0 +1,550 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+BLOCKCOMPRESSION_COLOR_FORMAT
+
+[COMPUTESHADER]
+
+// Compresses to BC1, BC2 and BC3, which share the encoding of the color.
+//
+// 1. The pixels are sorted along their principal axis.
+// 2. For every way to split the sorted pixels into consecutive clusters, the optimal endpoints are computed (cluster fit).
+// 3. The best result of each palette type is improved by a local search on the quantized endpoints.
+
+#include <Shaders/TextureGPU/BlockCompressionCommon.h>
+#include <Shaders/TextureGPU/BC1Tables.h>
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC3
+#  include <Shaders/TextureGPU/BC4Block.h>
+#endif
+
+#define NUM_REFINE_ROUNDS 4
+
+groupshared uint4 g_Pixels[16];
+groupshared uint g_SortedPixels[16];
+groupshared float4 g_PrefixSums[17]; // sum of the first n pixels, the number of pixels is stored in w
+groupshared float g_Projections[16];
+groupshared uint g_BestError;
+groupshared uint g_BestThread;
+groupshared uint g_BestEndpoints; // two 565 colors, xx = red, yy = green, zz = blue
+groupshared uint g_CurrentError;
+groupshared uint g_Converged;
+groupshared uint g_FinalError[2];
+groupshared uint g_FinalEndpoints[2];
+groupshared uint g_FlatError[3];
+groupshared uint g_FlatEndpoints[3];
+
+float3 Expand565(float3 vColor)
+{
+  // Rounds to the closest value, same as ezDecompressB5G6R5(). Replicating the upper bits would be off by one for some values.
+  return floor(vColor * (255.0f / float3(31, 63, 31)) + 0.5f);
+}
+
+float3 Quantize565(float3 vColor)
+{
+  return clamp(floor(vColor * (float3(31, 63, 31) / 255.0f) + 0.5f), 0.0f, float3(31, 63, 31));
+}
+
+uint Pack565(float3 vColor)
+{
+  const uint3 v = uint3(vColor);
+  return (v.x << 11) | (v.y << 5) | v.z;
+}
+
+float3 Unpack565(uint uiColor)
+{
+  return float3((uiColor >> 11) & 31u, (uiColor >> 5) & 63u, uiColor & 31u);
+}
+
+/// Entries 2 and 3 of the palette. With three colors, entry 3 is only used for transparent pixels.
+void GetInterpolatedColors(float3 c0, float3 c1, bool bFourColors, out float3 c2, out float3 c3)
+{
+  if (bFourColors)
+  {
+    c2 = floor((2.0f * c0 + c1 + 1.0f) * (1.0f / 3.0f) + 0.01f);
+    c3 = floor((c0 + 2.0f * c1 + 1.0f) * (1.0f / 3.0f) + 0.01f);
+  }
+  else
+  {
+    c2 = floor((c0 + c1) * 0.5f);
+    c3 = c2;
+  }
+}
+
+float SquaredDistance(float3 a, float3 b)
+{
+  const float3 d = a - b;
+  return dot(d, d);
+}
+
+/// The squared error of all opaque pixels.
+uint ComputeError(uint uiEndpoints, bool bFourColors)
+{
+  const float3 c0 = Expand565(Unpack565(uiEndpoints & 0xFFFFu));
+  const float3 c1 = Expand565(Unpack565(uiEndpoints >> 16));
+  float3 c2, c3;
+  GetInterpolatedColors(c0, c1, bFourColors, c2, c3);
+
+  float fError = 0;
+  for (uint i = 0; i < 16; ++i)
+  {
+    const uint4 vPixel = g_Pixels[i];
+    const float3 vColor = float3(vPixel.xyz);
+    const float fDist01 = min(SquaredDistance(vColor, c0), SquaredDistance(vColor, c1));
+    const float fDist23 = min(SquaredDistance(vColor, c2), SquaredDistance(vColor, c3));
+    fError += vPixel.w != 0 ? min(fDist01, fDist23) : 0.0f;
+  }
+
+  return uint(fError);
+}
+
+/// Computes the optimal endpoints for the given sums and returns the error without the constant part, so it can be negative.
+float FitClusters(float fAA, float fAB, float fBB, float3 vA, float3 vB, out uint uiEndpoints)
+{
+  const float fDet = fAA * fBB - fAB * fAB;
+  float3 c0, c1;
+
+  if (fDet > 0.0001f)
+  {
+    c0 = (fBB * vA - fAB * vB) / fDet;
+    c1 = (fAA * vB - fAB * vA) / fDet;
+  }
+  else
+  {
+    c0 = (vA + vB) / max(fAA + 2.0f * fAB + fBB, 0.0001f);
+    c1 = c0;
+  }
+
+  const float3 q0 = Quantize565(c0);
+  const float3 q1 = Quantize565(c1);
+  uiEndpoints = Pack565(q0) | (Pack565(q1) << 16);
+
+  c0 = Expand565(q0);
+  c1 = Expand565(q1);
+  return dot(c0, fAA * c0 + 2.0f * (fAB * c1 - vA)) + dot(c1, fBB * c1 - 2.0f * vB);
+}
+
+void FindBestSplit(uint uiThread, bool bFourColors)
+{
+  float fBestError = 1e20f;
+  uint uiBestEndpoints = 0;
+
+  const uint uiNumSplits = bFourColors ? NUM_CLUSTER_SPLITS_4 : NUM_CLUSTER_SPLITS_3;
+  const float4 vTotal = g_PrefixSums[16];
+
+  for (uint i = uiThread; i < uiNumSplits; i += NUM_THREADS)
+  {
+    const uint uiShift = (i & 1u) * 16u;
+    float fAA, fAB, fBB;
+    float3 vA, vB;
+
+    if (bFourColors)
+    {
+      const uint uiSplit = s_ClusterSplits4[i >> 1] >> uiShift;
+      const float4 s0 = g_PrefixSums[uiSplit & 31u];
+      const float4 s1 = g_PrefixSums[(uiSplit >> 5) & 31u];
+      const float4 s2 = g_PrefixSums[(uiSplit >> 10) & 31u];
+      const float4 v1 = s1 - s0;
+      const float4 v2 = s2 - s1;
+      const float4 v3 = vTotal - s2;
+
+      fAA = s0.w + v1.w * (4.0f / 9.0f) + v2.w * (1.0f / 9.0f);
+      fBB = v3.w + v2.w * (4.0f / 9.0f) + v1.w * (1.0f / 9.0f);
+      fAB = (v1.w + v2.w) * (2.0f / 9.0f);
+      vA = s0.xyz + v1.xyz * (2.0f / 3.0f) + v2.xyz * (1.0f / 3.0f);
+      vB = vTotal.xyz - vA;
+    }
+    else
+    {
+      const uint uiSplit = s_ClusterSplits3[i >> 1] >> uiShift;
+      const float4 s0 = g_PrefixSums[uiSplit & 31u];
+      const float4 s1 = g_PrefixSums[(uiSplit >> 5) & 31u];
+      const float4 v1 = s1 - s0;
+      const float4 v2 = vTotal - s1;
+
+      fAA = s0.w + v1.w * 0.25f;
+      fBB = v2.w + v1.w * 0.25f;
+      fAB = v1.w * 0.25f;
+      vA = s0.xyz + v1.xyz * 0.5f;
+      vB = vTotal.xyz - vA;
+    }
+
+    uint uiEndpoints;
+    const float fError = FitClusters(fAA, fAB, fBB, vA, vB, uiEndpoints);
+
+    if (fError < fBestError)
+    {
+      fBestError = fError;
+      uiBestEndpoints = uiEndpoints;
+    }
+  }
+
+  const uint uiKey = (ComputeError(uiBestEndpoints, bFourColors) << 6) | uiThread;
+  InterlockedMin(g_BestError, uiKey);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_BestError == uiKey)
+  {
+    g_BestEndpoints = uiBestEndpoints;
+    g_CurrentError = uiKey >> 6;
+  }
+}
+
+/// For blocks with (nearly) a single color, the best endpoints can be determined for every channel individually.
+/// The closest color is always the interpolated one, as it can represent the most values.
+void FindBestFlatColor(uint uiThread, bool bFourColors, uint3 vColor, bool bFlat)
+{
+  uint3 vBestError = uint3(0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu);
+  uint3 vBestEndpoints = uint3(0, 0, 0);
+
+  const float3 vTarget = float3(vColor);
+
+  // The first 32 values of the 6 bit range are used for the channels with 5 bits
+  const float3 v0 = float3(uiThread & 31u, uiThread, uiThread & 31u);
+
+  // If the endpoints are close together, there is already a combination for nearly all colors
+  const uint uiNumOffsets = bFlat ? 16 : 0;
+  for (uint uiOffset = 0; uiOffset < uiNumOffsets; ++uiOffset)
+  {
+    const float3 v1 = clamp(v0 + float(uiOffset) - 8.0f, 0.0f, float3(31, 63, 31));
+
+    float3 c2, c3;
+    GetInterpolatedColors(Expand565(v0), Expand565(v1), bFourColors, c2, c3);
+
+    // Prefer endpoints that are close together, because the result of the interpolation isn't exactly the same on all GPUs
+    const uint3 vError = uint3(abs(c2 - vTarget)) * 64u + uint3(abs(v0 - v1));
+
+    const uint3 vEndpoints = uint3(v0) | (uint3(v1) << 8);
+
+    if (vError.x < vBestError.x)
+    {
+      vBestError.x = vError.x;
+      vBestEndpoints.x = vEndpoints.x;
+    }
+    if (vError.y < vBestError.y)
+    {
+      vBestError.y = vError.y;
+      vBestEndpoints.y = vEndpoints.y;
+    }
+    if (vError.z < vBestError.z)
+    {
+      vBestError.z = vError.z;
+      vBestEndpoints.z = vEndpoints.z;
+    }
+  }
+
+  const uint3 vKey = (min(vBestError, 0x3FFFFFFu) << 6) | uiThread;
+  InterlockedMin(g_FlatError[0], vKey.x);
+  InterlockedMin(g_FlatError[1], vKey.y);
+  InterlockedMin(g_FlatError[2], vKey.z);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_FlatError[0] == vKey.x)
+    g_FlatEndpoints[0] = vBestEndpoints.x;
+  if (g_FlatError[1] == vKey.y)
+    g_FlatEndpoints[1] = vBestEndpoints.y;
+  if (g_FlatError[2] == vKey.z)
+    g_FlatEndpoints[2] = vBestEndpoints.z;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread == 0 && bFlat)
+  {
+    const uint3 v = uint3(g_FlatEndpoints[0], g_FlatEndpoints[1], g_FlatEndpoints[2]);
+    const uint uiEndpoints = Pack565(float3(v & 0xFFu)) | (Pack565(float3(v >> 8)) << 16);
+    const uint uiError = ComputeError(uiEndpoints, bFourColors);
+
+    if (uiError < g_CurrentError)
+    {
+      g_CurrentError = uiError;
+      g_BestEndpoints = uiEndpoints;
+    }
+  }
+}
+
+/// Every thread modifies the current endpoints in a different way, the best modification is used for the next round.
+void RefineEndpoints(uint uiThread, bool bFourColors)
+{
+  const uint uiCurrentError = g_CurrentError;
+
+  if (uiThread == 0)
+    g_BestError = 0xFFFFFFFFu;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  uint uiEndpoints = 0;
+  uint uiKey = 0xFFFFFFFFu;
+
+  if (g_Converged == 0)
+  {
+    float3 c0 = Unpack565(g_BestEndpoints & 0xFFFFu);
+    float3 c1 = Unpack565(g_BestEndpoints >> 16);
+
+    const uint uiAxis = uiThread & 3u;
+    const uint uiKind = (uiThread >> 2) & 7u;
+    const float fStep = (uiThread & 32u) != 0 ? 2.0f : 1.0f;
+
+    // The fourth 'axis' changes all channels, which moves along the gray axis
+    const float3 vAxis = uiAxis == 3 ? float3(1, 2, 1) : float3(uiAxis == 0 ? 1 : 0, uiAxis == 1 ? 1 : 0, uiAxis == 2 ? 1 : 0);
+
+    const float fStep0 = (uiKind & 1u) != 0 ? fStep : -fStep;
+    const float fStep1 = (uiKind & 2u) != 0 ? fStep : -fStep;
+
+    if (uiKind < 4)
+    {
+      c0 += vAxis * fStep0;
+      c1 += vAxis * fStep1;
+    }
+    else if (uiKind < 6)
+    {
+      c0 += vAxis * fStep0;
+    }
+    else
+    {
+      c1 += vAxis * fStep0;
+    }
+
+    c0 = clamp(c0, 0.0f, float3(31, 63, 31));
+    c1 = clamp(c1, 0.0f, float3(31, 63, 31));
+
+    uiEndpoints = Pack565(c0) | (Pack565(c1) << 16);
+    uiKey = (ComputeError(uiEndpoints, bFourColors) << 6) | uiThread;
+    InterlockedMin(g_BestError, uiKey);
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if ((g_BestError >> 6) < uiCurrentError)
+  {
+    if (g_BestError == uiKey)
+    {
+      g_CurrentError = uiKey >> 6;
+      g_BestEndpoints = uiEndpoints;
+    }
+  }
+  else if (uiThread == 0)
+  {
+    // The next round would test exactly the same modifications
+    g_Converged = 1;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+}
+
+void CompressPalette(uint uiThread, bool bFourColors, uint3 vAverageColor, bool bFlat)
+{
+  if (uiThread == 0)
+  {
+    g_BestError = 0xFFFFFFFFu;
+    g_Converged = 0;
+  }
+  if (uiThread < 3)
+    g_FlatError[uiThread] = 0xFFFFFFFFu;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  FindBestSplit(uiThread, bFourColors);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  FindBestFlatColor(uiThread, bFourColors, vAverageColor, bFlat);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  for (uint uiRound = 0; uiRound < NUM_REFINE_ROUNDS; ++uiRound)
+  {
+    RefineEndpoints(uiThread, bFourColors);
+  }
+
+  if (uiThread == 0)
+  {
+    g_FinalError[bFourColors ? 0 : 1] = g_CurrentError;
+    g_FinalEndpoints[bFourColors ? 0 : 1] = g_BestEndpoints;
+  }
+}
+
+uint2 PackColorBlock(uint uiEndpoints, bool bFourColors)
+{
+  uint e0 = uiEndpoints & 0xFFFFu;
+  uint e1 = uiEndpoints >> 16;
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC1
+  // The order of the endpoints selects the palette type. If they are equal, all pixels use index 0, which is the same for both types.
+  if (bFourColors ? (e0 < e1) : (e0 > e1))
+  {
+    const uint uiTemp = e0;
+    e0 = e1;
+    e1 = uiTemp;
+  }
+#endif
+
+  const float3 c0 = Expand565(Unpack565(e0));
+  const float3 c1 = Expand565(Unpack565(e1));
+  float3 c2, c3;
+  GetInterpolatedColors(c0, c1, bFourColors, c2, c3);
+
+  uint uiIndices = 0;
+  for (uint i = 0; i < 16; ++i)
+  {
+    const uint4 vPixel = g_Pixels[i];
+    const float3 vColor = float3(vPixel.xyz);
+    const float4 vDist = float4(SquaredDistance(vColor, c0), SquaredDistance(vColor, c1), SquaredDistance(vColor, c2), SquaredDistance(vColor, c3));
+
+    uint uiIndex = 0;
+    float fBest = vDist.x;
+    if (vDist.y < fBest)
+    {
+      uiIndex = 1;
+      fBest = vDist.y;
+    }
+    if (vDist.z < fBest)
+    {
+      uiIndex = 2;
+      fBest = vDist.z;
+    }
+    if (bFourColors && vDist.w < fBest)
+    {
+      uiIndex = 3;
+    }
+
+    if (vPixel.w == 0)
+      uiIndex = 3;
+
+    uiIndices |= uiIndex << (i * 2);
+  }
+
+  return uint2(e0 | (e1 << 16), uiIndices);
+}
+
+[numthreads(NUM_THREADS, 1, 1)]
+void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
+{
+  uint i;
+
+  if (uiThread < 16)
+  {
+    uint4 vPixel = LoadPixel8(groupId.xy, uiThread);
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC3
+    g_BC4Values[uiThread] = vPixel.w;
+#endif
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC1
+    // Same threshold as the CPU implementation, everything that isn't fully opaque becomes transparent
+    vPixel.w = vPixel.w == 255 ? 1 : 0;
+#else
+    vPixel.w = 1;
+#endif
+
+    g_Pixels[uiThread] = vPixel;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  // Sort the opaque pixels along the principal axis, the transparent ones go to the end
+  PixelMoments moments = PixelMomentsInit();
+  for (i = 0; i < 16; ++i)
+  {
+    const float4 vPixel = float4(g_Pixels[i]);
+    PixelMomentsAdd(moments, float4(vPixel.xyz, 0), vPixel.w);
+  }
+
+  float fTotalVariance, fAxisVariance;
+  const float3 vAxis = ComputePrincipalAxis(moments, 6, fTotalVariance, fAxisVariance).xyz;
+  const float3 vAverage = moments.m_vSum.xyz / max(moments.m_fCount, 1.0f);
+
+  if (uiThread < 16)
+  {
+    const float4 vPixel = float4(g_Pixels[uiThread]);
+    g_Projections[uiThread] = vPixel.w != 0 ? dot(vPixel.xyz - vAverage, vAxis) : 1e10f;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread < 16)
+  {
+    const float fProjection = g_Projections[uiThread];
+    uint uiRank = 0;
+    for (i = 0; i < 16; ++i)
+    {
+      const float fOther = g_Projections[i];
+      if (fOther < fProjection || (fOther == fProjection && i < uiThread))
+        ++uiRank;
+    }
+    g_SortedPixels[uiRank] = uiThread;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread < 17)
+  {
+    float4 vPrefixSum = float4(0, 0, 0, 0);
+    for (i = 0; i < uiThread; ++i)
+    {
+      const float4 vPixel = float4(g_Pixels[g_SortedPixels[i]]);
+      vPrefixSum += float4(vPixel.xyz, 1.0f) * vPixel.w;
+    }
+    g_PrefixSums[uiThread] = vPrefixSum;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  const uint uiNumOpaquePixels = uint(moments.m_fCount);
+  const uint3 vAverageColor = uint3(vAverage + 0.5f);
+
+  // The other methods also find good results if the colors are further apart
+  const bool bFlat = fTotalVariance < 64.0f;
+
+  CompressPalette(uiThread, true, vAverageColor, bFlat);
+
+  GroupMemoryBarrierWithGroupSync();
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC1
+  CompressPalette(uiThread, false, vAverageColor, bFlat);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  // Transparent pixels are only possible with three colors
+  const bool bFourColors = uiNumOpaquePixels == 16 && g_FinalError[0] <= g_FinalError[1];
+#else
+  const bool bFourColors = true;
+#endif
+
+  const uint uiBlock = groupId.y * GET_PUSH_CONSTANT(ezBlockCompressionConstants, NumBlocksX) + groupId.x;
+  const uint2 vColorBlock = PackColorBlock(g_FinalEndpoints[bFourColors ? 0 : 1], bFourColors);
+
+#if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC1
+
+  if (uiThread == 0)
+  {
+    TargetBlocks[uiBlock * 2 + 0] = vColorBlock.x;
+    TargetBlocks[uiBlock * 2 + 1] = vColorBlock.y;
+  }
+
+#else
+
+#  if BLOCKCOMPRESSION_COLOR_FORMAT == BLOCKCOMPRESSION_COLOR_FORMAT_BC3
+  const uint2 vAlphaBlock = CompressBC4(uiThread);
+#  else
+  // Four bits per pixel
+  uint2 vAlphaBlock = uint2(0, 0);
+  for (i = 0; i < 8; ++i)
+  {
+    vAlphaBlock.x |= ((LoadPixel8(groupId.xy, i).w * 15 + 127) / 255) << (i * 4);
+    vAlphaBlock.y |= ((LoadPixel8(groupId.xy, i + 8).w * 15 + 127) / 255) << (i * 4);
+  }
+#  endif
+
+  if (uiThread == 0)
+  {
+    TargetBlocks[uiBlock * 4 + 0] = vAlphaBlock.x;
+    TargetBlocks[uiBlock * 4 + 1] = vAlphaBlock.y;
+    TargetBlocks[uiBlock * 4 + 2] = vColorBlock.x;
+    TargetBlocks[uiBlock * 4 + 3] = vColorBlock.y;
+  }
+
+#endif
+}

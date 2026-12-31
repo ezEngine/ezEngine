@@ -85,6 +85,7 @@ private:
   ezString m_sOutputLowResFile;
   ezString m_sReduceInputFile;
   bool m_bDeleteSource = false;
+  bool m_bGpuCompression = false;
 
   bool m_bOutputSupports2D = false;
   bool m_bOutputSupports3D = false;

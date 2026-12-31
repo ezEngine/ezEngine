@@ -394,9 +394,9 @@ namespace
   // https://github.com/Microsoft/DirectXTex/blob/master/DirectXTex/BC6HBC7.cpp
   static const ezUInt32 s_bc67NumPixelsPerBlock = 16;
 
-  static const ezUInt32 s_bc67WeightMax = 64;
+  static const ezInt32 s_bc67WeightMax = 64;
   static const ezUInt32 s_bc67WeightShift = 6;
-  static const ezUInt32 s_bc67WeightRound = 32;
+  static const ezInt32 s_bc67WeightRound = 32; // signed, because the endpoints of BC6H_SF16 can be negative
 
   static const int s_bc67InterpolationWeights2[] = {0, 21, 43, 64};
   static const int s_bc67InterpolationWeights3[] = {0, 9, 18, 27, 37, 46, 55, 64};

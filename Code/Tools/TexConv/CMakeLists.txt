@@ -13,3 +13,13 @@ target_link_libraries(${PROJECT_NAME}
   PRIVATE
   Texture
 )
+
+# only available, if there is a renderer for this platform
+if(TARGET TextureGPU)
+  target_link_libraries(${PROJECT_NAME}
+    PRIVATE
+    TextureGPU
+  )
+
+  ez_add_renderers(${PROJECT_NAME})
+endif()

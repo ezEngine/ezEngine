@@ -1,0 +1,51 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+BLOCKCOMPRESSION_BC5
+
+[COMPUTESHADER]
+
+#include <Shaders/TextureGPU/BC4Block.h>
+
+[numthreads(NUM_THREADS, 1, 1)]
+void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
+{
+  const uint uiBlock = groupId.y * GET_PUSH_CONSTANT(ezBlockCompressionConstants, NumBlocksX) + groupId.x;
+
+  if (uiThread < 16)
+    g_BC4Values[uiThread] = LoadPixel8(groupId.xy, uiThread).x;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  const uint2 vBlockR = CompressBC4(uiThread);
+
+#if BLOCKCOMPRESSION_BC5 == TRUE
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread < 16)
+    g_BC4Values[uiThread] = LoadPixel8(groupId.xy, uiThread).y;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  const uint2 vBlockG = CompressBC4(uiThread);
+
+  if (uiThread == 0)
+  {
+    TargetBlocks[uiBlock * 4 + 0] = vBlockR.x;
+    TargetBlocks[uiBlock * 4 + 1] = vBlockR.y;
+    TargetBlocks[uiBlock * 4 + 2] = vBlockG.x;
+    TargetBlocks[uiBlock * 4 + 3] = vBlockG.y;
+  }
+
+#else
+
+  if (uiThread == 0)
+  {
+    TargetBlocks[uiBlock * 2 + 0] = vBlockR.x;
+    TargetBlocks[uiBlock * 2 + 1] = vBlockR.y;
+  }
+
+#endif
+}

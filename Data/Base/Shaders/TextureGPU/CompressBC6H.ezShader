@@ -1,0 +1,634 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+// Compresses to the signed or unsigned BC6H format, using all modes.
+//
+// 1. The error of all partition shapes is estimated, by assuming that all pixels of a region are projected onto their principal axis.
+// 2. All threads fit endpoints for different combinations of mode and partition shape.
+// 3. The best results are improved by a local search on the quantized endpoints.
+// 4. The best result is stored.
+//
+// The hardware interpolates the bit pattern of 16 bit floats, so all computations use that representation (as signed integer).
+// This makes the error roughly relative to the brightness of a pixel.
+
+#include <Shaders/TextureGPU/BlockCompressionCommon.h>
+#include <Shaders/TextureGPU/BC67Tables.h>
+#include <Shaders/TextureGPU/BC6HTables.h>
+
+#define NUM_REFINE_CANDIDATES 2
+#define NUM_REFINE_ROUNDS 8
+#define NUM_TWO_REGION_MODES 10
+
+static const uint s_ModeBits[14] = {0x00, 0x01, 0x02, 0x06, 0x0a, 0x0e, 0x12, 0x16, 0x1a, 0x1e, 0x03, 0x07, 0x0b, 0x0f};
+static const int s_ModePrecision[14] = {10, 7, 11, 11, 11, 9, 8, 8, 8, 6, 10, 11, 12, 16};
+
+// The number of bits of the values that are relative to the first endpoint, 4 bits per channel. 0 if the mode stores all endpoints as they are.
+static const uint s_ModeDeltaBits[14] = {0x555, 0x666, 0x445, 0x454, 0x544, 0x555, 0x556, 0x565, 0x655, 0, 0, 0x999, 0x888, 0x444};
+
+// How the endpoints are modified when refining them: Two bits per endpoint, 0 = unchanged, 1 = add, 2 = subtract.
+static const uint s_RefineEndpoints[9] = {0x01, 0x04, 0x10, 0x40, 0x05, 0x50, 0x55, 0x09, 0x90};
+
+groupshared float3 g_Pixels[16];
+groupshared float g_ShapeErrors[32];
+groupshared uint g_BestShapes[32]; // sorted by error
+groupshared float g_ThreadErrors[NUM_THREADS];
+groupshared uint g_BestError;
+groupshared uint g_BestThread;
+groupshared uint g_CandidateConfig[NUM_REFINE_CANDIDATES];
+groupshared int3 g_CandidateEndpoints[NUM_REFINE_CANDIDATES * 4];
+groupshared float g_CandidateError[NUM_REFINE_CANDIDATES];
+groupshared uint g_Improved;
+
+// The value range of the block. Endpoints outside of it can reduce the error of the integer representation, but as that is
+// exponential, the few pixels that are extrapolated would become much too bright.
+static float3 s_vMinPixel;
+static float3 s_vMaxPixel;
+
+/// An encoding of the entire block, except for the indices.
+struct Encoding
+{
+  uint m_uiConfig;       // the index of the mode and the shape << 4
+  int3 m_vEndpoints[4];  // the quantized endpoints A and B of region 0, followed by the ones of region 1
+  float m_fError;
+};
+
+bool IsSigned()
+{
+  return GET_PUSH_CONSTANT(ezBlockCompressionConstants, IsSigned) != 0;
+}
+
+uint GetRegionMask(uint uiConfig, uint uiRegion)
+{
+  if ((uiConfig & 15u) >= NUM_TWO_REGION_MODES)
+    return uiRegion == 0 ? 0xFFFFu : 0u;
+
+  const uint uiMask = s_Partition2[uiConfig >> 4];
+  return uiRegion == 0 ? (~uiMask & 0xFFFFu) : uiMask;
+}
+
+uint GetAnchorPixel(uint uiConfig, uint uiRegion)
+{
+  return uiRegion == 0 ? 0 : (s_AnchorPixels[uiConfig >> 4] & 15u);
+}
+
+float GetMaxIndex(uint uiConfig)
+{
+  return (uiConfig & 15u) >= NUM_TWO_REGION_MODES ? 15.0f : 7.0f;
+}
+
+/// Converts the bits of a 32 bit float to the bits of a 16 bit float, without the sign.
+uint ConvertToHalf(uint uiFloat)
+{
+  const uint uiAbs = uiFloat & 0x7FFFFFFFu;
+
+  if (uiAbs > 0x7F800000u) // NaN
+    return 0;
+  if (uiAbs >= 0x477FE000u)
+    return 0x7BFFu;
+  if (uiAbs < 0x38800000u) // the result is denormalized
+    return uint(asfloat(uiAbs) * 16777216.0f + 0.5f);
+
+  return (uiAbs - 0x38000000u + 0x0FFFu + ((uiAbs >> 13) & 1u)) >> 13;
+}
+
+float LoadChannel(uint uiOffset)
+{
+  const uint uiValue = SourcePixels.Load(uiOffset);
+  const float fHalf = float(ConvertToHalf(uiValue));
+
+  if ((uiValue & 0x80000000u) != 0)
+    return IsSigned() ? -fHalf : 0.0f;
+
+  return fHalf;
+}
+
+/// Quantizes a value to the given number of bits.
+int3 QuantizeEndpoint(float3 vValue, int iBits)
+{
+  if (IsSigned())
+  {
+    const float3 vScaled = clamp(abs(vValue) * (32.0f / 31.0f), 0.0f, 32767.0f);
+    const int3 vMagnitude = int3(iBits >= 16 ? round(vScaled) : floor(vScaled * float(1u << (iBits - 1)) * (1.0f / 32768.0f)));
+    return int3(vValue.x < 0 ? -vMagnitude.x : vMagnitude.x, vValue.y < 0 ? -vMagnitude.y : vMagnitude.y, vValue.z < 0 ? -vMagnitude.z : vMagnitude.z);
+  }
+
+  const float3 vScaled = clamp(vValue * (64.0f / 31.0f), 0.0f, 65535.0f);
+  return int3(iBits >= 16 ? round(vScaled) : floor(vScaled * float(1u << iBits) * (1.0f / 65536.0f)));
+}
+
+/// Extends a quantized value to 16 bits, or 15 bits and the sign.
+float3 UnquantizeEndpoint(int3 vQuantized, int iBits)
+{
+  const float3 v = float3(vQuantized);
+  if (iBits >= 16)
+    return v;
+
+  if (IsSigned())
+  {
+    const float3 vMax = float((1u << (iBits - 1)) - 1u);
+    const float3 vAbs = abs(v);
+    const float3 vResult = min(vAbs, 1.0f) * floor((vAbs + 0.5f) * (32768.0f / float(1u << (iBits - 1))));
+    return sign(v) * lerp(vResult, 32767.0f, step(vMax, vAbs));
+  }
+
+  const float3 vMax = float((1u << iBits) - 1u);
+  const float3 vResult = min(v, 1.0f) * floor((v + 0.5f) * (65536.0f / float(1u << iBits)));
+  return lerp(vResult, 65535.0f, step(vMax, v));
+}
+
+/// Interpolates unquantized endpoints and returns the final 16 bit float.
+float3 InterpolateEndpoints(float3 e0, float3 e1, float fWeight)
+{
+  // All of this is exact, because the values need less than 24 bits
+  const float3 v = floor(e0 + (e1 - e0) * fWeight + 0.5f);
+
+  if (IsSigned())
+    return sign(v) * floor(abs(v) * (31.0f / 32.0f));
+
+  return floor(v * (31.0f / 64.0f));
+}
+
+float GetIndexWeight(float fIndex, float fMaxIndex)
+{
+  // This is exactly the same as the weight tables in the specification
+  return floor(fIndex * 64.0f / fMaxIndex + 0.5f) * (1.0f / 64.0f);
+}
+
+/// Finds the best index for a pixel. Only tests the two indices around the projection of the pixel onto the line between the endpoints.
+///
+/// The highest bit of the index of the anchor pixel isn't stored and has to be zero, so the range is limited.
+/// Swapping the endpoints instead isn't always possible, because the difference to the first endpoint has a limited range.
+float FindBestIndex(float3 vPixel, bool bAnchor, float fMaxIndex, float3 e0, float3 e1, out float fBestError)
+{
+  const float fScale = IsSigned() ? (31.0f / 32.0f) : (31.0f / 64.0f);
+  const float3 vDir = (e1 - e0) * fScale;
+  const float fLengthSquared = dot(vDir, vDir);
+  const float fProjection = fLengthSquared > 0.0f ? dot(vPixel - e0 * fScale, vDir) / fLengthSquared : 0.0f;
+
+  const float fMaxAllowed = bAnchor ? (fMaxIndex - 1.0f) * 0.5f : fMaxIndex;
+  const float fIndex0 = clamp(floor(fProjection * fMaxIndex), 0.0f, fMaxAllowed - 1.0f);
+
+  const float3 vDiff0 = InterpolateEndpoints(e0, e1, GetIndexWeight(fIndex0, fMaxIndex)) - vPixel;
+  const float3 vDiff1 = InterpolateEndpoints(e0, e1, GetIndexWeight(fIndex0 + 1.0f, fMaxIndex)) - vPixel;
+  const float fError0 = dot(vDiff0, vDiff0);
+  const float fError1 = dot(vDiff1, vDiff1);
+
+  fBestError = min(fError0, fError1);
+  return fError0 <= fError1 ? fIndex0 : fIndex0 + 1.0f;
+}
+
+float ComputeRegionError(uint uiConfig, uint uiRegion, int3 vEndpoint0, int3 vEndpoint1, out LeastSquares ls)
+{
+  const int iBits = s_ModePrecision[uiConfig & 15u];
+  const float fMaxIndex = GetMaxIndex(uiConfig);
+  const uint uiAnchor = GetAnchorPixel(uiConfig, uiRegion);
+  const float3 e0 = UnquantizeEndpoint(vEndpoint0, iBits);
+  const float3 e1 = UnquantizeEndpoint(vEndpoint1, iBits);
+
+  ls = LeastSquaresInit();
+  float fTotalError = 0;
+
+  uint uiMask = GetRegionMask(uiConfig, uiRegion);
+  while (uiMask != 0)
+  {
+    const uint i = firstbitlow(uiMask);
+    uiMask &= uiMask - 1u;
+
+    const float3 vPixel = g_Pixels[i];
+    float fError;
+    const float fIndex = FindBestIndex(vPixel, i == uiAnchor, fMaxIndex, e0, e1, fError);
+
+    fTotalError += fError;
+    LeastSquaresAdd(ls, float4(vPixel, 0), GetIndexWeight(fIndex, fMaxIndex));
+  }
+
+  return fTotalError;
+}
+
+/// The range of the values that are stored relative to the first endpoint.
+void GetDeltaRange(uint uiMode, out int3 vMin, out int3 vMax)
+{
+  const uint uiDeltaBits = s_ModeDeltaBits[uiMode];
+  if (uiDeltaBits == 0)
+  {
+    vMin = int3(-0x20000, -0x20000, -0x20000);
+    vMax = int3(0x20000, 0x20000, 0x20000);
+    return;
+  }
+
+  const uint3 vBits = uint3(uiDeltaBits, uiDeltaBits >> 4, uiDeltaBits >> 8) & 15u;
+  vMax = int3((1u << (vBits - 1u)) - 1u);
+  vMin = -vMax - 1;
+}
+
+void GetValueRange(uint uiMode, out int iMin, out int iMax)
+{
+  const uint uiBits = uint(s_ModePrecision[uiMode]);
+  if (IsSigned())
+  {
+    iMax = int((1u << (uiBits - 1u)) - 1u);
+    iMin = -iMax;
+  }
+  else
+  {
+    iMax = int((1u << uiBits) - 1u);
+    iMin = 0;
+  }
+}
+
+void QuantizeEndpoints(uint uiMode, float3 vEndpoints[4], out int3 vQuantized[4])
+{
+  int3 vMinDelta, vMaxDelta;
+  GetDeltaRange(uiMode, vMinDelta, vMaxDelta);
+
+  const int iBits = s_ModePrecision[uiMode];
+  const int3 vBase = QuantizeEndpoint(vEndpoints[0], iBits);
+
+  vQuantized[0] = vBase;
+  vQuantized[1] = clamp(QuantizeEndpoint(vEndpoints[1], iBits), vBase + vMinDelta, vBase + vMaxDelta);
+  vQuantized[2] = clamp(QuantizeEndpoint(vEndpoints[2], iBits), vBase + vMinDelta, vBase + vMaxDelta);
+  vQuantized[3] = clamp(QuantizeEndpoint(vEndpoints[3], iBits), vBase + vMinDelta, vBase + vMaxDelta);
+}
+
+/// Computes the line through the pixels of a region. The first endpoint is the one that is closer to the anchor pixel.
+void ComputeInitialEndpoints(uint uiConfig, uint uiRegion, out float3 vEndpoint0, out float3 vEndpoint1)
+{
+  const uint uiRegionMask = GetRegionMask(uiConfig, uiRegion);
+
+  PixelMoments moments = PixelMomentsInit();
+
+  uint i;
+  for (i = 0; i < 16; ++i)
+    PixelMomentsAdd(moments, float4(g_Pixels[i] - g_Pixels[0], 0), float((uiRegionMask >> i) & 1u));
+
+  float fTotalVariance, fAxisVariance;
+  const float3 vAxis = ComputePrincipalAxis(moments, 6, fTotalVariance, fAxisVariance).xyz;
+  const float3 vAverage = moments.m_vSum.xyz / moments.m_fCount + g_Pixels[0];
+
+  float fMin = 0;
+  float fMax = 0;
+  for (i = 0; i < 16; ++i)
+  {
+    const float fProjection = dot(g_Pixels[i] - vAverage, vAxis) * float((uiRegionMask >> i) & 1u);
+    fMin = min(fMin, fProjection);
+    fMax = max(fMax, fProjection);
+  }
+
+  const float fAnchor = dot(g_Pixels[GetAnchorPixel(uiConfig, uiRegion)] - vAverage, vAxis);
+  const bool bSwap = fAnchor * 2.0f > fMin + fMax;
+
+  vEndpoint0 = clamp(vAverage + vAxis * (bSwap ? fMax : fMin), s_vMinPixel, s_vMaxPixel);
+  vEndpoint1 = clamp(vAverage + vAxis * (bSwap ? fMin : fMax), s_vMinPixel, s_vMaxPixel);
+}
+
+void EstimateShapeError(uint uiShape)
+{
+  PixelMoments all = PixelMomentsInit();
+  PixelMoments region1 = PixelMomentsInit();
+  const uint uiMask = s_Partition2[uiShape];
+
+  for (uint i = 0; i < 16; ++i)
+  {
+    // The values are relative to the first pixel to improve the precision
+    const float4 vPixel = float4(g_Pixels[i] - g_Pixels[0], 0);
+    PixelMomentsAdd(all, vPixel, 1.0f);
+    PixelMomentsAdd(region1, vPixel, float((uiMask >> i) & 1u));
+  }
+
+  // There are only 8 indices, so some of the variance along the axis remains
+  float fTotalVariance0, fAxisVariance0, fTotalVariance1, fAxisVariance1;
+  ComputePrincipalAxis(PixelMomentsSubtract(all, region1), 3, fTotalVariance0, fAxisVariance0);
+  ComputePrincipalAxis(region1, 3, fTotalVariance1, fAxisVariance1);
+  g_ShapeErrors[uiShape] = fTotalVariance0 + fTotalVariance1 - (fAxisVariance0 + fAxisVariance1) * (29.0f / 30.0f);
+}
+
+void SortShapes(uint uiShape)
+{
+  const float fError = g_ShapeErrors[uiShape];
+  uint uiRank = 0;
+
+  for (uint i = 0; i < 32; ++i)
+  {
+    const float fOther = g_ShapeErrors[i];
+    if (fOther < fError || (fOther == fError && i < uiShape))
+      ++uiRank;
+  }
+
+  g_BestShapes[uiRank] = uiShape;
+}
+
+/// Finds endpoints for the given mode and shape.
+Encoding FitEncoding(uint uiConfig)
+{
+  const uint uiMode = uiConfig & 15u;
+  const uint uiNumRegions = uiMode < NUM_TWO_REGION_MODES ? 2 : 1;
+
+  Encoding best;
+  best.m_uiConfig = uiConfig;
+  best.m_fError = 1e30f;
+
+  uint i;
+  for (i = 0; i < 4; ++i)
+    best.m_vEndpoints[i] = int3(0, 0, 0);
+
+  float3 vEndpoints[4];
+  ComputeInitialEndpoints(uiConfig, 0, vEndpoints[0], vEndpoints[1]);
+
+  if (uiNumRegions == 2)
+  {
+    ComputeInitialEndpoints(uiConfig, 1, vEndpoints[2], vEndpoints[3]);
+  }
+  else
+  {
+    vEndpoints[2] = vEndpoints[0];
+    vEndpoints[3] = vEndpoints[0];
+  }
+
+  for (uint uiIteration = 0; uiIteration < 3; ++uiIteration)
+  {
+    int3 vQuantized[4];
+    QuantizeEndpoints(uiMode, vEndpoints, vQuantized);
+
+    float fError = 0;
+    for (uint uiRegion = 0; uiRegion < uiNumRegions; ++uiRegion)
+    {
+      LeastSquares ls;
+      fError += ComputeRegionError(uiConfig, uiRegion, vQuantized[uiRegion * 2], vQuantized[uiRegion * 2 + 1], ls);
+
+      float4 vNew0, vNew1;
+      if (LeastSquaresSolve(ls, vNew0, vNew1))
+      {
+        vEndpoints[uiRegion * 2 + 0] = clamp(vNew0.xyz, s_vMinPixel, s_vMaxPixel);
+        vEndpoints[uiRegion * 2 + 1] = clamp(vNew1.xyz, s_vMinPixel, s_vMaxPixel);
+      }
+    }
+
+    if (fError < best.m_fError)
+    {
+      best.m_fError = fError;
+      best.m_vEndpoints = vQuantized;
+    }
+  }
+
+  return best;
+}
+
+/// Improves the endpoints of a candidate. Every thread applies a different modification, the best one is kept.
+void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound)
+{
+  if (uiThread == 0)
+  {
+    g_BestError = 0xFFFFFFFFu;
+    g_BestThread = 0xFFFFFFFFu;
+  }
+
+  const uint uiConfig = g_CandidateConfig[uiCandidate];
+  const uint uiMode = uiConfig & 15u;
+  const bool bTwoRegions = uiMode < NUM_TWO_REGION_MODES;
+
+  // Once the step size doesn't change anymore, a round without improvement means that the following ones won't find any either
+  const uint uiLargestStep = 1u << uint(max(s_ModePrecision[uiMode] - 8, 0));
+  const bool bConverged = uiRound > 0 && (uiLargestStep >> (uiRound - 1)) <= 1 && g_Improved == 0;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread == 0)
+    g_Improved = 0;
+
+  // The first rounds use larger steps for the modes with a high precision
+  int iStep = max(int(uiLargestStep >> uiRound), 1);
+  if ((uiThread & 1u) != 0)
+    iStep = -iStep;
+
+  const uint uiModification = uiThread >> 1;
+  uint uiEndpoints;
+  int3 vStep;
+
+  if (uiModification < 27)
+  {
+    const uint uiChannel = uiModification % 3;
+    uiEndpoints = s_RefineEndpoints[uiModification / 3];
+    vStep = int3(uiChannel == 0 ? iStep : 0, uiChannel == 1 ? iStep : 0, uiChannel == 2 ? iStep : 0);
+  }
+  else
+  {
+    uiEndpoints = uiModification < 31 ? (1u << ((uiModification - 27) * 2)) : 0x55u;
+    vStep = int3(iStep, iStep, iStep);
+  }
+
+  if (!bTwoRegions && (uiEndpoints & 0x0Fu) == 0)
+  {
+    // There is no second region, use larger steps for the first one instead
+    uiEndpoints >>= 4;
+    vStep *= 3;
+  }
+
+  int iMin, iMax;
+  GetValueRange(uiMode, iMin, iMax);
+
+  // Allow one additional step, the exact value may not be representable
+  const int3 vMin = max(QuantizeEndpoint(s_vMinPixel, s_ModePrecision[uiMode]) - 1, iMin);
+  const int3 vMax = min(QuantizeEndpoint(s_vMaxPixel, s_ModePrecision[uiMode]) + 1, iMax);
+  int3 vMinDelta, vMaxDelta;
+  GetDeltaRange(uiMode, vMinDelta, vMaxDelta);
+
+  int3 vEndpoints[4];
+  bool bValid = !bConverged;
+  uint i;
+
+  for (i = 0; i < 4; ++i)
+  {
+    const uint uiOperation = (uiEndpoints >> (i * 2)) & 3u;
+    const int iFactor = uiOperation == 1 ? 1 : (uiOperation == 2 ? -1 : 0);
+    vEndpoints[i] = clamp(g_CandidateEndpoints[uiCandidate * 4 + i] + vStep * iFactor, vMin, vMax);
+
+    if (i > 0 && (bTwoRegions || i < 2))
+    {
+      const int3 vDelta = vEndpoints[i] - vEndpoints[0];
+      bValid = bValid && all(vDelta >= vMinDelta) && all(vDelta <= vMaxDelta);
+    }
+  }
+
+  float fError = 0;
+  if (bValid)
+  {
+    LeastSquares ls;
+    fError = ComputeRegionError(uiConfig, 0, vEndpoints[0], vEndpoints[1], ls);
+    if (bTwoRegions)
+      fError += ComputeRegionError(uiConfig, 1, vEndpoints[2], vEndpoints[3], ls);
+  }
+
+  // The order of positive floats is the same as the order of their bits
+  const uint uiError = bValid ? asuint(fError) : 0xFFFFFFFFu;
+  InterlockedMin(g_BestError, uiError);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_BestError == uiError)
+    InterlockedMin(g_BestThread, uiThread);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (g_BestThread == uiThread && bValid && fError < g_CandidateError[uiCandidate])
+  {
+    g_Improved = 1;
+    g_CandidateError[uiCandidate] = fError;
+    for (i = 0; i < 4; ++i)
+      g_CandidateEndpoints[uiCandidate * 4 + i] = vEndpoints[i];
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+}
+
+uint4 PackBlock(uint uiConfig, int3 vEndpoints[4])
+{
+  const uint uiMode = uiConfig & 15u;
+  const uint uiShape = uiConfig >> 4;
+  const bool bTwoRegions = uiMode < NUM_TWO_REGION_MODES;
+  uint i;
+
+  // Same order as the fields in s_BC6HHeaderBits
+  uint uiFields[15];
+  uiFields[0] = 0;
+  uiFields[1] = s_ModeBits[uiMode];
+  uiFields[2] = uiShape;
+
+  for (i = 0; i < 4; ++i)
+  {
+    const int3 vStored = (i > 0 && s_ModeDeltaBits[uiMode] != 0) ? vEndpoints[i] - vEndpoints[0] : vEndpoints[i];
+    uiFields[3 + i] = uint(vStored.x);
+    uiFields[7 + i] = uint(vStored.y);
+    uiFields[11 + i] = uint(vStored.z);
+  }
+
+  BeginBlockBits();
+
+  const uint uiNumHeaderBits = bTwoRegions ? 82 : 65;
+  for (i = 0; i < uiNumHeaderBits; ++i)
+  {
+    const uint uiEntry = uiMode * 84 + i;
+    const uint uiHeaderBit = (s_BC6HHeaderBits[uiEntry >> 2] >> ((uiEntry & 3u) * 8u)) & 0xFFu;
+    AppendBlockBits((uiFields[uiHeaderBit & 15u] >> (uiHeaderBit >> 4)) & 1u, 1);
+  }
+
+  const int iBits = s_ModePrecision[uiMode];
+  const float fMaxIndex = GetMaxIndex(uiConfig);
+  const uint uiIndexBits = bTwoRegions ? 3 : 4;
+  const uint uiRegion1Mask = GetRegionMask(uiConfig, 1);
+
+  for (i = 0; i < 16; ++i)
+  {
+    const uint uiRegion = (uiRegion1Mask >> i) & 1u;
+    const bool bAnchor = i == GetAnchorPixel(uiConfig, uiRegion);
+    const float3 e0 = UnquantizeEndpoint(vEndpoints[uiRegion * 2 + 0], iBits);
+    const float3 e1 = UnquantizeEndpoint(vEndpoints[uiRegion * 2 + 1], iBits);
+
+    float fError;
+    const float fIndex = FindBestIndex(g_Pixels[i], bAnchor, fMaxIndex, e0, e1, fError);
+    AppendBlockBits(uint(fIndex), bAnchor ? uiIndexBits - 1 : uiIndexBits);
+  }
+
+  return s_BlockBits;
+}
+
+[numthreads(NUM_THREADS, 1, 1)]
+void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
+{
+  uint i;
+
+  if (uiThread < 16)
+  {
+    const uint uiOffset = GetPixelOffset(groupId.xy, uiThread, 16);
+    g_Pixels[uiThread] = float3(LoadChannel(uiOffset), LoadChannel(uiOffset + 4), LoadChannel(uiOffset + 8));
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  s_vMinPixel = g_Pixels[0];
+  s_vMaxPixel = g_Pixels[0];
+  for (i = 1; i < 16; ++i)
+  {
+    s_vMinPixel = min(s_vMinPixel, g_Pixels[i]);
+    s_vMaxPixel = max(s_vMaxPixel, g_Pixels[i]);
+  }
+
+  // Step 1: Find the best shapes
+
+  if (uiThread < 32)
+    EstimateShapeError(uiThread);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (uiThread < 32)
+    SortShapes(uiThread);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  // Step 2: Every thread tests one encoding, all modes with one region and all other modes with the 6 best shapes
+
+  uint uiConfig = NUM_TWO_REGION_MODES + uiThread;
+  if (uiThread >= 4)
+    uiConfig = ((uiThread - 4) % NUM_TWO_REGION_MODES) | (g_BestShapes[(uiThread - 4) / NUM_TWO_REGION_MODES] << 4);
+
+  const Encoding best = FitEncoding(uiConfig);
+
+  // Step 3: Refine the encodings of the threads that have the best results
+
+  g_ThreadErrors[uiThread] = best.m_fError;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  uint uiRank = 0;
+  for (i = 0; i < NUM_THREADS; ++i)
+  {
+    const float fOther = g_ThreadErrors[i];
+    if (fOther < best.m_fError || (fOther == best.m_fError && i < uiThread))
+      ++uiRank;
+  }
+
+  if (uiRank < NUM_REFINE_CANDIDATES)
+  {
+    g_CandidateConfig[uiRank] = best.m_uiConfig;
+    g_CandidateError[uiRank] = best.m_fError;
+    for (i = 0; i < 4; ++i)
+      g_CandidateEndpoints[uiRank * 4 + i] = best.m_vEndpoints[i];
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  for (uint uiCandidate = 0; uiCandidate < NUM_REFINE_CANDIDATES; ++uiCandidate)
+  {
+    for (uint uiRound = 0; uiRound < NUM_REFINE_ROUNDS; ++uiRound)
+    {
+      RefineCandidate(uiThread, uiCandidate, uiRound);
+    }
+  }
+
+  // Step 4: Store the best encoding
+
+  if (uiThread == 0)
+  {
+    uint uiBest = 0;
+    for (i = 1; i < NUM_REFINE_CANDIDATES; ++i)
+    {
+      if (g_CandidateError[i] < g_CandidateError[uiBest])
+        uiBest = i;
+    }
+
+    int3 vBestEndpoints[4];
+    for (i = 0; i < 4; ++i)
+      vBestEndpoints[i] = g_CandidateEndpoints[uiBest * 4 + i];
+
+    const uint4 vBlock = PackBlock(g_CandidateConfig[uiBest], vBestEndpoints);
+
+    const uint uiBlock = groupId.y * GET_PUSH_CONSTANT(ezBlockCompressionConstants, NumBlocksX) + groupId.x;
+    TargetBlocks[uiBlock * 4 + 0] = vBlock.x;
+    TargetBlocks[uiBlock * 4 + 1] = vBlock.y;
+    TargetBlocks[uiBlock * 4 + 2] = vBlock.z;
+    TargetBlocks[uiBlock * 4 + 3] = vBlock.w;
+  }
+}

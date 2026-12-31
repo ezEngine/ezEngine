@@ -1,0 +1,793 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+// Compresses to BC7, using all modes.
+//
+// 1. The error of all partition shapes is estimated, by assuming that all pixels of a subset are projected onto their principal axis.
+// 2. All threads fit endpoints for different combinations of mode, partition shape and rotation.
+//    Modes 0 to 3 can't store alpha and are only used for opaque blocks, mode 7 is only used for the other ones.
+// 3. The best results are improved by a local search on the quantized endpoints.
+// 4. The best result is stored.
+//
+// Terminology: A 'part' is a set of pixels and channels that has its own pair of endpoints. This is usually one subset, but modes 4 and 5
+// have one part for the color and one for the alpha channel, with separate indices.
+
+#include <Shaders/TextureGPU/BlockCompressionCommon.h>
+#include <Shaders/TextureGPU/BC67Tables.h>
+
+#define NUM_FIT_ITERATIONS 2
+#define NUM_REFINE_CANDIDATES 3
+#define NUM_REFINE_ROUNDS 6
+#define MAX_PARTS 3
+
+#define PBITS_NONE 0
+#define PBITS_UNIQUE 1
+#define PBITS_SHARED 2
+
+static const uint s_ModeNumSubsets[8] = {3, 2, 3, 2, 1, 1, 1, 2};
+static const uint s_ModeColorBits[8] = {5, 7, 5, 8, 5, 7, 8, 6}; // including the p-bit
+static const uint s_ModeAlphaBits[8] = {0, 0, 0, 0, 6, 8, 8, 6}; // including the p-bit
+static const uint s_ModePBits[8] = {PBITS_UNIQUE, PBITS_SHARED, PBITS_NONE, PBITS_UNIQUE, PBITS_NONE, PBITS_NONE, PBITS_UNIQUE, PBITS_UNIQUE};
+static const uint s_ModeShapeBits[8] = {4, 6, 6, 6, 0, 0, 0, 6};
+static const uint s_ModeIndexBits[8] = {3, 3, 2, 2, 2, 2, 4, 2};
+
+groupshared float4 g_Pixels[16];
+groupshared float g_ShapeErrors2[64];    // for two subsets
+groupshared float g_ShapeErrors3[64];    // for three subsets
+groupshared uint g_BestShapes2[64];      // sorted by error
+groupshared uint g_BestShapes3[64];      // sorted by error
+groupshared uint g_BestShapes3Mode0[16]; // the first 16 shapes sorted by error, mode 0 can't use the other ones
+groupshared uint g_ThreadErrors[NUM_THREADS];
+groupshared uint g_CandidateConfig[NUM_REFINE_CANDIDATES];
+groupshared uint g_CandidateEndpoints[NUM_REFINE_CANDIDATES * MAX_PARTS * 2];
+groupshared uint g_PartError[NUM_REFINE_CANDIDATES * MAX_PARTS];
+groupshared uint g_PartKey[MAX_PARTS];
+groupshared uint g_NumFailedRounds;
+groupshared uint g_Improved;
+
+/// An encoding of the entire block, except for the indices.
+struct Encoding
+{
+  uint m_uiConfig; // see MakeConfig()
+  uint m_uiEndpoints[MAX_PARTS * 2];
+  uint m_uiError;
+};
+
+/// Everything that is needed to encode one part.
+struct Part
+{
+  uint m_uiPixelMask;
+  uint m_uiRotation;
+  float4 m_vChannelMask;
+  uint4 m_vBits; // number of bits per channel, including the p-bit
+  uint m_uiPBits;
+  bool m_bForcePBits; // all p-bits have to be 1
+  float m_fMaxIndex;
+};
+
+uint MakeConfig(uint uiMode, uint uiShape, uint uiRotation, uint uiIndexMode)
+{
+  return uiMode | (uiShape << 4) | (uiRotation << 10) | (uiIndexMode << 12);
+}
+
+uint GetNumParts(uint uiMode)
+{
+  return (uiMode == 4 || uiMode == 5) ? 2 : s_ModeNumSubsets[uiMode];
+}
+
+uint GetSubsetMask(uint uiNumSubsets, uint uiShape, uint uiSubset)
+{
+  if (uiNumSubsets == 1)
+    return 0xFFFFu;
+
+  if (uiNumSubsets == 2)
+    return uiSubset == 0 ? (~s_Partition2[uiShape] & 0xFFFFu) : s_Partition2[uiShape];
+
+  const uint uiShapeBits = s_Partition3[uiShape];
+  uint uiMask = 0;
+  for (uint i = 0; i < 16; ++i)
+  {
+    uiMask |= ((uiShapeBits >> (i * 2)) & 3u) == uiSubset ? (1u << i) : 0u;
+  }
+  return uiMask;
+}
+
+Part GetPart(uint uiConfig, uint uiPart, bool bOpaque)
+{
+  const uint uiMode = uiConfig & 15u;
+  const uint uiColorBits = s_ModeColorBits[uiMode];
+  const uint uiAlphaBits = s_ModeAlphaBits[uiMode];
+  uint uiIndexBits = s_ModeIndexBits[uiMode];
+
+  Part part;
+  part.m_uiRotation = (uiConfig >> 10) & 3u;
+  part.m_uiPBits = s_ModePBits[uiMode];
+  part.m_bForcePBits = bOpaque && uiMode == 6; // otherwise opaque pixels would become slightly transparent
+
+  if (uiMode == 4 || uiMode == 5)
+  {
+    part.m_uiPixelMask = 0xFFFFu;
+
+    if (uiMode == 4)
+      uiIndexBits = uiPart == ((uiConfig >> 12) & 1u) ? 2 : 3;
+
+    if (uiPart == 0)
+    {
+      part.m_vChannelMask = float4(1, 1, 1, 0);
+      part.m_vBits = uint4(uiColorBits, uiColorBits, uiColorBits, 0);
+    }
+    else
+    {
+      part.m_vChannelMask = float4(0, 0, 0, 1);
+      part.m_vBits = uint4(0, 0, 0, uiAlphaBits);
+    }
+  }
+  else
+  {
+    part.m_uiPixelMask = GetSubsetMask(s_ModeNumSubsets[uiMode], (uiConfig >> 4) & 63u, uiPart);
+    part.m_vChannelMask = float4(1, 1, 1, uiAlphaBits != 0 ? 1 : 0);
+    part.m_vBits = uint4(uiColorBits, uiColorBits, uiColorBits, uiAlphaBits);
+  }
+
+  part.m_fMaxIndex = float((1u << uiIndexBits) - 1u);
+  return part;
+}
+
+float4 GetPixel(uint uiPixel, uint uiRotation)
+{
+  const float4 vPixel = g_Pixels[uiPixel];
+  if (uiRotation == 0)
+    return vPixel;
+  if (uiRotation == 1)
+    return vPixel.wyzx;
+  if (uiRotation == 2)
+    return vPixel.xwzy;
+  return vPixel.xywz;
+}
+
+uint PackEndpoint(uint4 v)
+{
+  return v.x | (v.y << 8) | (v.z << 16) | (v.w << 24);
+}
+
+uint4 UnpackEndpoint(uint v)
+{
+  return uint4(v, v >> 8, v >> 16, v >> 24) & 0xFFu;
+}
+
+/// Extends a quantized value to 8 bits.
+float4 ExpandEndpoint(uint4 vQuantized, uint4 vBits)
+{
+  const uint4 v = vQuantized << (8u - vBits);
+  return float4(v | (v >> vBits));
+}
+
+float GetIndexWeight(float fIndex, float fMaxIndex)
+{
+  // This is exactly the same as the weight tables in the specification
+  return floor(fIndex * 64.0f / fMaxIndex + 0.5f) * (1.0f / 64.0f);
+}
+
+float4 InterpolateEndpoints(float4 e0, float4 e1, float fWeight)
+{
+  // All values are multiples of 1/64, so there are no rounding errors
+  return floor(e0 + (e1 - e0) * fWeight + 0.5f);
+}
+
+/// Returns the squared error of a part. Only tests the two indices around the projection of the pixel onto the line between the endpoints.
+float ComputePartError(Part part, uint uiEndpoint0, uint uiEndpoint1, out LeastSquares ls)
+{
+  const float4 e0 = ExpandEndpoint(UnpackEndpoint(uiEndpoint0), part.m_vBits);
+  const float4 e1 = ExpandEndpoint(UnpackEndpoint(uiEndpoint1), part.m_vBits);
+  const float4 vDir = (e1 - e0) * part.m_vChannelMask;
+  const float fLengthSquared = dot(vDir, vDir);
+  const float4 vScaledDir = vDir * (fLengthSquared > 0.0f ? part.m_fMaxIndex / fLengthSquared : 0.0f);
+
+  ls = LeastSquaresInit();
+  float fError = 0;
+
+  uint uiMask = part.m_uiPixelMask;
+  while (uiMask != 0)
+  {
+    const uint i = firstbitlow(uiMask);
+    uiMask &= uiMask - 1u;
+
+    const float4 vPixel = GetPixel(i, part.m_uiRotation);
+    const float fIndex0 = clamp(floor(dot(vPixel - e0, vScaledDir)), 0.0f, part.m_fMaxIndex - 1.0f);
+
+    const float fWeight0 = GetIndexWeight(fIndex0, part.m_fMaxIndex);
+    const float fWeight1 = GetIndexWeight(fIndex0 + 1.0f, part.m_fMaxIndex);
+    const float4 vDiff0 = (InterpolateEndpoints(e0, e1, fWeight0) - vPixel) * part.m_vChannelMask;
+    const float4 vDiff1 = (InterpolateEndpoints(e0, e1, fWeight1) - vPixel) * part.m_vChannelMask;
+    const float fError0 = dot(vDiff0, vDiff0);
+    const float fError1 = dot(vDiff1, vDiff1);
+
+    fError += min(fError0, fError1);
+    LeastSquaresAdd(ls, vPixel, fError0 <= fError1 ? fWeight0 : fWeight1);
+  }
+
+  return fError;
+}
+
+/// Quantizes a value between 0 and 255 to the closest value that has the given p-bit.
+uint4 QuantizeWithPBit(float4 vValue, float4 vMaxQuantized, uint uiPBit)
+{
+  const float4 v = floor((vValue * vMaxQuantized * (1.0f / 255.0f) - float(uiPBit)) * 0.5f + 0.5f);
+  return uint4(clamp(v, 0.0f, max(vMaxQuantized - 1.0f, 0.0f) * 0.5f)) * 2u + uiPBit;
+}
+
+void QuantizeEndpoints(Part part, float4 vEndpoint0, float4 vEndpoint1, out uint uiEndpoint0, out uint uiEndpoint1)
+{
+  const float4 vMaxQuantized = float4((1u << part.m_vBits) - 1u);
+  const uint4 vUsedBits = uint4(part.m_vChannelMask) * 0xFFu;
+
+  if (part.m_uiPBits == PBITS_NONE)
+  {
+    uiEndpoint0 = PackEndpoint(uint4(floor(vEndpoint0 * vMaxQuantized * (1.0f / 255.0f) + 0.5f)) & vUsedBits);
+    uiEndpoint1 = PackEndpoint(uint4(floor(vEndpoint1 * vMaxQuantized * (1.0f / 255.0f) + 0.5f)) & vUsedBits);
+    return;
+  }
+
+  const uint4 q00 = QuantizeWithPBit(vEndpoint0, vMaxQuantized, 0) & vUsedBits;
+  const uint4 q01 = QuantizeWithPBit(vEndpoint0, vMaxQuantized, 1) & vUsedBits;
+  const uint4 q10 = QuantizeWithPBit(vEndpoint1, vMaxQuantized, 0) & vUsedBits;
+  const uint4 q11 = QuantizeWithPBit(vEndpoint1, vMaxQuantized, 1) & vUsedBits;
+
+  const float4 d00 = (ExpandEndpoint(q00, part.m_vBits) - vEndpoint0) * part.m_vChannelMask;
+  const float4 d01 = (ExpandEndpoint(q01, part.m_vBits) - vEndpoint0) * part.m_vChannelMask;
+  const float4 d10 = (ExpandEndpoint(q10, part.m_vBits) - vEndpoint1) * part.m_vChannelMask;
+  const float4 d11 = (ExpandEndpoint(q11, part.m_vBits) - vEndpoint1) * part.m_vChannelMask;
+
+  // How much the error increases when the p-bit is set
+  float fDelta0 = dot(d01, d01) - dot(d00, d00);
+  float fDelta1 = dot(d11, d11) - dot(d10, d10);
+
+  if (part.m_uiPBits == PBITS_SHARED)
+  {
+    fDelta0 += fDelta1;
+    fDelta1 = fDelta0;
+  }
+
+  uiEndpoint0 = PackEndpoint((part.m_bForcePBits || fDelta0 < 0.0f) ? q01 : q00);
+  uiEndpoint1 = PackEndpoint((part.m_bForcePBits || fDelta1 < 0.0f) ? q11 : q10);
+}
+
+/// Computes the line through the pixels of a part. The endpoints are the outermost projected pixels.
+void ComputeInitialEndpoints(Part part, out float4 vEndpoint0, out float4 vEndpoint1)
+{
+  PixelMoments moments = PixelMomentsInit();
+
+  uint i;
+  uint uiMask = part.m_uiPixelMask;
+  while (uiMask != 0)
+  {
+    i = firstbitlow(uiMask);
+    uiMask &= uiMask - 1u;
+    PixelMomentsAdd(moments, GetPixel(i, part.m_uiRotation) * part.m_vChannelMask, 1.0f);
+  }
+
+  float fTotalVariance, fAxisVariance;
+  const float4 vAxis = ComputePrincipalAxis(moments, 4, fTotalVariance, fAxisVariance);
+  const float4 vAverage = moments.m_vSum / moments.m_fCount;
+
+  float fMin = 0;
+  float fMax = 0;
+  uiMask = part.m_uiPixelMask;
+  while (uiMask != 0)
+  {
+    i = firstbitlow(uiMask);
+    uiMask &= uiMask - 1u;
+
+    const float fProjection = dot(GetPixel(i, part.m_uiRotation) - vAverage, vAxis);
+    fMin = min(fMin, fProjection);
+    fMax = max(fMax, fProjection);
+  }
+
+  vEndpoint0 = clamp(vAverage + vAxis * fMin, 0.0f, 255.0f);
+  vEndpoint1 = clamp(vAverage + vAxis * fMax, 0.0f, 255.0f);
+}
+
+/// Estimates the squared error of a subset.
+///
+/// fIndexError is the fraction of the variance along the axis that remains, because there is only a small number of indices.
+float EstimateSubsetError(PixelMoments moments, float fIndexError)
+{
+  float fTotalVariance, fAxisVariance;
+  ComputePrincipalAxis(moments, 3, fTotalVariance, fAxisVariance);
+  return max(fTotalVariance - fAxisVariance, 0.0f) + fAxisVariance * fIndexError;
+}
+
+void EstimateShapeErrors(uint uiShape, bool bOpaque)
+{
+  PixelMoments all = PixelMomentsInit();
+  PixelMoments subset1of2 = PixelMomentsInit();
+  PixelMoments subset1of3 = PixelMomentsInit();
+  PixelMoments subset2of3 = PixelMomentsInit();
+
+  const uint uiShape2 = s_Partition2[uiShape];
+  const uint uiShape3 = s_Partition3[uiShape];
+
+  for (uint i = 0; i < 16; ++i)
+  {
+    // The values are relative to the first pixel to improve the precision
+    const float4 vPixel = g_Pixels[i] - g_Pixels[0];
+    const uint uiSubset3 = (uiShape3 >> (i * 2)) & 3u;
+
+    PixelMomentsAdd(all, vPixel, 1.0f);
+    PixelMomentsAdd(subset1of2, vPixel, float((uiShape2 >> i) & 1u));
+    PixelMomentsAdd(subset1of3, vPixel, uiSubset3 == 1 ? 1.0f : 0.0f);
+    PixelMomentsAdd(subset2of3, vPixel, uiSubset3 == 2 ? 1.0f : 0.0f);
+  }
+
+  const float fIndexError2 = bOpaque ? 1.0f / 30.0f : 1.0f / 9.0f;
+  g_ShapeErrors2[uiShape] = EstimateSubsetError(subset1of2, fIndexError2) + EstimateSubsetError(PixelMomentsSubtract(all, subset1of2), fIndexError2);
+
+  float fError3 = 0;
+  if (bOpaque)
+  {
+    const float fIndexError3 = 1.0f / 15.0f;
+    fError3 = EstimateSubsetError(subset1of3, fIndexError3) + EstimateSubsetError(subset2of3, fIndexError3);
+    fError3 += EstimateSubsetError(PixelMomentsSubtract(PixelMomentsSubtract(all, subset1of3), subset2of3), fIndexError3);
+  }
+  g_ShapeErrors3[uiShape] = fError3;
+}
+
+void SortShapes(uint uiShape)
+{
+  const float fError2 = g_ShapeErrors2[uiShape];
+  const float fError3 = g_ShapeErrors3[uiShape];
+
+  uint uiRank2 = 0;
+  uint uiRank3 = 0;
+  uint uiRank3Mode0 = 0;
+
+  for (uint i = 0; i < 64; ++i)
+  {
+    const float fOther2 = g_ShapeErrors2[i];
+    const float fOther3 = g_ShapeErrors3[i];
+
+    if (fOther2 < fError2 || (fOther2 == fError2 && i < uiShape))
+      ++uiRank2;
+
+    if (fOther3 < fError3 || (fOther3 == fError3 && i < uiShape))
+    {
+      ++uiRank3;
+      if (i < 16)
+        ++uiRank3Mode0;
+    }
+  }
+
+  g_BestShapes2[uiRank2] = uiShape;
+  g_BestShapes3[uiRank3] = uiShape;
+  if (uiShape < 16)
+    g_BestShapes3Mode0[uiRank3Mode0] = uiShape;
+}
+
+/// Returns the combination that a thread tests.
+uint GetThreadConfig(uint uiThread, bool bOpaque)
+{
+  if (uiThread < 8)
+    return MakeConfig(4, 0, uiThread & 3u, uiThread >> 2);
+  if (uiThread < 12)
+    return MakeConfig(5, 0, uiThread & 3u, 0);
+  if (uiThread == 12)
+    return MakeConfig(6, 0, 0, 0);
+
+  uiThread -= 13;
+  if (!bOpaque)
+    return MakeConfig(7, g_BestShapes2[uiThread], 0, 0);
+
+  if (uiThread < 16)
+    return MakeConfig(1, g_BestShapes2[uiThread], 0, 0);
+  if (uiThread < 32)
+    return MakeConfig(3, g_BestShapes2[uiThread - 16], 0, 0);
+  if (uiThread < 42)
+    return MakeConfig(2, g_BestShapes3[uiThread - 32], 0, 0);
+
+  return MakeConfig(0, g_BestShapes3Mode0[uiThread - 42], 0, 0);
+}
+
+/// Finds endpoints for all parts.
+Encoding FitEncoding(uint uiConfig, bool bOpaque)
+{
+  Encoding encoding;
+  encoding.m_uiConfig = uiConfig;
+  encoding.m_uiError = 0;
+
+  uint i;
+  for (i = 0; i < MAX_PARTS * 2; ++i)
+    encoding.m_uiEndpoints[i] = 0;
+
+  const uint uiNumParts = GetNumParts(uiConfig & 15u);
+
+  for (uint uiPart = 0; uiPart < uiNumParts; ++uiPart)
+  {
+    const Part part = GetPart(uiConfig, uiPart, bOpaque);
+
+    float4 vEndpoint0, vEndpoint1;
+    ComputeInitialEndpoints(part, vEndpoint0, vEndpoint1);
+
+    float fBestError = 1e20f;
+
+    for (i = 0; i < NUM_FIT_ITERATIONS; ++i)
+    {
+      uint uiEndpoint0, uiEndpoint1;
+      QuantizeEndpoints(part, vEndpoint0, vEndpoint1, uiEndpoint0, uiEndpoint1);
+
+      LeastSquares ls;
+      const float fError = ComputePartError(part, uiEndpoint0, uiEndpoint1, ls);
+
+      if (fError < fBestError)
+      {
+        fBestError = fError;
+        encoding.m_uiEndpoints[uiPart * 2 + 0] = uiEndpoint0;
+        encoding.m_uiEndpoints[uiPart * 2 + 1] = uiEndpoint1;
+      }
+
+      float4 vNew0, vNew1;
+      if (LeastSquaresSolve(ls, vNew0, vNew1))
+      {
+        vEndpoint0 = clamp(vNew0, 0.0f, 255.0f);
+        vEndpoint1 = clamp(vNew1, 0.0f, 255.0f);
+      }
+    }
+
+    encoding.m_uiError += uint(fBestError);
+  }
+
+  return encoding;
+}
+
+/// Improves the endpoints of a candidate. Every thread modifies one of the parts, the best modification of each part is kept.
+void RefineCandidate(uint uiThread, uint uiCandidate, uint uiRound, bool bOpaque)
+{
+  if (uiThread < MAX_PARTS)
+    g_PartKey[uiThread] = 0xFFFFFFFFu;
+
+  if (uiThread == 0)
+  {
+    // It takes up to two rounds to test all modifications
+    g_NumFailedRounds = uiRound == 0 ? 0 : (g_Improved != 0 ? 0 : g_NumFailedRounds + 1);
+    g_Improved = 0;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  const bool bConverged = g_NumFailedRounds >= 2;
+
+  const uint uiConfig = g_CandidateConfig[uiCandidate];
+  const uint uiMode = uiConfig & 15u;
+  const uint uiNumParts = GetNumParts(uiMode);
+  const uint uiPart = uiThread % uiNumParts;
+  const Part part = GetPart(uiConfig, uiPart, bOpaque);
+
+  const uint uiEndpointIndex = (uiCandidate * MAX_PARTS + uiPart) * 2;
+  int4 e0 = int4(UnpackEndpoint(g_CandidateEndpoints[uiEndpointIndex + 0]));
+  int4 e1 = int4(UnpackEndpoint(g_CandidateEndpoints[uiEndpointIndex + 1]));
+
+  // Different rounds use different modifications, if there are more modifications than threads per part
+  const uint uiThreadsPerPart = NUM_THREADS / uiNumParts;
+  const uint uiModification = uiThread / uiNumParts + uiRound * uiThreadsPerPart;
+
+  const bool bHasColor = part.m_vChannelMask.x != 0;
+  const bool bHasAlpha = part.m_vChannelMask.w != 0;
+  const uint uiFirstChannel = bHasColor ? 0 : 3;
+  const uint uiNumChannels = (bHasColor ? 3 : 0) + (bHasAlpha ? 1 : 0);
+
+  const uint uiNumPBitModifications = part.m_uiPBits == PBITS_NONE ? 0 : 3;
+  const uint uiNumStepModifications = uiNumChannels * 8;
+  const uint uiNumModifications = uiNumStepModifications + uiNumPBitModifications;
+
+  const uint uiIndex = uiModification % uiNumModifications;
+  const int iStepSize = ((uiModification / uiNumModifications) & 1u) != 0 ? 2 : 1;
+
+  if (uiIndex < uiNumStepModifications)
+  {
+    const uint uiChannel = uiFirstChannel + (uiIndex % uiNumChannels);
+    const uint uiKind = uiIndex / uiNumChannels;
+
+    // Keep the p-bit
+    const int iStep = part.m_uiPBits == PBITS_NONE ? iStepSize : iStepSize * 2;
+    const int4 vStep = int4(uiChannel == 0 ? iStep : 0, uiChannel == 1 ? iStep : 0, uiChannel == 2 ? iStep : 0, uiChannel == 3 ? iStep : 0);
+
+    if (uiKind == 0 || uiKind == 4 || uiKind == 6)
+      e0 += vStep;
+    if (uiKind == 1 || uiKind == 5 || uiKind == 7)
+      e0 -= vStep;
+    if (uiKind == 2 || uiKind == 4 || uiKind == 7)
+      e1 += vStep;
+    if (uiKind == 3 || uiKind == 5 || uiKind == 6)
+      e1 -= vStep;
+  }
+  else if (!part.m_bForcePBits)
+  {
+    const uint uiKind = uiIndex - uiNumStepModifications;
+    const int4 vFlip = int4(part.m_vChannelMask);
+
+    if (uiKind != 1 || part.m_uiPBits == PBITS_SHARED)
+      e0 ^= vFlip;
+    if (uiKind != 0 || part.m_uiPBits == PBITS_SHARED)
+      e1 ^= vFlip;
+  }
+
+  const int4 vMaxQuantized = int4((1u << part.m_vBits) - 1u);
+  const bool bValid = !bConverged && all(e0 >= 0) && all(e1 >= 0) && all(e0 <= vMaxQuantized) && all(e1 <= vMaxQuantized);
+
+  const uint uiEndpoint0 = PackEndpoint(uint4(e0));
+  const uint uiEndpoint1 = PackEndpoint(uint4(e1));
+
+  float fError = 0;
+  if (bValid)
+  {
+    LeastSquares ls;
+    fError = ComputePartError(part, uiEndpoint0, uiEndpoint1, ls);
+  }
+
+  // The error is at most 16 * 4 * 255 * 255, which leaves enough bits for the thread index
+  const uint uiKey = bValid ? ((uint(fError) << 6) | uiThread) : 0xFFFFFFFFu;
+  InterlockedMin(g_PartKey[uiPart], uiKey);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  if (bValid && g_PartKey[uiPart] == uiKey && uint(fError) < g_PartError[uiCandidate * MAX_PARTS + uiPart])
+  {
+    g_PartError[uiCandidate * MAX_PARTS + uiPart] = uint(fError);
+    g_CandidateEndpoints[uiEndpointIndex + 0] = uiEndpoint0;
+    g_CandidateEndpoints[uiEndpointIndex + 1] = uiEndpoint1;
+    g_Improved = 1;
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+}
+
+/// Returns the index with the smallest error.
+uint FindBestIndex(float4 vPixel, Part part, float4 e0, float4 e1)
+{
+  float fBestError = 1e20f;
+  float fBestIndex = 0;
+
+  for (float fIndex = 0; fIndex <= part.m_fMaxIndex; fIndex += 1.0f)
+  {
+    const float4 vDiff = (InterpolateEndpoints(e0, e1, GetIndexWeight(fIndex, part.m_fMaxIndex)) - vPixel) * part.m_vChannelMask;
+    const float fError = dot(vDiff, vDiff);
+    if (fError < fBestError)
+    {
+      fBestError = fError;
+      fBestIndex = fIndex;
+    }
+  }
+
+  return uint(fBestIndex);
+}
+
+uint4 PackBlock(Encoding encoding)
+{
+  const uint uiConfig = encoding.m_uiConfig;
+  const uint uiMode = uiConfig & 15u;
+  const uint uiShape = (uiConfig >> 4) & 63u;
+  const uint uiRotation = (uiConfig >> 10) & 3u;
+  const uint uiIndexMode = (uiConfig >> 12) & 1u;
+  const uint uiNumParts = GetNumParts(uiMode);
+  const uint uiNumSubsets = s_ModeNumSubsets[uiMode];
+  const bool bSeparateAlpha = uiMode == 4 || uiMode == 5;
+
+  uint uiAnchors[MAX_PARTS];
+  uiAnchors[0] = 0;
+  uiAnchors[1] = 0;
+  uiAnchors[2] = 0;
+
+  if (uiNumSubsets == 2)
+  {
+    uiAnchors[1] = s_AnchorPixels[uiShape] & 15u;
+  }
+  else if (uiNumSubsets == 3)
+  {
+    uiAnchors[1] = (s_AnchorPixels[uiShape] >> 4) & 15u;
+    uiAnchors[2] = s_AnchorPixels[uiShape] >> 8;
+  }
+
+  uint i;
+  uint uiPart;
+  uint uiIndices[2][16]; // the second array is only used for the separate alpha channel
+  for (i = 0; i < 16; ++i)
+  {
+    uiIndices[0][i] = 0;
+    uiIndices[1][i] = 0;
+  }
+
+  uint4 vEndpoints[MAX_PARTS * 2];
+  for (i = 0; i < MAX_PARTS * 2; ++i)
+    vEndpoints[i] = UnpackEndpoint(encoding.m_uiEndpoints[i]);
+
+  for (uiPart = 0; uiPart < uiNumParts; ++uiPart)
+  {
+    const Part part = GetPart(uiConfig, uiPart, false);
+    const uint uiSet = bSeparateAlpha ? uiPart : 0;
+    const uint uiMaxIndex = uint(part.m_fMaxIndex);
+
+    float4 e0 = ExpandEndpoint(vEndpoints[uiPart * 2 + 0], part.m_vBits);
+    float4 e1 = ExpandEndpoint(vEndpoints[uiPart * 2 + 1], part.m_vBits);
+
+    // The highest bit of the index of the anchor isn't stored and has to be zero
+    if (FindBestIndex(GetPixel(uiAnchors[uiPart], uiRotation), part, e0, e1) * 2 > uiMaxIndex)
+    {
+      const float4 vTemp = e0;
+      e0 = e1;
+      e1 = vTemp;
+
+      const uint4 vTempQuantized = vEndpoints[uiPart * 2 + 0];
+      vEndpoints[uiPart * 2 + 0] = vEndpoints[uiPart * 2 + 1];
+      vEndpoints[uiPart * 2 + 1] = vTempQuantized;
+    }
+
+    for (i = 0; i < 16; ++i)
+    {
+      if ((part.m_uiPixelMask & (1u << i)) != 0)
+        uiIndices[uiSet][i] = FindBestIndex(GetPixel(i, uiRotation), part, e0, e1);
+    }
+  }
+
+  BeginBlockBits();
+  AppendBlockBits(1u << uiMode, uiMode + 1);
+  AppendBlockBits(uiShape, s_ModeShapeBits[uiMode]);
+
+  if (bSeparateAlpha)
+    AppendBlockBits(uiRotation, 2);
+  if (uiMode == 4)
+    AppendBlockBits(uiIndexMode, 1);
+
+  const uint uiPBits = s_ModePBits[uiMode];
+  const uint uiPBitShift = uiPBits == PBITS_NONE ? 0 : 1;
+  const uint uiColorBits = s_ModeColorBits[uiMode] - uiPBitShift;
+  const uint uiNumEndpoints = uiNumSubsets * 2;
+
+  for (i = 0; i < uiNumEndpoints; ++i)
+    AppendBlockBits(vEndpoints[i].x >> uiPBitShift, uiColorBits);
+  for (i = 0; i < uiNumEndpoints; ++i)
+    AppendBlockBits(vEndpoints[i].y >> uiPBitShift, uiColorBits);
+  for (i = 0; i < uiNumEndpoints; ++i)
+    AppendBlockBits(vEndpoints[i].z >> uiPBitShift, uiColorBits);
+
+  if (s_ModeAlphaBits[uiMode] != 0)
+  {
+    const uint uiFirst = bSeparateAlpha ? 2 : 0; // stored as the endpoints of the second part
+    for (i = 0; i < uiNumEndpoints; ++i)
+      AppendBlockBits(vEndpoints[uiFirst + i].w >> uiPBitShift, s_ModeAlphaBits[uiMode] - uiPBitShift);
+  }
+
+  if (uiPBits != PBITS_NONE)
+  {
+    const uint uiIncrement = uiPBits == PBITS_SHARED ? 2 : 1;
+    for (i = 0; i < uiNumEndpoints; i += uiIncrement)
+      AppendBlockBits(vEndpoints[i].x & 1u, 1);
+  }
+
+  // The smaller indices are always stored first
+  const uint uiFirstSet = uiMode == 4 ? uiIndexMode : 0;
+  const uint uiIndexBits = s_ModeIndexBits[uiMode];
+
+  for (i = 0; i < 16; ++i)
+  {
+    const bool bAnchor = i == uiAnchors[0] || i == uiAnchors[1] || i == uiAnchors[2];
+    AppendBlockBits(uiIndices[uiFirstSet][i], bAnchor ? uiIndexBits - 1 : uiIndexBits);
+  }
+
+  if (bSeparateAlpha)
+  {
+    const uint uiIndexBits2 = uiMode == 4 ? 3 : 2;
+    for (i = 0; i < 16; ++i)
+      AppendBlockBits(uiIndices[1 - uiFirstSet][i], i == 0 ? uiIndexBits2 - 1 : uiIndexBits2);
+  }
+
+  return s_BlockBits;
+}
+
+[numthreads(NUM_THREADS, 1, 1)]
+void main(uint3 groupId : SV_GroupID, uint uiThread : SV_GroupIndex)
+{
+  uint i;
+
+  if (uiThread < 16)
+    g_Pixels[uiThread] = float4(LoadPixel8(groupId.xy, uiThread));
+
+  GroupMemoryBarrierWithGroupSync();
+
+  float fMinAlpha = 255;
+  for (i = 0; i < 16; ++i)
+    fMinAlpha = min(fMinAlpha, g_Pixels[i].w);
+
+  const bool bOpaque = fMinAlpha == 255;
+
+  // Step 1: Find the best shapes
+
+  EstimateShapeErrors(uiThread, bOpaque);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  SortShapes(uiThread);
+
+  GroupMemoryBarrierWithGroupSync();
+
+  // Step 2: Every thread tests one encoding
+
+  const Encoding best = FitEncoding(GetThreadConfig(uiThread, bOpaque), bOpaque);
+
+  // Step 3: Refine the encodings of the threads that have the best results
+
+  // Mode 6 has the largest number of indices, which is why the refinement improves it more than the other modes
+  const uint uiRankError = (best.m_uiConfig & 15u) == 6 ? best.m_uiError / 2 : best.m_uiError;
+  g_ThreadErrors[uiThread] = uiRankError;
+
+  GroupMemoryBarrierWithGroupSync();
+
+  uint uiRank = 0;
+  for (i = 0; i < NUM_THREADS; ++i)
+  {
+    const uint uiOther = g_ThreadErrors[i];
+    if (uiOther < uiRankError || (uiOther == uiRankError && i < uiThread))
+      ++uiRank;
+  }
+
+  if (uiRank < NUM_REFINE_CANDIDATES)
+  {
+    g_CandidateConfig[uiRank] = best.m_uiConfig;
+    for (i = 0; i < MAX_PARTS * 2; ++i)
+      g_CandidateEndpoints[uiRank * MAX_PARTS * 2 + i] = best.m_uiEndpoints[i];
+
+    for (i = 0; i < MAX_PARTS; ++i)
+    {
+      uint uiError = 0;
+      if (i < GetNumParts(best.m_uiConfig & 15u))
+      {
+        LeastSquares ls;
+        uiError = uint(ComputePartError(GetPart(best.m_uiConfig, i, bOpaque), best.m_uiEndpoints[i * 2], best.m_uiEndpoints[i * 2 + 1], ls));
+      }
+      g_PartError[uiRank * MAX_PARTS + i] = uiError;
+    }
+  }
+
+  GroupMemoryBarrierWithGroupSync();
+
+  for (uint uiCandidate = 0; uiCandidate < NUM_REFINE_CANDIDATES; ++uiCandidate)
+  {
+    for (uint uiRound = 0; uiRound < NUM_REFINE_ROUNDS; ++uiRound)
+    {
+      RefineCandidate(uiThread, uiCandidate, uiRound, bOpaque);
+    }
+  }
+
+  // Step 4: Store the best encoding
+
+  if (uiThread == 0)
+  {
+    uint uiBestCandidate = 0;
+    uint uiBestError = 0xFFFFFFFFu;
+    for (i = 0; i < NUM_REFINE_CANDIDATES; ++i)
+    {
+      const uint uiError = g_PartError[i * MAX_PARTS] + g_PartError[i * MAX_PARTS + 1] + g_PartError[i * MAX_PARTS + 2];
+      if (uiError < uiBestError)
+      {
+        uiBestError = uiError;
+        uiBestCandidate = i;
+      }
+    }
+
+    Encoding encoding;
+    encoding.m_uiConfig = g_CandidateConfig[uiBestCandidate];
+    encoding.m_uiError = uiBestError;
+    for (i = 0; i < MAX_PARTS * 2; ++i)
+      encoding.m_uiEndpoints[i] = g_CandidateEndpoints[uiBestCandidate * MAX_PARTS * 2 + i];
+
+    const uint4 vBlock = PackBlock(encoding);
+
+    const uint uiBlock = groupId.y * GET_PUSH_CONSTANT(ezBlockCompressionConstants, NumBlocksX) + groupId.x;
+    TargetBlocks[uiBlock * 4 + 0] = vBlock.x;
+    TargetBlocks[uiBlock * 4 + 1] = vBlock.y;
+    TargetBlocks[uiBlock * 4 + 2] = vBlock.z;
+    TargetBlocks[uiBlock * 4 + 3] = vBlock.w;
+  }
+}

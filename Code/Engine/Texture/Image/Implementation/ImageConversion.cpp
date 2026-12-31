@@ -644,31 +644,48 @@ ezResult ezImageConversion::ConvertSingleStepCompress(
         const ezUInt32 sourceBytesPerPixel = ezImageFormat::GetBitsPerPixel(sourceFormat) / 8;
 
         // Pad image to multiple of block size for compression
-        ezImageHeader paddedSliceHeader;
-        paddedSliceHeader.SetWidth(targetWidth);
-        paddedSliceHeader.SetHeight(targetHeight);
-        paddedSliceHeader.SetImageFormat(sourceFormat);
+        const bool bNeedsPadding = sourceWidth != targetWidth || sourceHeight != targetHeight;
 
         ezImage paddedSlice;
-        paddedSlice.ResetAndAlloc(paddedSliceHeader);
+
+        if (bNeedsPadding)
+        {
+          ezImageHeader paddedSliceHeader;
+          paddedSliceHeader.SetWidth(targetWidth);
+          paddedSliceHeader.SetHeight(targetHeight);
+          paddedSliceHeader.SetImageFormat(sourceFormat);
+
+          paddedSlice.ResetAndAlloc(paddedSliceHeader);
+        }
 
         for (ezUInt32 slice = 0; slice < source.GetDepth(mipLevel); slice++)
         {
-          for (ezUInt32 y = 0; y < targetHeight; ++y)
+          ezConstByteBlobPtr sourceData;
+
+          if (bNeedsPadding)
           {
-            ezUInt32 sourceY = ezMath::Min(y, sourceHeight - 1);
-
-            memcpy(paddedSlice.GetPixelPointer<void>(0, 0, 0, 0, y), source.GetPixelPointer<void>(mipLevel, face, arrayIndex, 0, sourceY, slice),
-              static_cast<size_t>(sourceRowPitch));
-
-            for (ezUInt32 x = sourceWidth; x < targetWidth; ++x)
+            for (ezUInt32 y = 0; y < targetHeight; ++y)
             {
-              memcpy(paddedSlice.GetPixelPointer<void>(0, 0, 0, x, y),
-                source.GetPixelPointer<void>(mipLevel, face, arrayIndex, sourceWidth - 1, sourceY, slice), sourceBytesPerPixel);
+              ezUInt32 sourceY = ezMath::Min(y, sourceHeight - 1);
+
+              memcpy(paddedSlice.GetPixelPointer<void>(0, 0, 0, 0, y), source.GetPixelPointer<void>(mipLevel, face, arrayIndex, 0, sourceY, slice),
+                static_cast<size_t>(sourceRowPitch));
+
+              for (ezUInt32 x = sourceWidth; x < targetWidth; ++x)
+              {
+                memcpy(paddedSlice.GetPixelPointer<void>(0, 0, 0, x, y),
+                  source.GetPixelPointer<void>(mipLevel, face, arrayIndex, sourceWidth - 1, sourceY, slice), sourceBytesPerPixel);
+              }
             }
+
+            sourceData = paddedSlice.GetByteBlobPtr();
+          }
+          else
+          {
+            sourceData = source.GetSliceView(mipLevel, face, arrayIndex, slice).GetByteBlobPtr();
           }
 
-          ezResult result = static_cast<const ezImageConversionStepCompressBlocks*>(pStep)->CompressBlocks(paddedSlice.GetByteBlobPtr(),
+          ezResult result = static_cast<const ezImageConversionStepCompressBlocks*>(pStep)->CompressBlocks(sourceData,
             target.GetSliceView(mipLevel, face, arrayIndex, slice).GetByteBlobPtr(), numBlocksX, numBlocksY, sourceFormat, targetFormat);
 
           if (result.Failed())

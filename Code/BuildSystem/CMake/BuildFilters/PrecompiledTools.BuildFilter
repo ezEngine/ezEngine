@@ -3,6 +3,7 @@ set_property(GLOBAL PROPERTY EZ_BUILD_FILTER_PrecompiledTools
     ArchiveTool
     enet
     Texture
+    TextureGPU
     Core
     Foundation
     EditorPluginFileserve

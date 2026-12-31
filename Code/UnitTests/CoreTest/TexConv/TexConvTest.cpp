@@ -89,6 +89,10 @@ private:
     options.AddArgument("-out");
     options.AddArgument(sOut);
 
+    // The reference images were created on the CPU, and the result has to be the same on machines without a GPU
+    options.AddArgument("-gpuCompression");
+    options.AddArgument("false");
+
     if (!EZ_TEST_BOOL(m_pState->m_TexConvGroup.Launch(options).Succeeded()))
       return;
 

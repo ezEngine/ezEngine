@@ -115,6 +115,18 @@ ezCommandLineOptionEnum opt_Type("_TexConv", "-type", "The type of output to gen
 
 ezCommandLineOptionEnum opt_Compression("_TexConv", "-compression", "Compression strength for output format.", "Medium = 1 | High = 2 | None = 0", 1);
 
+#ifdef BUILDSYSTEM_HAS_TEXTUREGPU
+ezCommandLineOptionBool opt_GpuCompression("_TexConv", "-gpuCompression",
+  "Whether to compress textures with compute shaders. If there is no GPU, the CPU is used instead.\n\
+   Enabled by default on platforms where the image library only has CPU implementations.",
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  true
+#  else
+  false
+#  endif
+);
+#endif
+
 ezCommandLineOptionEnum opt_Usage("_TexConv", "-usage", "What type of data the image contains. Affects which final output format is used and how mipmaps are generated.", "Auto = 0 | Color = 1 | Linear = 2 | HDR = 3 | NormalMap = 4 | NormalMap_Inverted = 5 | BumpMap = 6 | ConeMap = 7 | ConeMapFast = 8", 0);
 
 ezCommandLineOptionEnum opt_Mipmaps("_TexConv", "-mipmaps", "Whether to generate mipmaps and with which algorithm.", "None = 0 |Linear = 1 | Kaiser = 2", 1);
@@ -484,6 +496,11 @@ ezResult ezTexConv::ParseCompressionMode()
   const ezInt32 value = opt_Compression.GetOptionValue(ezCommandLineOption::LogMode::Always);
 
   m_Processor.m_Descriptor.m_CompressionMode = static_cast<ezTexConvCompressionMode::Enum>(value);
+
+#ifdef BUILDSYSTEM_HAS_TEXTUREGPU
+  m_bGpuCompression = opt_GpuCompression.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified);
+#endif
+
   return EZ_SUCCESS;
 }
 

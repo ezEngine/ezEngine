@@ -9,6 +9,10 @@
 #include <Texture/Image/ImageUtils.h>
 #include <Texture/ezTexFormat/ezTexFormat.h>
 
+#ifdef BUILDSYSTEM_HAS_TEXTUREGPU
+#  include <TextureGPU/ImageConversionGPU.h>
+#endif
+
 ezTexConv::ezTexConv()
   : ezApplication("TexConv")
 {
@@ -32,6 +36,10 @@ void ezTexConv::AfterCoreSystemsStartup()
 
 void ezTexConv::BeforeCoreSystemsShutdown()
 {
+#ifdef BUILDSYSTEM_HAS_TEXTUREGPU
+  ezImageConversionGPU::Disable();
+#endif
+
   ezGlobalLog::RemoveLogWriter(ezLogWriter::Console::LogMessageHandler);
   ezGlobalLog::RemoveLogWriter(ezLogWriter::VisualStudio::LogMessageHandler);
 
@@ -513,6 +521,13 @@ void ezTexConv::Run()
   }
   else
   {
+#ifdef BUILDSYSTEM_HAS_TEXTUREGPU
+    if (m_bGpuCompression)
+    {
+      ezImageConversionGPU::Enable();
+    }
+#endif
+
     if (m_Processor.Process().Failed())
     {
       QuitApplication();

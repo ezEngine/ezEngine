@@ -11,6 +11,7 @@ target_link_libraries(${PROJECT_NAME}
   PUBLIC
   TestFramework
   RendererCore
+  TextureGPU
 )
 
 if(EZ_CMAKE_PLATFORM_ANDROID)
