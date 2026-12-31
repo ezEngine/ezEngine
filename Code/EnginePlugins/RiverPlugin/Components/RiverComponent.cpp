@@ -6,7 +6,6 @@
 #include <Foundation/IO/FileSystem/FileSystem.h>
 #include <Foundation/Math/Float16.h>
 #include <Foundation/Memory/FrameAllocator.h>
-#include <Foundation/Serialization/AbstractObjectGraph.h>
 #include <RendererCore/Material/MaterialResource.h>
 #include <RendererCore/Meshes/MeshComponent.h>
 #include <RendererCore/Meshes/MeshResource.h>
@@ -63,6 +62,7 @@ EZ_BEGIN_COMPONENT_TYPE(ezRiverComponent, 1, ezComponentMode::Static)
     EZ_SET_MEMBER_PROPERTY("ExcludeTags", m_ExcludeTags)->AddAttributes(new ezTagSetWidgetAttribute("Default")),
     EZ_ACCESSOR_PROPERTY("Material", GetMaterialFile, SetMaterialFile)->AddAttributes(new ezAssetBrowserAttribute("CompatibleAsset_Material"), new ezDefaultValueAttribute(ezStringView("{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"))),
     EZ_ACCESSOR_PROPERTY("ShowFlow", GetShowFlow, SetShowFlow),
+    EZ_ACCESSOR_PROPERTY("RiverFile", GetRiverFile, SetRiverFile)->AddAttributes(new ezReadOnlyAttribute(), new ezFileBrowserAttribute("Select River", "*.ezRiver", {}, {}, ezDependencyFlags::Package)),
     EZ_MEMBER_PROPERTY("ResultInfo", m_sResultInfo)->AddAttributes(new ezReadOnlyAttribute(), new ezRiverBakeAttribute()),
   }
   EZ_END_PROPERTIES;
@@ -71,11 +71,6 @@ EZ_BEGIN_COMPONENT_TYPE(ezRiverComponent, 1, ezComponentMode::Static)
     EZ_MESSAGE_HANDLER(ezMsgExtractRenderData, OnMsgExtractRenderData),
   }
   EZ_END_MESSAGEHANDLERS;
-  EZ_BEGIN_FUNCTIONS
-  {
-    EZ_FUNCTION_PROPERTY(OnObjectCreated),
-  }
-  EZ_END_FUNCTIONS;
   EZ_BEGIN_ATTRIBUTES
   {
     new ezCategoryAttribute("River"),
@@ -121,7 +116,7 @@ void ezRiverComponent::SerializeComponent(ezWorldWriter& inout_stream) const
 {
   SUPER::SerializeComponent(inout_stream);
   ezStreamWriter& s = inout_stream.GetStream();
-  s << m_BakeId;
+  s << m_sRiverFile;
   s << m_vExtents << m_fCellSize << m_fRoughness << m_fSettleTime << m_fAverageTime;
   s << m_hMaterial;
   s << m_bShowFlow;
@@ -135,7 +130,7 @@ void ezRiverComponent::DeserializeComponent(ezWorldReader& inout_stream)
 {
   SUPER::DeserializeComponent(inout_stream);
   ezStreamReader& s = inout_stream.GetStream();
-  s >> m_BakeId;
+  s >> m_sRiverFile;
   s >> m_vExtents >> m_fCellSize >> m_fRoughness >> m_fSettleTime >> m_fAverageTime;
   s >> m_hMaterial;
   s >> m_bShowFlow;
@@ -145,27 +140,16 @@ void ezRiverComponent::DeserializeComponent(ezWorldReader& inout_stream)
   m_GroundTags.Load(s, ezTagRegistry::GetGlobalRegistry());
 }
 
-void ezRiverComponent::OnObjectCreated(const ezAbstractObjectNode& node)
+void ezRiverComponent::SetRiverFile(ezStringView sFile)
 {
-  m_BakeId = node.GetGuid();
-}
+  if (m_sRiverFile == sFile)
+    return;
 
-void ezRiverComponent::SetBakeId(const ezUuid& id)
-{
-  if (m_BakeId != id)
-  {
-    m_BakeId = id;
-    m_hRiver.Invalidate();
-    m_NextLookup = ezTime::MakeZero();
-  }
-}
-
-void ezRiverComponent::GetFlowFile(ezStringBuilder& out_sFile) const
-{
-  ezStringBuilder sId;
-  ezConversionUtils::ToString(m_BakeId, sId);
-  sId.Trim("{ }");
-  out_sFile.SetFormat("Rivers/{0}.ezRiver", sId);
+  m_sRiverFile = sFile;
+  Clear();
+  m_hRiver.Invalidate();
+  m_NextLookup = ezTime::MakeZero();
+  m_bReportedMissing = false;
 }
 
 void ezRiverComponent::SetMaterialFile(ezStringView sFile)
@@ -229,21 +213,19 @@ void ezRiverComponent::Update()
   const ezTime now = ezTime::Now();
   if (!m_hRiver.IsValid())
   {
-    // look for the file from time to time: it appears with the first bake
-    if (now < m_NextLookup || !m_BakeId.IsValid())
+    // look for the file from time to time: if it is missing it appears with the next bake
+    if (now < m_NextLookup || m_sRiverFile.IsEmpty())
       return;
     m_NextLookup = now + ezTime::MakeFromSeconds(1.0);
 
-    ezStringBuilder sFile;
-    GetFlowFile(sFile);
-    if (!ezFileSystem::ExistsFile(sFile))
+    if (!ezFileSystem::ExistsFile(m_sRiverFile))
     {
       if (!m_bReportedMissing)
-        ezLog::Info("River '{0}' is not baked yet ({1} is missing): use 'Bake River' on the component.", GetOwner()->GetName(), sFile);
+        ezLog::Warning("The file '{1}' of the river '{0}' is missing: use 'Bake River' on the component.", GetOwner()->GetName(), m_sRiverFile);
       m_bReportedMissing = true;
       return;
     }
-    m_hRiver = ezResourceManager::LoadResource<ezRiverResource>(sFile);
+    m_hRiver = ezResourceManager::LoadResource<ezRiverResource>(m_sRiverFile);
     m_uiRiverVersion = 0;
   }
 

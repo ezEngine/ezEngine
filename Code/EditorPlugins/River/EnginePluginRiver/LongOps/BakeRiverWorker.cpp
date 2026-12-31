@@ -236,6 +236,9 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
 {
   ezUuid componentGuid;
   ref_config >> componentGuid;
+  ref_config >> m_sOutputFile;
+  if (m_sOutputFile.IsEmpty())
+    return EZ_FAILURE;
 
   ezEngineProcessDocumentContext* pContext = ezEngineProcessDocumentContext::GetDocumentContext(documentGuid);
   if (pContext == nullptr)
@@ -250,7 +253,6 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
     ezLog::Error("River bake: the river component is not part of the scene.");
     return EZ_FAILURE;
   }
-  pRiver->SetBakeId(componentGuid);
 
   const ezGameObject* pOwner = pRiver->GetOwner();
   const ezVec3 vExtents = pRiver->m_vExtents;
@@ -322,11 +324,6 @@ ezResult ezLongOpWorker_BakeRiver::InitializeExecution(ezStreamReader& ref_confi
   builder.Init(uiWidth, uiHeight, fCell, vCenter.z + vExtents.z * 0.5f);
   EZ_SUCCEED_OR_RETURN(CollectBed(*pWorld, *pRiver, builder));
   builder.Finalize(m_Bed);
-
-  ezStringBuilder sFile, sPath(":project/");
-  pRiver->GetFlowFile(sFile);
-  sPath.Append(sFile.GetView());
-  m_sOutputFile = sPath;
 
   MainThreadWork::Start();
   m_bServed = true;

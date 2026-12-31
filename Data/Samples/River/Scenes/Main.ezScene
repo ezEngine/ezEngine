@@ -11,11 +11,13 @@ o
 		s %AssetType{"Scene"}
 		VarArray %Dependencies{}
 		Uuid %DocumentID{u4{13728670286023982610,10546124558400179789}}
-		u4 %Hash{14128502959125281846}
+		u4 %Hash{18420976307219102730}
 		VarArray %MetaInfo{}
 		VarArray %Outputs{}
 		VarArray %PackageDeps
 		{
+			s{"Scenes/Main_data/9d275831-7d46-4ec3-8cd0-005b4e829825.ezRiver"}
+			s{"Scenes/Main_data/e334169d-14b9-4a55-9679-d17e1fcca254.ezRiver"}
 			s{"{ 0b202e08-a64f-465d-b38e-15b81d161822 }"}
 			s{"{ 3283e65f-79e2-ec9d-3f50-f14c56bac25f }"}
 			s{"{ 69612410-58d0-86bf-540d-12f8a4af3901 }"}
@@ -2882,6 +2884,7 @@ o
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
 		s %ResultInfo{"512 x 480 cells, 745 m^2 of water, 7.00 m^3/s in, 6.92 m^3/s out, fastest 4.22 m/s, 8141 triangles, 0.10 MB, 1.5 s"}
+		s %RiverFile{"Scenes/Main_data/e334169d-14b9-4a55-9679-d17e1fcca254.ezRiver"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}
@@ -3871,6 +3874,7 @@ o
 		s %Material{"{ 93ab7d4d-e72c-4350-a22c-c7e6ed90bacb }"}
 		f %MeshError{0x8FC2F53C}
 		s %ResultInfo{"502 x 480 cells, 577 m^2 of water, 7.00 m^3/s in, 7.00 m^3/s out, fastest 3.19 m/s, 3551 triangles, 0.05 MB, 1.2 s"}
+		s %RiverFile{"Scenes/Main_data/9d275831-7d46-4ec3-8cd0-005b4e829825.ezRiver"}
 		f %Roughness{0x295C0F3D}
 		f %SettleTime{0x00006144}
 		b %ShowFlow{0}

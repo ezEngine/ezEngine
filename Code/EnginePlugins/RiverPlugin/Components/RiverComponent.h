@@ -8,7 +8,6 @@
 #include <RiverPlugin/Resources/RiverResource.h>
 
 struct ezMsgExtractRenderData;
-class ezAbstractObjectNode;
 using ezMaterialResourceHandle = ezTypedResourceHandle<class ezMaterialResource>;
 using ezMeshResourceHandle = ezTypedResourceHandle<class ezMeshResource>;
 using ezTexture2DResourceHandle = ezTypedResourceHandle<class ezTexture2DResource>;
@@ -38,8 +37,8 @@ struct ezRiverEntry
 /// ezRiverWaterfallComponent where falls come down.
 ///
 /// "Bake River" in the editor solves the flow over the static geometry inside the box and writes the water surface, whose
-/// vertices hold the flow, to 'Rivers/<guid of the component>.ezRiver' in the project. The component loads this file and draws
-/// it with its material, which has to use the shader 'Shaders/River/RiverWater.ezShader'. The bake has to be repeated when the
+/// vertices hold the flow, to '<name of the scene>_data/<guid of the component>.ezRiver' next to the scene. The component loads
+/// this file and draws it with its material, which has to use the shader 'Shaders/River/RiverWater.ezShader'. The bake has to be repeated when the
 /// ground, obstacles or markers have changed.
 ///
 /// One component describes one reach without a vertical drop. For a waterfall use a second component that starts at its foot.
@@ -64,9 +63,6 @@ public:
 
   /// Rings on the water for the shader: x, y, age, strength of at most ezRiverRipples::ShaderCount sources. ezRiverWorldModule calls this.
   void SetRipples(ezArrayPtr<const ezVec4> ripples);
-  /// Path of the result file, relative to the project. The id is that of the component in the editor.
-  void GetFlowFile(ezStringBuilder& out_sFile) const;
-  void SetBakeId(const ezUuid& id);
 
   ezVec3 m_vExtents = ezVec3(40, 80, 20);
   float m_fCellSize = 0.125f;
@@ -78,6 +74,10 @@ public:
   ezTagSet m_IncludeTags;     ///< render meshes of these objects count as solid too
   ezTagSet m_ExcludeTags;     ///< these objects and their children do not count
   ezString m_sResultInfo;
+
+  /// The file with the result of the bake, relative to its data directory. Empty as long as the river is not baked.
+  void SetRiverFile(ezStringView sFile);
+  ezStringView GetRiverFile() const { return m_sRiverFile; }
 
   void SetMaterialFile(ezStringView sFile);
   ezStringView GetMaterialFile() const;
@@ -91,7 +91,6 @@ protected:
 private:
   friend class ezRiverComponentManager;
 
-  void OnObjectCreated(const ezAbstractObjectNode& node);
   void OnMsgExtractRenderData(ezMsgExtractRenderData& msg) const;
   void Update();
   void Clear();
@@ -102,7 +101,7 @@ private:
   bool FindWaterfalls();
   void BuildDebug(const ezRiverData& data);
 
-  ezUuid m_BakeId;
+  ezString m_sRiverFile;
   ezMaterialResourceHandle m_hMaterial;
   bool m_bShowFlow = false;
 

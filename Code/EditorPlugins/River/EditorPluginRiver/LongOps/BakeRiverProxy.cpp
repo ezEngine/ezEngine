@@ -19,6 +19,26 @@ void ezLongOpProxy_BakeRiver::GetReplicationInfo(ezStringBuilder& out_sReplicati
 {
   out_sReplicationOpType = "ezLongOpWorker_BakeRiver";
   ref_config << m_ComponentGuid;
+
+  // '<scene>_data' next to the scene, where its layers are as well
+  ezStringBuilder sFile;
+  if (const ezDocument* pDocument = ezDocumentManager::GetDocumentByGuid(m_DocumentGuid))
+  {
+    ezStringBuilder sId;
+    ezConversionUtils::ToString(m_ComponentGuid, sId);
+    sId.Trim("{ }");
+
+    sFile = pDocument->GetMainDocument()->GetDocumentPath();
+    sFile.RemoveFileExtension();
+    sFile.Append("_data");
+    sFile.AppendPath(sId);
+    sFile.Append(".ezRiver");
+  }
+  ref_config << sFile;
+
+  if (!sFile.IsEmpty() && !ezQtEditorApp::GetSingleton()->MakePathDataDirectoryRelative(sFile))
+    ezLog::Warning("The river file '{0}' is outside of the data directories of the project.", sFile);
+  m_sRiverFile = sFile;
 }
 
 void ezLongOpProxy_BakeRiver::Finalize(ezResult result, const ezDataBuffer& resultData)
@@ -37,11 +57,15 @@ void ezLongOpProxy_BakeRiver::Finalize(ezResult result, const ezDataBuffer& resu
 
   ezCommandHistory* pHistory = pDocument->GetCommandHistory();
   pHistory->StartTransaction("Bake River");
-  ezSetObjectPropertyCommand cmd;
-  cmd.m_Object = m_ComponentGuid;
-  cmd.m_sProperty = "ResultInfo";
-  cmd.m_NewValue = ezString(sInfo);
-  if (pHistory->AddCommand(cmd).Succeeded())
+  ezSetObjectPropertyCommand fileCmd;
+  fileCmd.m_Object = m_ComponentGuid;
+  fileCmd.m_sProperty = "RiverFile";
+  fileCmd.m_NewValue = m_sRiverFile;
+  ezSetObjectPropertyCommand infoCmd;
+  infoCmd.m_Object = m_ComponentGuid;
+  infoCmd.m_sProperty = "ResultInfo";
+  infoCmd.m_NewValue = ezString(sInfo);
+  if (pHistory->AddCommand(fileCmd).Succeeded() && pHistory->AddCommand(infoCmd).Succeeded())
     pHistory->FinishTransaction();
   else
     pHistory->CancelTransaction();
