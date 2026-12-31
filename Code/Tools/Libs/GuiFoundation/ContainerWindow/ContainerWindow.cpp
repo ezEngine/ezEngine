@@ -84,6 +84,9 @@ ezQtContainerWindow::ezQtContainerWindow()
 
   m_pDockManager = new ads::CDockManager(this);
 
+  // The palette of the editor is made for the regular style sheet. By default the docking system would use another one for dark palettes.
+  m_pDockManager->setColorSchemeMode(ads::CDockManager::ColorSchemeMode::Light);
+
   connect(m_pDockManager, &ads::CDockManager::floatingWidgetCreated, this, &ezQtContainerWindow::SlotFloatingWidgetOpened);
 
   // needed for Ctrl+Tab handling, which has to work no matter which widget has the focus

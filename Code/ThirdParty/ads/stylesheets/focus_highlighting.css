@@ -51,9 +51,13 @@ ads--CTitleBarButton {
 
 
 #tabsMenuButton::menu-indicator {
-	image: url(:/ads/images/tabs-menu-button.svg);
+	image: none;
 }
 
+#tabsMenuButton {
+        qproperty-icon: url(:/ads/images/tabs-menu-button.svg);
+        qproperty-iconSize: 16px;
+}
 
 #dockAreaCloseButton {
 	qproperty-icon: url(:/ads/images/close-button.svg),
@@ -88,7 +92,7 @@ ads--CDockWidgetTab[activeTab="true"] {
 }
 
 ads--CDockWidgetTab QLabel {
-	color: palette(foreground);
+	color: palette(text);
 }
 
 ads--CDockWidgetTab[activeTab="true"] QLabel {
@@ -138,7 +142,7 @@ ads--CDockWidgetTab[focused="true"] > #tabCloseButton:pressed {
 }
 
 ads--CDockWidgetTab[focused="true"] QLabel {
-	color: palette(light);
+	color: palette(highlighted-text);
 }
 
 
@@ -147,8 +151,8 @@ ads--CDockWidgetTab[focused="true"] QLabel {
  * CDockWidget
  *****************************************************************************/
 ads--CDockWidget {
-	background: palette(dark);
-	border-color: palette(dark);
+	background: palette(light);
+	border-color: palette(light);
 	border-style: solid;
 	border-width: 1px 0 0 0;
 }
@@ -173,7 +177,7 @@ QScrollArea#dockWidgetScrollArea {
  *****************************************************************************/
 ads--CAutoHideTab {
 	qproperty-iconSize: 16px 16px;/* this is optional in case you would like to change icon size*/
-	background: none;
+	background: palette(window);
 	border: none;
 	padding-left: 2px;
 	padding-right: 0px;
