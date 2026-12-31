@@ -1,0 +1,1860 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{2217411377500016824,4754278467339812258}}
+	s %t{"ezAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Material"}
+		VarArray %Dependencies
+		{
+			s{"Shaders/Terrain/Rendering/HeightfieldTerrainMaterial.ezShader"}
+			s{"{ 685afe37-d953-4f0c-84f3-1f0f3de9eeae }"}
+			s{"{ 9ea95da9-62ad-4c57-861a-3263209c3c55 }"}
+			s{"{ f3493949-7459-4a8d-9002-7120c65ea977 }"}
+		}
+		Uuid %DocumentID{u4{2217411377500016824,4754278467339812258}}
+		u4 %Hash{12565531940692000973}
+		VarArray %MetaInfo{}
+		VarArray %Outputs{}
+		VarArray %PackageDeps
+		{
+			s{"{ 685afe37-d953-4f0c-84f3-1f0f3de9eeae }"}
+			s{"{ 9ea95da9-62ad-4c57-861a-3263209c3c55 }"}
+			s{"{ f3493949-7459-4a8d-9002-7120c65ea977 }"}
+		}
+		VarArray %References
+		{
+			s{"Shaders/Terrain/Rendering/HeightfieldTerrainMaterial.ezShader"}
+			s{"{ 685afe37-d953-4f0c-84f3-1f0f3de9eeae }"}
+			s{"{ 9ea95da9-62ad-4c57-861a-3263209c3c55 }"}
+			s{"{ f3493949-7459-4a8d-9002-7120c65ea977 }"}
+		}
+		s %Tags{";Terrain-Heightfield;"}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{2544554187372830973,4662860711533637690}}
+	s %t{"Shaders/Terrain/Rendering/HeightfieldTerrainMaterial.ezShader"}
+	u3 %v{2}
+	p
+	{
+		f %DetailFadeEnd{0x00001643}
+		f %DetailFadeStart{0x00004842}
+		f %DistanceRoughness{0x9A99993E}
+		f %HeightBlendDepth{0x9A99193E}
+		f %HeightBlendStrength{0x0000803F}
+		s %LayerBaseTexture{"{ f3493949-7459-4a8d-9002-7120c65ea977 }"}
+		f %LayerDistanceFade{0x0000803F}
+		s %LayerHeightTexture{""}
+		s %LayerNormalTexture{"{ 685afe37-d953-4f0c-84f3-1f0f3de9eeae }"}
+		s %LayerRoughnessTexture{"{ 9ea95da9-62ad-4c57-861a-3263209c3c55 }"}
+		Vec2i %Material0TextureIndex{i3{0,0}}
+		Vec2i %Material10TextureIndex{i3{0,0}}
+		Vec2i %Material11TextureIndex{i3{0,0}}
+		Vec2i %Material12TextureIndex{i3{0,0}}
+		Vec2i %Material13TextureIndex{i3{0,0}}
+		Vec2i %Material14TextureIndex{i3{0,0}}
+		Vec2i %Material15TextureIndex{i3{0,0}}
+		Vec2i %Material1TextureIndex{i3{1,1}}
+		Vec2i %Material2TextureIndex{i3{2,2}}
+		Vec2i %Material3TextureIndex{i3{0,0}}
+		Vec2i %Material4TextureIndex{i3{0,0}}
+		Vec2i %Material5TextureIndex{i3{0,0}}
+		Vec2i %Material6TextureIndex{i3{0,0}}
+		Vec2i %Material7TextureIndex{i3{0,0}}
+		Vec2i %Material8TextureIndex{i3{0,0}}
+		Vec2i %Material9TextureIndex{i3{0,0}}
+		f %NormalVarianceRoughness{0x0000003F}
+		f %RoughnessBias{0xCDCC4C3E}
+		b %TERRAIN_HEIGHT_BLEND{0}
+		s %TERRAIN_LAYER_COUNT{"TERRAIN_LAYER_COUNT::TERRAIN_LAYER_COUNT_3"}
+		f %TextureScale{0x9A99993E}
+	}
+}
+o
+{
+	Uuid %id{u4{15603466517641878957,5029825036431794861}}
+	s %t{"ezMaterialAssetProperties"}
+	u3 %v{4}
+	p
+	{
+		s %AssetFilterTags{"Terrain-Heightfield"}
+		s %BaseMaterial{""}
+		s %Shader{"Shaders/Terrain/Rendering/HeightfieldTerrainMaterial.ezShader"}
+		s %ShaderMode{"ezMaterialShaderMode::File"}
+		Uuid %ShaderProperties{u4{2544554187372830973,4662860711533637690}}
+		s %Surface{""}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"ezDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{15603466517641878957,5029825036431794861}}
+		}
+	}
+}
+}
+Types
+{
+o
+{
+	Uuid %id{u4{12069708629301776720,67012498554694102}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Constant"}
+		i3 %ConstantValue{3}
+		s %Flags{"ezPropertyFlags::StandardType|ezPropertyFlags::ReadOnly"}
+		s %Name{"TERRAIN_LAYER_COUNT::TERRAIN_LAYER_COUNT_5"}
+		s %Type{"ezInt32"}
+	}
+}
+o
+{
+	Uuid %id{u4{7369592584561371515,150400655728789348}}
+	s %t{"ezAssetBrowserAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %DependencyFlags{"ezDependencyFlags::Package|ezDependencyFlags::Thumbnail"}
+		s %Filter{";CompatibleAsset_Texture_2D;"}
+		s %RequiredTag{""}
+	}
+}
+o
+{
+	Uuid %id{u4{10672315248821158020,179910596886057100}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{9205541992466402666,186874392873755262}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Texture 2D Array"}
+	}
+}
+o
+{
+	Uuid %id{u4{18308791882563814745,203515907974022957}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16890735475343751395,438795542531386630}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Texture 2D Array"}
+	}
+}
+o
+{
+	Uuid %id{u4{7375760425615014769,776814191830295447}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x00000000006AF840}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{13750787062836360912,820090670570344089}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16485452990292330254,1121001473970618846}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{12520160862183815312,1158941142778598753}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{17883027717386338810,17458077941186039043}}
+			Uuid{u4{6569368953563292095,16494892384683494934}}
+			Uuid{u4{9569518251607794526,6607092935971004369}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material11TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{16412303273944805495,1212576274389728207}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{1710323405866019760,1251243441414123688}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Constant"}
+		i3 %ConstantValue{2}
+		s %Flags{"ezPropertyFlags::StandardType|ezPropertyFlags::ReadOnly"}
+		s %Name{"TERRAIN_LAYER_COUNT::TERRAIN_LAYER_COUNT_4"}
+		s %Type{"ezInt32"}
+	}
+}
+o
+{
+	Uuid %id{u4{15413940758266627569,1279269645272081217}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{7250675865458471679,14531238039950568399}}
+			Uuid{u4{9913575226874912632,15347216907554822691}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"LayerHeightTexture"}
+		s %Type{"ezString"}
+	}
+}
+o
+{
+	Uuid %id{u4{1066227368750480836,1319258971650982774}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1605908775964868477,1462251756029799288}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{18252141532711552918,1496046325003919081}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{6994865536679555697,17738449800281044813}}
+			Uuid{u4{16464840001761193246,2198804663616932243}}
+			Uuid{u4{7375760425615014769,776814191830295447}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"DetailFadeEnd"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{8990274543164517455,1581340151129969481}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{15980385534437764467,5641556142405670149}}
+			Uuid{u4{13439113526215659173,9459423013571879690}}
+			Uuid{u4{8786693610079593513,4230286972836487770}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material4TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{16335394635301454693,1737494308735698540}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{8820087521711943202,1773338324845188565}}
+	s %t{"ezAssetBrowserAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %DependencyFlags{"ezDependencyFlags::Package|ezDependencyFlags::Thumbnail"}
+		s %Filter{";CompatibleAsset_Texture_2D;"}
+		s %RequiredTag{""}
+	}
+}
+o
+{
+	Uuid %id{u4{18117489964292268012,1805092991287234378}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{5652526738073281610,1952280738535507060}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16464840001761193246,2198804663616932243}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x0000000000C06240}
+	}
+}
+o
+{
+	Uuid %id{u4{4198074495338471950,2369286958872476224}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{8987311824184136364,2409447045907881852}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x0000000000002040}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{6098724890029632441,2909460956273632158}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{13190717143765194437,8548150097298246046}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"TERRAIN_HEIGHT_BLEND"}
+		s %Type{"bool"}
+	}
+}
+o
+{
+	Uuid %id{u4{17934035256613845336,3197700138900991124}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{14424361846254017586,3255633209450374599}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{11645471629338567715,3403615986446464018}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1988912220773894488,3468905694479318033}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x000000000000F03F}
+	}
+}
+o
+{
+	Uuid %id{u4{7529508801036155283,3658285239355829804}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{5877074315639393525,3770462819600735557}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{37249423877281366,8276535100810871563}}
+			Uuid{u4{7529508801036155283,3658285239355829804}}
+			Uuid{u4{9045978581583065342,18428894937491690442}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material6TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{14482027418197774581,3897157559427934700}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{8786693610079593513,4230286972836487770}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{4772713794504437043,4317036598946666318}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{7775664288340368919,12812374699441036760}}
+			Uuid{u4{1988912220773894488,3468905694479318033}}
+			Uuid{u4{8987311824184136364,2409447045907881852}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"HeightBlendStrength"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{16958132923163242020,4502293605212118720}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{1605908775964868477,1462251756029799288}}
+			Uuid{u4{1066227368750480836,1319258971650982774}}
+			Uuid{u4{13750787062836360912,820090670570344089}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material5TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{14601882517188426695,4525152091223970829}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{2048347595274987966,4578470487403607943}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{12152399311985567776,4764872268882798184}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{6036001158941637075,17802389732328037611}}
+			Uuid{u4{7581591733663768612,17992789728269732326}}
+			Uuid{u4{4198074495338471950,2369286958872476224}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material14TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{16476296193928194358,4786681196936811731}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x000000000000F03F}
+		d %Min{0xFCA9F1D24D62503F}
+	}
+}
+o
+{
+	Uuid %id{u4{6212582605062378920,5464516877027229510}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{5280422681409745838,16359112033086322190}}
+			Uuid{u4{14701715718963689008,13799795300603864227}}
+			Uuid{u4{11832951361981077054,7178373143393666109}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"TextureScale"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{17203298723546164386,5605781596748664585}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{15980385534437764467,5641556142405670149}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{13230568613233192648,5839213481211360139}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{14680370327792306434,9514339943453094358}}
+			Uuid{u4{7257163787433436343,15584596201258965567}}
+			Uuid{u4{10891478436022773169,14252926653781148477}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material2TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{4583982028366450019,6161268091588636960}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{14601882517188426695,4525152091223970829}}
+			Uuid{u4{10672315248821158020,179910596886057100}}
+			Uuid{u4{11645471629338567715,3403615986446464018}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material9TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{7209143885951829654,6372945210777297085}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x00000000006AF840}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1336037387047791160,6454066589016885858}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{6563016698852059067,17503352743004224854}}
+			Uuid{u4{2376981321516353237,9840032468653905571}}
+			Uuid{u4{18117489964292268012,1805092991287234378}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material12TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{5126166742855325370,6478765048977735580}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x000000000000F03F}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{4132190366622920330,6529517860622636233}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{11687228255484951307,8705732636067791626}}
+			Uuid{u4{1228714622273816830,15824952534029182792}}
+			Uuid{u4{5126166742855325370,6478765048977735580}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"DistanceRoughness"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{8691052114951979646,6600019732779189274}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Constant"}
+		u3 %ConstantValue{1}
+		s %Flags{"ezPropertyFlags::StandardType|ezPropertyFlags::ReadOnly"}
+		s %Name{"TERRAIN_LAYER_COUNT::Default"}
+		s %Type{"ezUInt32"}
+	}
+}
+o
+{
+	Uuid %id{u4{9569518251607794526,6607092935971004369}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{11453767931256205613,6776280496989491066}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezShaderTypeBase"}
+		s %PluginName{"ShaderTypes"}
+		VarArray %Properties
+		{
+			Uuid{u4{6098724890029632441,2909460956273632158}}
+			Uuid{u4{14724061222777719115,9780860602498449113}}
+			Uuid{u4{3331401452160560417,11930522611801557628}}
+			Uuid{u4{17769530497773843117,8801742956009071137}}
+			Uuid{u4{10655836128254583628,11149556854416317015}}
+			Uuid{u4{15413940758266627569,1279269645272081217}}
+			Uuid{u4{6212582605062378920,5464516877027229510}}
+			Uuid{u4{9296535874778799569,12072256885296343297}}
+			Uuid{u4{4858043859401418901,8417578906974355910}}
+			Uuid{u4{18252141532711552918,1496046325003919081}}
+			Uuid{u4{4132190366622920330,6529517860622636233}}
+			Uuid{u4{10713951956971591918,8968163327621859488}}
+			Uuid{u4{17482591727651814047,17796416673092969128}}
+			Uuid{u4{1260058793313453494,17152588242909080735}}
+			Uuid{u4{4772713794504437043,4317036598946666318}}
+			Uuid{u4{13743590550702643666,8241007314466480953}}
+			Uuid{u4{14836032075756677554,10980740147446260452}}
+			Uuid{u4{13230568613233192648,5839213481211360139}}
+			Uuid{u4{16331638923269598771,9456887736781520849}}
+			Uuid{u4{8990274543164517455,1581340151129969481}}
+			Uuid{u4{16958132923163242020,4502293605212118720}}
+			Uuid{u4{5877074315639393525,3770462819600735557}}
+			Uuid{u4{10332662905821166192,7394157695202134438}}
+			Uuid{u4{5182259047919394677,15929927060125901618}}
+			Uuid{u4{4583982028366450019,6161268091588636960}}
+			Uuid{u4{11085264537604208453,13611551932350270583}}
+			Uuid{u4{12520160862183815312,1158941142778598753}}
+			Uuid{u4{1336037387047791160,6454066589016885858}}
+			Uuid{u4{18066984931075501039,15749112657138355668}}
+			Uuid{u4{12152399311985567776,4764872268882798184}}
+			Uuid{u4{15888129782685754049,14678349001995441870}}
+		}
+		s %TypeName{"Shaders/Terrain/Rendering/HeightfieldTerrainMaterial.ezShader"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{13328727669727062355,6952870625715257493}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ShaderTypes"}
+		VarArray %Properties
+		{
+			Uuid{u4{8691052114951979646,6600019732779189274}}
+			Uuid{u4{13145545523292746002,15375711250010411577}}
+			Uuid{u4{7918194815859837583,13933425052954966241}}
+			Uuid{u4{1710323405866019760,1251243441414123688}}
+			Uuid{u4{12069708629301776720,67012498554694102}}
+		}
+		s %TypeName{"TERRAIN_LAYER_COUNT"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{10904068194824620910,6957729818446917274}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{3735683366774608117,6998081870867814184}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{11832951361981077054,7178373143393666109}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x0000000000005940}
+		d %Min{0xFCA9F1D24D62503F}
+	}
+}
+o
+{
+	Uuid %id{u4{14859960806599312539,7202802610932999231}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{14718291313743502098,7208541282696313580}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{10332662905821166192,7394157695202134438}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{461432912756223032,8989465043873713048}}
+			Uuid{u4{9764287098515015059,15699503400351132839}}
+			Uuid{u4{17203298723546164386,5605781596748664585}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material7TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{15010729951934859757,7691007396625905896}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{4273985487277802153,8188963493360447760}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x0000000000004940}
+	}
+}
+o
+{
+	Uuid %id{u4{13743590550702643666,8241007314466480953}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{14297226360694353542,16207531894137367306}}
+			Uuid{u4{11316416845852746105,11493813129145463277}}
+			Uuid{u4{15010729951934859757,7691007396625905896}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material0TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{37249423877281366,8276535100810871563}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{13733969756782393792,8367871711637362742}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{4858043859401418901,8417578906974355910}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{13348344031829317320,17547190470279572999}}
+			Uuid{u4{4273985487277802153,8188963493360447760}}
+			Uuid{u4{7209143885951829654,6372945210777297085}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"DetailFadeStart"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{13190717143765194437,8548150097298246046}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Permutation"}
+	}
+}
+o
+{
+	Uuid %id{u4{11687228255484951307,8705732636067791626}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{6089094783765586323,8705960867921430659}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezDocumentRoot"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{17769530497773843117,8801742956009071137}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{9205541992466402666,186874392873755262}}
+			Uuid{u4{8820087521711943202,1773338324845188565}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"LayerNormalTexture"}
+		s %Type{"ezString"}
+	}
+}
+o
+{
+	Uuid %id{u4{10713951956971591918,8968163327621859488}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{14482027418197774581,3897157559427934700}}
+			Uuid{u4{5646078930922573677,14649465734032296245}}
+			Uuid{u4{1628580163285951679,17579793903480553146}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"NormalVarianceRoughness"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{461432912756223032,8989465043873713048}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{17717897218099796308,9033184167245688007}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ShaderTypes"}
+		VarArray %Properties{}
+		s %TypeName{"ezShaderTypeBase"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{11816312644178277284,9396037123001561422}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16331638923269598771,9456887736781520849}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{1381642236215340416,16274513656586865346}}
+			Uuid{u4{3735683366774608117,6998081870867814184}}
+			Uuid{u4{12049119814056973222,11983665463147157347}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material3TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{13439113526215659173,9459423013571879690}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{14680370327792306434,9514339943453094358}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{5957660404394561304,9515383668883416018}}
+	s %t{"ezAssetBrowserAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %DependencyFlags{"ezDependencyFlags::Package|ezDependencyFlags::Thumbnail"}
+		s %Filter{";CompatibleAsset_Texture_2D;"}
+		s %RequiredTag{""}
+	}
+}
+o
+{
+	Uuid %id{u4{14724061222777719115,9780860602498449113}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{16907322887811790051,13687322136943272676}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::IsEnum"}
+		s %Name{"TERRAIN_LAYER_COUNT"}
+		s %Type{"TERRAIN_LAYER_COUNT"}
+	}
+}
+o
+{
+	Uuid %id{u4{2376981321516353237,9840032468653905571}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{499319436976392232,9853897765426303500}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Texture 2D Array"}
+	}
+}
+o
+{
+	Uuid %id{u4{14836032075756677554,10980740147446260452}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{1500839201888236057,15267587025924454189}}
+			Uuid{u4{14424361846254017586,3255633209450374599}}
+			Uuid{u4{8796928084429910330,11383754185786393257}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material1TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{10655836128254583628,11149556854416317015}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{16890735475343751395,438795542531386630}}
+			Uuid{u4{5957660404394561304,9515383668883416018}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"LayerRoughnessTexture"}
+		s %Type{"ezString"}
+	}
+}
+o
+{
+	Uuid %id{u4{9148790651075073791,11257534082662237277}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{8796928084429910330,11383754185786393257}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{11316416845852746105,11493813129145463277}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{3331401452160560417,11930522611801557628}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{499319436976392232,9853897765426303500}}
+			Uuid{u4{7369592584561371515,150400655728789348}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"LayerBaseTexture"}
+		s %Type{"ezString"}
+	}
+}
+o
+{
+	Uuid %id{u4{12049119814056973222,11983665463147157347}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{9296535874778799569,12072256885296343297}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{15895775445165687110,13386273485378087297}}
+			Uuid{u4{17934035256613845336,3197700138900991124}}
+			Uuid{u4{10110885146045856267,17055361430250250091}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"RoughnessBias"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{7775664288340368919,12812374699441036760}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{18305013262455841048,13229273622886424627}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{15895775445165687110,13386273485378087297}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{11085264537604208453,13611551932350270583}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{16412303273944805495,1212576274389728207}}
+			Uuid{u4{11816312644178277284,9396037123001561422}}
+			Uuid{u4{18305013262455841048,13229273622886424627}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material10TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{16907322887811790051,13687322136943272676}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Permutation"}
+	}
+}
+o
+{
+	Uuid %id{u4{14701715718963689008,13799795300603864227}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x000000000000E03F}
+	}
+}
+o
+{
+	Uuid %id{u4{7918194815859837583,13933425052954966241}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Constant"}
+		i3 %ConstantValue{1}
+		s %Flags{"ezPropertyFlags::StandardType|ezPropertyFlags::ReadOnly"}
+		s %Name{"TERRAIN_LAYER_COUNT::TERRAIN_LAYER_COUNT_3"}
+		s %Type{"ezInt32"}
+	}
+}
+o
+{
+	Uuid %id{u4{9950643931557968123,14146833621878340295}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{10891478436022773169,14252926653781148477}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{7250675865458471679,14531238039950568399}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Texture 2D Array"}
+	}
+}
+o
+{
+	Uuid %id{u4{5646078930922573677,14649465734032296245}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x000000000000E03F}
+	}
+}
+o
+{
+	Uuid %id{u4{15888129782685754049,14678349001995441870}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{16335394635301454693,1737494308735698540}}
+			Uuid{u4{9148790651075073791,11257534082662237277}}
+			Uuid{u4{9950643931557968123,14146833621878340295}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material15TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{2947336711354777548,15013008608905564043}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEnumBase"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{1500839201888236057,15267587025924454189}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{9913575226874912632,15347216907554822691}}
+	s %t{"ezAssetBrowserAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %DependencyFlags{"ezDependencyFlags::Package|ezDependencyFlags::Thumbnail"}
+		s %Filter{";CompatibleAsset_Texture_2D;"}
+		s %RequiredTag{""}
+	}
+}
+o
+{
+	Uuid %id{u4{13145545523292746002,15375711250010411577}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Constant"}
+		i3 %ConstantValue{0}
+		s %Flags{"ezPropertyFlags::StandardType|ezPropertyFlags::ReadOnly"}
+		s %Name{"TERRAIN_LAYER_COUNT::TERRAIN_LAYER_COUNT_2"}
+		s %Type{"ezInt32"}
+	}
+}
+o
+{
+	Uuid %id{u4{7257163787433436343,15584596201258965567}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{9764287098515015059,15699503400351132839}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{18066984931075501039,15749112657138355668}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{10904068194824620910,6957729818446917274}}
+			Uuid{u4{13733969756782393792,8367871711637362742}}
+			Uuid{u4{14718291313743502098,7208541282696313580}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material13TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{9799177655920870254,15804462813259033477}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x000000000000F03F}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1228714622273816830,15824952534029182792}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x333333333333D33F}
+	}
+}
+o
+{
+	Uuid %id{u4{5182259047919394677,15929927060125901618}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{16485452990292330254,1121001473970618846}}
+			Uuid{u4{5652526738073281610,1952280738535507060}}
+			Uuid{u4{18308791882563814745,203515907974022957}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"Material8TextureIndex"}
+		s %Type{"ezVec2I32"}
+	}
+}
+o
+{
+	Uuid %id{u4{14297226360694353542,16207531894137367306}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{1381642236215340416,16274513656586865346}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{7242707869348424777,16352709752644615104}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x000000000000F03F}
+	}
+}
+o
+{
+	Uuid %id{u4{5280422681409745838,16359112033086322190}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{6569368953563292095,16494892384683494934}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{901121186701669687,16911889839370700666}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Value{0x333333333333C33F}
+	}
+}
+o
+{
+	Uuid %id{u4{10110885146045856267,17055361430250250091}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x000000000000F03F}
+		d %Min{0x000000000000F0BF}
+	}
+}
+o
+{
+	Uuid %id{u4{1260058793313453494,17152588242909080735}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{14859960806599312539,7202802610932999231}}
+			Uuid{u4{901121186701669687,16911889839370700666}}
+			Uuid{u4{16476296193928194358,4786681196936811731}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"HeightBlendDepth"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{17883027717386338810,17458077941186039043}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{6563016698852059067,17503352743004224854}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{13348344031829317320,17547190470279572999}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{8721322561248882817,17579066505604714242}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginAssets"}
+		VarArray %Properties{}
+		s %TypeName{"ezMaterialShaderMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{1628580163285951679,17579793903480553146}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		d %Max{0x0000000000001040}
+		d %Min{0}
+	}
+}
+o
+{
+	Uuid %id{u4{6994865536679555697,17738449800281044813}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{17482591727651814047,17796416673092969128}}
+	s %t{"ezReflectedPropertyDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Attributes
+		{
+			Uuid{u4{2048347595274987966,4578470487403607943}}
+			Uuid{u4{7242707869348424777,16352709752644615104}}
+			Uuid{u4{9799177655920870254,15804462813259033477}}
+		}
+		s %Category{"ezPropertyCategory::Member"}
+		Invalid %ConstantValue{}
+		s %Flags{"ezPropertyFlags::StandardType"}
+		s %Name{"LayerDistanceFade"}
+		s %Type{"float"}
+	}
+}
+o
+{
+	Uuid %id{u4{6036001158941637075,17802389732328037611}}
+	s %t{"ezCategoryAttribute"}
+	u3 %v{1}
+	p
+	{
+		s %Category{"Constant"}
+	}
+}
+o
+{
+	Uuid %id{u4{983387834180907111,17935407260904399048}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezReflectedClass"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{7581591733663768612,17992789728269732326}}
+	s %t{"ezDefaultValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Value{0}
+	}
+}
+o
+{
+	Uuid %id{u4{5030680158680079231,18410952876772242771}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ezEditorPluginAssets"}
+		VarArray %Properties{}
+		s %TypeName{"ezMaterialAssetProperties"}
+		u3 %TypeVersion{4}
+	}
+}
+o
+{
+	Uuid %id{u4{9045978581583065342,18428894937491690442}}
+	s %t{"ezClampValueAttribute"}
+	u3 %v{1}
+	p
+	{
+		i4 %Max{255}
+		i4 %Min{0}
+	}
+}
+}
