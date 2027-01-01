@@ -231,6 +231,9 @@ ezResult ezGALSwapChainVulkan::InitPlatform(ezGALDevice* pDevice)
     case ezWindowHandle::Type::Invalid:
       ezLog::Error("Invalid native window handle for window \"{}\"", m_WindowDesc.m_pWindow);
       return EZ_FAILURE;
+    case ezWindowHandle::Type::SharedImages:
+      EZ_REPORT_FAILURE("Windows of this type are handled by ezGALSharedImageSwapChainVulkan.");
+      return EZ_FAILURE;
     case ezWindowHandle::Type::GLFW:
     {
       VkSurfaceKHR glfwSurface = VK_NULL_HANDLE;

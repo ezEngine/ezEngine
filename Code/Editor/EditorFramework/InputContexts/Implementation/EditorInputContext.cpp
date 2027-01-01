@@ -2,6 +2,7 @@
 
 #include <EditorFramework/DocumentWindow/EngineViewWidget.moc.h>
 #include <EditorFramework/InputContexts/EditorInputContext.h>
+#include <GuiFoundation/Widgets/MouseLock.h>
 #include <GuiFoundation/Widgets/WidgetUtils.h>
 
 ezEditorInputContext* ezEditorInputContext::s_pActiveInputContext = nullptr;
@@ -135,7 +136,7 @@ ezQtEngineViewWidget* ezEditorInputContext::GetOwnerView() const
 
 ezVec2I32 ezEditorInputContext::SetMouseMode(MouseMode newMode)
 {
-  const QPoint curPos = QCursor::pos();
+  QPoint curPos = ezQtMouseLock::GetGlobalPos();
 
   if (m_MouseMode == newMode)
     return ezVec2I32(curPos.x(), curPos.y());
@@ -154,7 +155,16 @@ ezVec2I32 ezEditorInputContext::SetMouseMode(MouseMode newMode)
 
   if (m_MouseMode == MouseMode::HideAndWrapAtScreenBorders)
   {
-    QCursor::setPos(QPoint(m_vMouseRestorePosition.x, m_vMouseRestorePosition.y));
+    if (ezQtMouseLock::CanSetCursorPosition())
+    {
+      QCursor::setPos(QPoint(m_vMouseRestorePosition.x, m_vMouseRestorePosition.y));
+    }
+    else
+    {
+      // The cursor didn't move while it was locked.
+      ezQtMouseLock::Unlock();
+      curPos = ezQtMouseLock::GetGlobalPos();
+    }
     QApplication::restoreOverrideCursor();
   }
 
@@ -162,6 +172,9 @@ ezVec2I32 ezEditorInputContext::SetMouseMode(MouseMode newMode)
   {
     m_vMouseRestorePosition.Set(curPos.x(), curPos.y());
     QApplication::setOverrideCursor(Qt::BlankCursor);
+
+    if (!ezQtMouseLock::CanSetCursorPosition())
+      ezQtMouseLock::Lock(GetOwnerView());
   }
 
   m_MouseMode = newMode;
@@ -174,7 +187,8 @@ ezVec2I32 ezEditorInputContext::UpdateMouseMode(QMouseEvent* e)
   const QPoint mousePosition = e->globalPosition().toPoint();
   const ezVec2I32 curPos(mousePosition.x(), mousePosition.y());
 
-  if (m_MouseMode == MouseMode::Normal)
+  // If the mouse cursor can't be moved, it is locked instead (or stops at the screen border).
+  if (m_MouseMode == MouseMode::Normal || !ezQtMouseLock::CanSetCursorPosition())
     return curPos;
 
   ezVec2I32 newPos = curPos;

@@ -161,6 +161,12 @@ ezResult ezWindowGLFW::InitializeWindow()
   glfwWindowHint(GLFW_FOCUS_ON_SHOW, m_CreationDescription.m_bSetForegroundOnInit ? GLFW_TRUE : GLFW_FALSE);
   EZ_GLFW_RETURN_FAILURE_ON_ERROR();
 
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_GLFW_USES_WAYLAND)
+  // On Wayland only the compositor decides which window gets the focus. GLFW requests it by default and reports that as an error.
+  glfwWindowHint(GLFW_FOCUSED, GLFW_FALSE);
+  EZ_GLFW_RETURN_FAILURE_ON_ERROR();
+#  endif
+
   glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
   EZ_GLFW_RETURN_FAILURE_ON_ERROR();
 
@@ -179,7 +185,14 @@ ezResult ezWindowGLFW::InitializeWindow()
   m_hWindowHandle = pWindow;
 #  endif
 
-  if (m_CreationDescription.m_Position != ezVec2I32(0x80000000, 0x80000000))
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_GLFW_USES_WAYLAND)
+  // Wayland windows can't be positioned by the application, GLFW reports an error for any attempt.
+  const bool bCanSetPosition = false;
+#  else
+  const bool bCanSetPosition = true;
+#  endif
+
+  if (bCanSetPosition && m_CreationDescription.m_Position != ezVec2I32(0x80000000, 0x80000000))
   {
     glfwSetWindowPos(pWindow, m_CreationDescription.m_Position.x, m_CreationDescription.m_Position.y);
     EZ_GLFW_RETURN_FAILURE_ON_ERROR();
@@ -246,6 +259,13 @@ void ezWindowGLFW::DestroyWindow()
 #  else
     glfwDestroyWindow(m_hWindowHandle);
 #  endif
+
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX) && defined(BUILDSYSTEM_GLFW_USES_WAYLAND)
+    // Wayland requests are buffered and usually sent when polling for events. If this was the last window, that doesn't happen anymore
+    // and the window would stay visible. Posting an event sends all requests, without handling events of other windows here.
+    glfwPostEmptyEvent();
+#  endif
+
     m_hWindowHandle = INVALID_INTERNAL_WINDOW_HANDLE_VALUE;
 
     m_bInitialized = false;

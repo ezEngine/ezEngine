@@ -45,6 +45,10 @@
 #include <RendererVulkan/Utils/BarrierUtilsVulkan.h>
 #include <RendererVulkan/Utils/ConversionUtilsVulkan.h>
 
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+#  include <RendererVulkan/Device/SharedImageSwapChainVulkan.h>
+#endif
+
 #if EZ_ENABLED(EZ_SUPPORTS_GLFW)
 #  include <GLFW/glfw3.h>
 #endif
@@ -371,6 +375,19 @@ vk::Result ezGALDeviceVulkan::SelectDeviceExtensions(vk::DeviceCreateInfo& devic
 #if EZ_ENABLED(EZ_PLATFORM_LINUX) || EZ_ENABLED(EZ_PLATFORM_ANDROID)
   AddExtIfSupported(VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME, m_Extensions.m_bExternalMemoryFd);
   AddExtIfSupported(VK_KHR_EXTERNAL_SEMAPHORE_FD_EXTENSION_NAME, m_Extensions.m_bExternalSemaphoreFd);
+#  if EZ_ENABLED(EZ_PLATFORM_LINUX)
+  {
+    bool bExternalMemoryDmaBuf = false;
+    bool bQueueFamilyForeign = false;
+    AddExtIfSupported(VK_EXT_EXTERNAL_MEMORY_DMA_BUF_EXTENSION_NAME, bExternalMemoryDmaBuf);
+    AddExtIfSupported(VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME, bQueueFamilyForeign);
+
+    if (m_Extensions.m_bExternalMemoryFd && m_Extensions.m_bExternalSemaphoreFd && m_Extensions.m_bImageFormatList && bExternalMemoryDmaBuf && bQueueFamilyForeign)
+    {
+      AddExtIfSupported(VK_EXT_IMAGE_DRM_FORMAT_MODIFIER_EXTENSION_NAME, m_Extensions.m_bImageDrmFormatModifier);
+    }
+  }
+#  endif
 #elif EZ_ENABLED(EZ_PLATFORM_WINDOWS)
   AddExtIfSupported(VK_KHR_EXTERNAL_MEMORY_WIN32_EXTENSION_NAME, m_Extensions.m_bExternalMemoryWin32);
   AddExtIfSupported(VK_KHR_EXTERNAL_SEMAPHORE_WIN32_EXTENSION_NAME, m_Extensions.m_bExternalSemaphoreWin32);
@@ -763,7 +780,12 @@ ezResult ezGALDeviceVulkan::InitPlatform()
 
   ezGALWindowSwapChain::SetFactoryMethod([this](const ezGALWindowSwapChainCreationDescription& desc) -> ezGALSwapChainHandle
     { return CreateSwapChain([this, &desc](ezAllocator* pAllocator) -> ezGALSwapChain*
-        { return EZ_NEW(pAllocator, ezGALSwapChainVulkan, desc); }); });
+        {
+#if EZ_ENABLED(EZ_PLATFORM_LINUX)
+          if (desc.m_pWindow->GetNativeWindowHandle().type == ezWindowHandle::Type::SharedImages)
+            return EZ_NEW(pAllocator, ezGALSharedImageSwapChainVulkan, desc);
+#endif
+          return EZ_NEW(pAllocator, ezGALSwapChainVulkan, desc); }); });
 
   return EZ_SUCCESS;
 }

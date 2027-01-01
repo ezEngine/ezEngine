@@ -41,6 +41,9 @@ public:
   // VK_KHR_external_semaphore_fd
   PFN_vkGetSemaphoreFdKHR vkGetSemaphoreFdKHR = nullptr;
   PFN_vkImportSemaphoreFdKHR vkImportSemaphoreFdKHR = nullptr;
+
+  // VK_EXT_image_drm_format_modifier
+  PFN_vkGetImageDrmFormatModifierPropertiesEXT vkGetImageDrmFormatModifierPropertiesEXT = nullptr;
 #elif EZ_ENABLED(EZ_PLATFORM_WINDOWS)
   // VK_KHR_external_memory_win32
   PFN_vkGetMemoryWin32HandleKHR vkGetMemoryWin32HandleKHR = nullptr;

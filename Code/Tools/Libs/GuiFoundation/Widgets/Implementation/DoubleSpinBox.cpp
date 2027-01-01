@@ -1,6 +1,7 @@
 #include <GuiFoundation/GuiFoundationPCH.h>
 
 #include <GuiFoundation/Widgets/DoubleSpinBox.moc.h>
+#include <GuiFoundation/Widgets/MouseLock.h>
 #include <GuiFoundation/Widgets/WidgetUtils.h>
 #include <QApplication>
 #include <QLineEdit>
@@ -217,7 +218,10 @@ void ezQtDoubleSpinBox::mousePressEvent(QMouseEvent* event)
       m_iDragDelta = 0;
       m_bModified = false;
       m_LastDragPos = event->globalPosition().toPoint();
-      grabMouse();
+      if (ezQtMouseLock::CanSetCursorPosition())
+        grabMouse();
+      else
+        ezQtMouseLock::Lock(this);
       event->accept();
       return;
     }
@@ -256,7 +260,10 @@ void ezQtDoubleSpinBox::mouseReleaseEvent(QMouseEvent* event)
         }
         // editingFinished sent on leave focus
       }
-      releaseMouse();
+      if (ezQtMouseLock::CanSetCursorPosition())
+        releaseMouse();
+      else
+        ezQtMouseLock::Unlock();
       event->accept();
       return;
     }
@@ -276,7 +283,11 @@ void ezQtDoubleSpinBox::mouseMoveEvent(QMouseEvent* event)
       {
         m_LastDragPos = event->globalPosition().toPoint();
         const QRect dsize = ezWidgetUtils::GetClosestScreen(event->globalPosition().toPoint()).availableGeometry();
-        if (m_LastDragPos.y() < (dsize.top() + 10))
+        if (!ezQtMouseLock::CanSetCursorPosition())
+        {
+          // The mouse cursor is locked, so there is no need to move it.
+        }
+        else if (m_LastDragPos.y() < (dsize.top() + 10))
         {
           m_LastDragPos.setY(dsize.bottom() - 10);
           QCursor::setPos(m_LastDragPos);

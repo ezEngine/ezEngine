@@ -8,6 +8,7 @@
 #include <EditorFramework/Preferences/ScenePreferences.h>
 #include <Foundation/Utilities/GraphicsUtils.h>
 #include <GuiFoundation/GuiFoundationDLL.h>
+#include <GuiFoundation/Widgets/MouseLock.h>
 
 static constexpr float s_fMoveSpeed[25] = {
   0.5f,
@@ -330,7 +331,7 @@ ezEditorInput ezCameraMoveContext::DoMousePressEvent(QMouseEvent* e)
   if (m_pCamera == nullptr)
     return ezEditorInput::MayBeHandledByOthers;
 
-  const QPoint curPos = QCursor::pos();
+  const QPoint curPos = ezQtMouseLock::GetGlobalPos();
   m_vMouseClickPos.Set(curPos.x(), curPos.y());
 
   if (m_pCamera->IsOrthographic())
@@ -553,7 +554,7 @@ ezEditorInput ezCameraMoveContext::DoMouseMoveEvent(QMouseEvent* e)
 
   const QSize viewSize = GetOwnerView()->size();
 
-  const QPoint curPos = QCursor::pos();
+  const QPoint curPos = ezQtMouseLock::GetGlobalPos();
 
   // store that the mouse has been moved since the last click
   for (ezInt32 i = 0; i < EZ_ARRAY_SIZE(m_iDidMoveMouse); ++i)
@@ -581,7 +582,7 @@ ezEditorInput ezCameraMoveContext::DoMouseMoveEvent(QMouseEvent* e)
   if (m_bRun)
     fBoost = 5.0f;
 
-  const ezVec2I32 CurMousePos(QCursor::pos().x(), QCursor::pos().y());
+  const ezVec2I32 CurMousePos(ezQtMouseLock::GetGlobalPos().x(), ezQtMouseLock::GetGlobalPos().y());
   const ezVec2I32 mouseDiff = CurMousePos - m_vLastMousePos;
   ezVec2 diffNorm = ezVec2(mouseDiff.x, mouseDiff.y);
 

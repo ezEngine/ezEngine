@@ -596,9 +596,10 @@ namespace ezQtUtils
 {
   bool IsEquivalentQtKey(const QKeyEvent* e, Qt::Key reference)
   {
-    // X11 (xcb) keycodes are hardware scan codes + 8 offset, Wayland uses raw evdev codes
+    // X11 (xcb) keycodes are hardware scan codes + 8. Wayland itself uses the raw codes, but Qt adds the same offset there.
 #if EZ_ENABLED(EZ_PLATFORM_LINUX)
-    const quint32 SC_OFFSET = (QGuiApplication::platformName() == "xcb") ? 8 : 0;
+    const QString sPlatform = QGuiApplication::platformName();
+    const quint32 SC_OFFSET = (sPlatform == "xcb" || sPlatform.startsWith("wayland")) ? 8 : 0;
 #else
     constexpr quint32 SC_OFFSET = 0;
 #endif
