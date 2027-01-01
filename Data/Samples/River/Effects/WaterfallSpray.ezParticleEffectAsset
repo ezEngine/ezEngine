@@ -1,0 +1,2418 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{88294790781865300,9709576973778494480}}
+	s %t{"ezAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Particle Effect"}
+		VarArray %Dependencies{}
+		Uuid %DocumentID{u4{88294790781865300,9709576973778494480}}
+		u4 %Hash{5640600001154956256}
+		VarArray %MetaInfo
+		{
+			Uuid{u4{5570945266946181555,13732276591317198046}}
+		}
+		VarArray %Outputs{}
+		VarArray %PackageDeps
+		{
+			s{"{ 24276c8a-9ad6-43a1-ab0d-1beb9608d621 }"}
+			s{"{ 3f6bed35-3254-4d25-8a98-9636c945e396 }"}
+			s{"{ 4fb82332-6076-40a3-8799-35f8c4fc900d }"}
+			s{"{ bf895186-fe16-48e7-abbd-5cb153d97391 }"}
+		}
+		VarArray %References
+		{
+			s{"{ 24276c8a-9ad6-43a1-ab0d-1beb9608d621 }"}
+			s{"{ 3f6bed35-3254-4d25-8a98-9636c945e396 }"}
+			s{"{ 4fb82332-6076-40a3-8799-35f8c4fc900d }"}
+			s{"{ bf895186-fe16-48e7-abbd-5cb153d97391 }"}
+		}
+		s %Tags{""}
+	}
+}
+o
+{
+	Uuid %id{u4{5570945266946181555,13732276591317198046}}
+	s %t{"ezExposedParameters"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Parameters{}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{11385354865560613659,1971562295869178037}}
+	s %t{"ezSingleCurveData"}
+	u3 %v{3}
+	p
+	{
+		ColorGamma %Color{u1{148,216,45,255}}
+		VarArray %ControlPoints
+		{
+			Uuid{u4{7228557073110773692,5355933224974093414}}
+			Uuid{u4{8355090820809416083,5464019026378423184}}
+			Uuid{u4{5585191501299702700,5663771186086643965}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{11568592349691125966,3907747154875694551}}
+	s %t{"ezColorGradient"}
+	u3 %v{1}
+	p
+	{
+		VarArray %AlphaCPs
+		{
+			Uuid{u4{1791309325510863292,4790145948718002199}}
+			Uuid{u4{6607226841266829491,4697897074462227813}}
+			Uuid{u4{13919401996292277893,5526268009421845348}}
+			Uuid{u4{3686825316206259588,5149368759085011009}}
+		}
+		VarArray %ColorCPs
+		{
+			Uuid{u4{17012446940914653100,4795574471525895389}}
+			Uuid{u4{5334805855232673172,5290919885912453643}}
+			Uuid{u4{8015354788543412124,5125067579685406511}}
+			Uuid{u4{8792547354467679880,5494028638657611623}}
+		}
+		VarArray %IntensityCPs{}
+	}
+}
+o
+{
+	Uuid %id{u4{1576462871214696630,4620649488753977867}}
+	s %t{"ezParticleTypeQuad"}
+	u3 %v{2}
+	p
+	{
+		f %CameraProximityFadeOut{0x0000C03F}
+		HashedString %CustomMaterial{s{""}}
+		Angle %Deviation{f{0}}
+		f %GeometryProximityFadeOut{0x9A99993E}
+		f %LightDirectionality{0x0000803E}
+		s %LightingMode{"ezParticleLightingMode::VertexLit"}
+		f %NormalCurvature{0x0000003F}
+		u1 %NumSpritesX{16}
+		u1 %NumSpritesY{3}
+		s %Orientation{"ezQuadParticleOrientation::FixedAxis_EmitterDir"}
+		f %ParticleStretch{0x00002040}
+		s %RenderMode{"ezParticleTypeRenderMode::Blended"}
+		HashedString %Texture{s{"{ 4fb82332-6076-40a3-8799-35f8c4fc900d }"}}
+		s %TextureAtlas{"ezParticleTextureAtlasType::RandomYAnimatedX"}
+		s %TextureOrientation{"ezParticleTextureAtlasOrientation::Up"}
+		HashedString %TintColorParam{s{""}}
+		b %UseCustomMaterial{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16229135589077136279,4645425329147495359}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{12438781520330559407,4648151712190248969}}
+	s %t{"ezParticleInitializer_RandomSize"}
+	u3 %v{3}
+	p
+	{
+		ezVarianceTypeFloat %Size
+		{
+			f %Variance{0x9A99993E}
+			f %Value{0x9A995940}
+		}
+		s %SizeCurve{""}
+		HashedString %SizeScaleParameter{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{8122766197075464099,4651947322528825832}}
+	s %t{"ezParticleTypeQuad"}
+	u3 %v{2}
+	p
+	{
+		f %CameraProximityFadeOut{0x00008040}
+		HashedString %CustomMaterial{s{""}}
+		Angle %Deviation{f{0}}
+		f %GeometryProximityFadeOut{0x9A99993F}
+		f %LightDirectionality{0x0000803E}
+		s %LightingMode{"ezParticleLightingMode::VertexLit"}
+		f %NormalCurvature{0x0000003F}
+		u1 %NumSpritesX{2}
+		u1 %NumSpritesY{2}
+		s %Orientation{"ezQuadParticleOrientation::Billboard"}
+		f %ParticleStretch{0x0000803F}
+		s %RenderMode{"ezParticleTypeRenderMode::Blended"}
+		HashedString %Texture{s{"{ bf895186-fe16-48e7-abbd-5cb153d97391 }"}}
+		s %TextureAtlas{"ezParticleTextureAtlasType::RandomVariations"}
+		s %TextureOrientation{"ezParticleTextureAtlasOrientation::Up"}
+		HashedString %TintColorParam{s{""}}
+		b %UseCustomMaterial{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1844538273404047792,4660218019236599842}}
+	s %t{"ezParticleInitializer_RandomSize"}
+	u3 %v{3}
+	p
+	{
+		ezVarianceTypeFloat %Size
+		{
+			f %Variance{0x0000003F}
+			f %Value{0x66662640}
+		}
+		s %SizeCurve{""}
+		HashedString %SizeScaleParameter{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{16843242789724266114,4661453007387551707}}
+	s %t{"ezParticleTypeQuad"}
+	u3 %v{2}
+	p
+	{
+		f %CameraProximityFadeOut{0x00008040}
+		HashedString %CustomMaterial{s{""}}
+		Angle %Deviation{f{0}}
+		f %GeometryProximityFadeOut{0x9A99993F}
+		f %LightDirectionality{0x0000803E}
+		s %LightingMode{"ezParticleLightingMode::VertexLit"}
+		f %NormalCurvature{0x0000003F}
+		u1 %NumSpritesX{2}
+		u1 %NumSpritesY{2}
+		s %Orientation{"ezQuadParticleOrientation::Billboard"}
+		f %ParticleStretch{0x0000803F}
+		s %RenderMode{"ezParticleTypeRenderMode::Blended"}
+		HashedString %Texture{s{"{ bf895186-fe16-48e7-abbd-5cb153d97391 }"}}
+		s %TextureAtlas{"ezParticleTextureAtlasType::RandomVariations"}
+		s %TextureOrientation{"ezParticleTextureAtlasOrientation::Up"}
+		HashedString %TintColorParam{s{""}}
+		b %UseCustomMaterial{0}
+	}
+}
+o
+{
+	Uuid %id{u4{6607226841266829491,4697897074462227813}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{107}
+		i4 %Tick{864}
+	}
+}
+o
+{
+	Uuid %id{u4{3440536881631609509,4700715077365324086}}
+	s %t{"ezParticleInitializer_RandomSize"}
+	u3 %v{3}
+	p
+	{
+		ezVarianceTypeFloat %Size
+		{
+			f %Variance{0xCDCCCC3E}
+			f %Value{0x6666A63F}
+		}
+		s %SizeCurve{""}
+		HashedString %SizeScaleParameter{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{17158718192895674783,4741048116002701477}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{206}
+		u1 %Green{190}
+		u1 %Red{170}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{4180806831189130650,4754048968719361061}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{122}
+		i4 %Tick{3360}
+	}
+}
+o
+{
+	Uuid %id{u4{9403264605630449560,4777471917220294522}}
+	s %t{"ezParticleInitializer_BoxPosition"}
+	u3 %v{1}
+	p
+	{
+		Vec3 %PositionOffset{f{0,0x0000803F,0xD7A30040}}
+		HashedString %ScaleXParam{s{""}}
+		HashedString %ScaleYParam{s{""}}
+		HashedString %ScaleZParam{s{""}}
+		Vec3 %Size{f{0x0000C040,0x9A99193F,0x0000803F}}
+		b %UseSpawnArea{0}
+	}
+}
+o
+{
+	Uuid %id{u4{1791309325510863292,4790145948718002199}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{17012446940914653100,4795574471525895389}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{5626284452233928373,4798447854378766685}}
+	s %t{"ezParticleSystemDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Behaviors
+		{
+			Uuid{u4{12416414761455105685,4857878481584497494}}
+		}
+		VarArray %Emitters
+		{
+			Uuid{u4{10013311855585368234,4910039689742715881}}
+		}
+		VarArray %Initializers
+		{
+			Uuid{u4{1944581233175832217,5381961681242935433}}
+			Uuid{u4{1844538273404047792,4660218019236599842}}
+		}
+		HashedString %LifeScaleParam{s{""}}
+		ezVarianceTypeTime %LifeTime
+		{
+			f %Variance{0x9A99193E}
+			Time %Value{d{0x54998EB2FDC4F03F}}
+		}
+		s %Name{"Impact"}
+		HashedString %OnDeathEvent{s{""}}
+		VarArray %Types
+		{
+			Uuid{u4{5957950152589066656,4951073400976782617}}
+		}
+		b %Visible{1}
+	}
+}
+o
+{
+	Uuid %id{u4{9740136421410250903,4811555503499006771}}
+	s %t{"ezParticleInitializer_VelocityCone"}
+	u3 %v{2}
+	p
+	{
+		Angle %Angle{f{0x3333B33F}}
+		ezVarianceTypeFloat %Speed
+		{
+			f %Variance{0x0000003F}
+			f %Value{0xCDCC4C3F}
+		}
+		HashedString %SpeedScaleParam{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{16784784717804427163,4831595414908551311}}
+	s %t{"ezParticleInitializer_RandomRotationSpeed"}
+	u3 %v{2}
+	p
+	{
+		ezVarianceTypeAngle %DegreesPerSecond
+		{
+			f %Variance{0x0000003F}
+			Angle %Value{f{0xC2B8323E}}
+		}
+		b %RandomStartAngle{1}
+	}
+}
+o
+{
+	Uuid %id{u4{17938612078354528654,4855143356136235352}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{12416414761455105685,4857878481584497494}}
+	s %t{"ezParticleBehavior_ColorGradient"}
+	u3 %v{3}
+	p
+	{
+		b %ApplyAlpha{1}
+		s %ColorGradientMode{"ezParticleColorGradientMode::Age"}
+		Uuid %Gradient{u4{10759535935123166785,7374294896532059251}}
+		f %GradientMaxSpeed{0x0000803F}
+		s %GradientSource{"ezGradientSource::CustomGradient"}
+		s %SharedGradient{""}
+		Color %TintColor{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+	}
+}
+o
+{
+	Uuid %id{u4{8205398119138149263,4862728168356785856}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{48}
+		i4 %Tick{2400}
+	}
+}
+o
+{
+	Uuid %id{u4{3482324050470084231,4863060339335688417}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{1920}
+		d %Value{0x3D0AD7A3703DEA3F}
+	}
+}
+o
+{
+	Uuid %id{u4{8585138767922853549,4864300014202351867}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{126}
+		i4 %Tick{3600}
+	}
+}
+o
+{
+	Uuid %id{u4{14998114709196383122,4867586227256162811}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{206}
+		u1 %Green{190}
+		u1 %Red{170}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{3089535986593769868,4874154713156950060}}
+	s %t{"ezParticleSystemDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Behaviors
+		{
+			Uuid{u4{226757218867402632,5355926728012398446}}
+			Uuid{u4{12312184881139123362,4923793144246681876}}
+			Uuid{u4{7652962935386537858,4933707353395512798}}
+			Uuid{u4{8432049316833275063,5033152636572896354}}
+		}
+		VarArray %Emitters
+		{
+			Uuid{u4{17681861662442913726,5712409493507437953}}
+		}
+		VarArray %Initializers
+		{
+			Uuid{u4{9403264605630449560,4777471917220294522}}
+			Uuid{u4{12438781520330559407,4648151712190248969}}
+			Uuid{u4{16797199723185089926,4961255487021094411}}
+			Uuid{u4{16784784717804427163,4831595414908551311}}
+		}
+		HashedString %LifeScaleParam{s{""}}
+		ezVarianceTypeTime %LifeTime
+		{
+			f %Variance{0x9A99993E}
+			Time %Value{d{0x3333333333330B40}}
+		}
+		s %Name{"Mist"}
+		HashedString %OnDeathEvent{s{""}}
+		VarArray %Types
+		{
+			Uuid{u4{8122766197075464099,4651947322528825832}}
+		}
+		b %Visible{1}
+	}
+}
+o
+{
+	Uuid %id{u4{13930831510217685179,4893650725436024501}}
+	s %t{"ezParticleSystemDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Behaviors
+		{
+			Uuid{u4{8032371033850453889,5460185465058799540}}
+			Uuid{u4{3111866045961642422,5588449536039668441}}
+			Uuid{u4{17045132706133539737,5744690827501978607}}
+			Uuid{u4{9293750819564266127,5695700775762358182}}
+		}
+		VarArray %Emitters
+		{
+			Uuid{u4{17259371840936778933,5069543054319919628}}
+		}
+		VarArray %Initializers
+		{
+			Uuid{u4{8266078811808238756,5004502099546887120}}
+			Uuid{u4{11514563109386040766,5184326764012695254}}
+			Uuid{u4{9740136421410250903,4811555503499006771}}
+			Uuid{u4{17019095426196169890,4898473283800610008}}
+		}
+		HashedString %LifeScaleParam{s{""}}
+		ezVarianceTypeTime %LifeTime
+		{
+			f %Variance{0x9A99993E}
+			Time %Value{d{0x0000000000001440}}
+		}
+		s %Name{"Drift"}
+		HashedString %OnDeathEvent{s{""}}
+		VarArray %Types
+		{
+			Uuid{u4{16843242789724266114,4661453007387551707}}
+		}
+		b %Visible{1}
+	}
+}
+o
+{
+	Uuid %id{u4{17019095426196169890,4898473283800610008}}
+	s %t{"ezParticleInitializer_RandomRotationSpeed"}
+	u3 %v{2}
+	p
+	{
+		ezVarianceTypeAngle %DegreesPerSecond
+		{
+			f %Variance{0x0000003F}
+			Angle %Value{f{0xC2B8323E}}
+		}
+		b %RandomStartAngle{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8959132006116443299,4909789960627432782}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{10013311855585368234,4910039689742715881}}
+	s %t{"ezParticleEmitter_Continuous"}
+	u3 %v{1}
+	p
+	{
+		s %CountCurve{""}
+		Time %CurveDuration{d{0x0000000000002440}}
+		u3 %SpawnCountPerSec{14}
+		u3 %SpawnCountPerSecRange{0}
+		HashedString %SpawnCountScaleParam{s{""}}
+		Time %StartDelay{d{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{11535979137601072030,4919439372130849204}}
+	s %t{"ezParticleInitializer_VelocityCone"}
+	u3 %v{2}
+	p
+	{
+		Angle %Angle{f{0x6666663F}}
+		ezVarianceTypeFloat %Speed
+		{
+			f %Variance{0xCDCC0C3F}
+			f %Value{0x33339340}
+		}
+		HashedString %SpeedScaleParam{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{12312184881139123362,4923793144246681876}}
+	s %t{"ezParticleBehavior_Velocity"}
+	u3 %v{2}
+	p
+	{
+		s %ChangeSpeedWith{"ezVelocityChangeMode::Friction"}
+		f %Friction{0xCDCCCC3E}
+		s %SharedSpeedCurve{""}
+		Uuid %SpeedCurve{u4{7388308799371907448,11310380578263118462}}
+		f %SpeedCurveOffset{0}
+		f %SpeedCurveScale{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{7652962935386537858,4933707353395512798}}
+	s %t{"ezParticleBehavior_ColorGradient"}
+	u3 %v{3}
+	p
+	{
+		b %ApplyAlpha{1}
+		s %ColorGradientMode{"ezParticleColorGradientMode::Age"}
+		Uuid %Gradient{u4{11568592349691125966,3907747154875694551}}
+		f %GradientMaxSpeed{0x0000803F}
+		s %GradientSource{"ezGradientSource::CustomGradient"}
+		s %SharedGradient{""}
+		Color %TintColor{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+	}
+}
+o
+{
+	Uuid %id{u4{13002560699170726052,4935248606990954692}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{5957950152589066656,4951073400976782617}}
+	s %t{"ezParticleTypeQuad"}
+	u3 %v{2}
+	p
+	{
+		f %CameraProximityFadeOut{0x0000C03F}
+		HashedString %CustomMaterial{s{""}}
+		Angle %Deviation{f{0}}
+		f %GeometryProximityFadeOut{0x0000803E}
+		f %LightDirectionality{0x0000803E}
+		s %LightingMode{"ezParticleLightingMode::VertexLit"}
+		f %NormalCurvature{0x0000003F}
+		u1 %NumSpritesX{16}
+		u1 %NumSpritesY{4}
+		s %Orientation{"ezQuadParticleOrientation::FixedAxis_EmitterDir"}
+		f %ParticleStretch{0x0000403F}
+		s %RenderMode{"ezParticleTypeRenderMode::Blended"}
+		HashedString %Texture{s{"{ 24276c8a-9ad6-43a1-ab0d-1beb9608d621 }"}}
+		s %TextureAtlas{"ezParticleTextureAtlasType::RandomYAnimatedX"}
+		s %TextureOrientation{"ezParticleTextureAtlasOrientation::Up"}
+		HashedString %TintColorParam{s{""}}
+		b %UseCustomMaterial{0}
+	}
+}
+o
+{
+	Uuid %id{u4{7645998224291105206,4956046137721341743}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{158}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{16797199723185089926,4961255487021094411}}
+	s %t{"ezParticleInitializer_VelocityCone"}
+	u3 %v{2}
+	p
+	{
+		Angle %Angle{f{0x6666663F}}
+		ezVarianceTypeFloat %Speed
+		{
+			f %Variance{0x0000003F}
+			f %Value{0x6666663F}
+		}
+		HashedString %SpeedScaleParam{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{4254274812747329937,4983325067341493397}}
+	s %t{"ezParticleBehavior_Gravity"}
+	u3 %v{1}
+	p
+	{
+		f %GravityFactor{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{9281855637743320978,4983886410020659710}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{864}
+	}
+}
+o
+{
+	Uuid %id{u4{2031378493692855692,4990027771110647570}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{2400}
+	}
+}
+o
+{
+	Uuid %id{u4{8266078811808238756,5004502099546887120}}
+	s %t{"ezParticleInitializer_BoxPosition"}
+	u3 %v{1}
+	p
+	{
+		Vec3 %PositionOffset{f{0,0x6666E63F,0x9A994940}}
+		HashedString %ScaleXParam{s{""}}
+		HashedString %ScaleYParam{s{""}}
+		HashedString %ScaleZParam{s{""}}
+		Vec3 %Size{f{0x0000B040,0x0000803F,0x0000803F}}
+		b %UseSpawnArea{0}
+	}
+}
+o
+{
+	Uuid %id{u4{2997569078387730348,5031280621425916767}}
+	s %t{"ezParticleBehavior_Velocity"}
+	u3 %v{2}
+	p
+	{
+		s %ChangeSpeedWith{"ezVelocityChangeMode::Friction"}
+		f %Friction{0x0000803E}
+		s %SharedSpeedCurve{""}
+		Uuid %SpeedCurve{u4{15982409893781348662,10806517445673037213}}
+		f %SpeedCurveOffset{0}
+		f %SpeedCurveScale{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{15450886945897626549,5033085706118802212}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{8432049316833275063,5033152636572896354}}
+	s %t{"ezParticleBehavior_SizeCurve"}
+	u3 %v{2}
+	p
+	{
+		s %ChangeSizeWith{"ezCurveSource::CustomCurve"}
+		s %SharedSizeCurve{""}
+		Uuid %SizeCurve{u4{11385354865560613659,1971562295869178037}}
+		f %SizeCurveOffset{0}
+		f %SizeCurveScale{0x9A995940}
+	}
+}
+o
+{
+	Uuid %id{u4{5886684764803676077,5039942374937100118}}
+	s %t{"ezParticleEmitter_Continuous"}
+	u3 %v{1}
+	p
+	{
+		s %CountCurve{""}
+		Time %CurveDuration{d{0x0000000000002440}}
+		u3 %SpawnCountPerSec{5}
+		u3 %SpawnCountPerSecRange{0}
+		HashedString %SpawnCountScaleParam{s{""}}
+		Time %StartDelay{d{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{17259371840936778933,5069543054319919628}}
+	s %t{"ezParticleEmitter_Continuous"}
+	u3 %v{1}
+	p
+	{
+		s %CountCurve{""}
+		Time %CurveDuration{d{0x0000000000002440}}
+		u3 %SpawnCountPerSec{3}
+		u3 %SpawnCountPerSecRange{0}
+		HashedString %SpawnCountScaleParam{s{""}}
+		Time %StartDelay{d{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{15752471098252771750,5084556718183573318}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{206}
+		u1 %Green{190}
+		u1 %Red{170}
+		i4 %Tick{3840}
+	}
+}
+o
+{
+	Uuid %id{u4{18186755368202880701,5088480796927478498}}
+	s %t{"ezParticleInitializer_BoxPosition"}
+	u3 %v{1}
+	p
+	{
+		Vec3 %PositionOffset{f{0,0x9A99193F,0x0000803E}}
+		HashedString %ScaleXParam{s{""}}
+		HashedString %ScaleYParam{s{""}}
+		HashedString %ScaleZParam{s{""}}
+		Vec3 %Size{f{0x3333D340,0x0000003F,0}}
+		b %UseSpawnArea{0}
+	}
+}
+o
+{
+	Uuid %id{u4{11947255727716674694,5091622902483394705}}
+	s %t{"ezParticleTypeQuad"}
+	u3 %v{2}
+	p
+	{
+		f %CameraProximityFadeOut{0x0000803F}
+		HashedString %CustomMaterial{s{""}}
+		Angle %Deviation{f{0}}
+		f %GeometryProximityFadeOut{0xCDCCCC3D}
+		f %LightDirectionality{0x0000803E}
+		s %LightingMode{"ezParticleLightingMode::VertexLit"}
+		f %NormalCurvature{0x0000003F}
+		u1 %NumSpritesX{4}
+		u1 %NumSpritesY{1}
+		s %Orientation{"ezQuadParticleOrientation::FixedAxis_ParticleDir"}
+		f %ParticleStretch{0x00009040}
+		s %RenderMode{"ezParticleTypeRenderMode::Blended"}
+		HashedString %Texture{s{"{ 3f6bed35-3254-4d25-8a98-9636c945e396 }"}}
+		s %TextureAtlas{"ezParticleTextureAtlasType::RandomVariations"}
+		s %TextureOrientation{"ezParticleTextureAtlasOrientation::Up"}
+		HashedString %TintColorParam{s{""}}
+		b %UseCustomMaterial{0}
+	}
+}
+o
+{
+	Uuid %id{u4{18331041847245764287,5111177616980272047}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{8015354788543412124,5125067579685406511}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{2400}
+	}
+}
+o
+{
+	Uuid %id{u4{3686825316206259588,5149368759085011009}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{107436805383807367,5172788235036280589}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{11514563109386040766,5184326764012695254}}
+	s %t{"ezParticleInitializer_RandomSize"}
+	u3 %v{3}
+	p
+	{
+		ezVarianceTypeFloat %Size
+		{
+			f %Variance{0x9A99993E}
+			f %Value{0x0000A040}
+		}
+		s %SizeCurve{""}
+		HashedString %SizeScaleParameter{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{4773547999598692494,5220840117377763446}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{0}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{7990562829658407048,5237141446171806928}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{3360}
+	}
+}
+o
+{
+	Uuid %id{u4{14296905846076454296,5274340115897118750}}
+	s %t{"ezParticleInitializer_RandomSize"}
+	u3 %v{3}
+	p
+	{
+		ezVarianceTypeFloat %Size
+		{
+			f %Variance{0x0000003F}
+			f %Value{0xAE47E13D}
+		}
+		s %SizeCurve{""}
+		HashedString %SizeScaleParameter{s{""}}
+	}
+}
+o
+{
+	Uuid %id{u4{5334805855232673172,5290919885912453643}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{864}
+	}
+}
+o
+{
+	Uuid %id{u4{6318214854026422449,5309769687425236498}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{3600}
+	}
+}
+o
+{
+	Uuid %id{u4{226757218867402632,5355926728012398446}}
+	s %t{"ezParticleBehavior_Gravity"}
+	u3 %v{1}
+	p
+	{
+		f %GravityFactor{0x0AD723BD}
+	}
+}
+o
+{
+	Uuid %id{u4{7228557073110773692,5355933224974093414}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{0}
+		d %Value{0x000000000000E03F}
+	}
+}
+o
+{
+	Uuid %id{u4{1332570614476175017,5361870108173384367}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{0}
+		d %Value{0x000000000000E03F}
+	}
+}
+o
+{
+	Uuid %id{u4{1944581233175832217,5381961681242935433}}
+	s %t{"ezParticleInitializer_BoxPosition"}
+	u3 %v{1}
+	p
+	{
+		Vec3 %PositionOffset{f{0,0x9A99193F,0xB81E05BE}}
+		HashedString %ScaleXParam{s{""}}
+		HashedString %ScaleYParam{s{""}}
+		HashedString %ScaleZParam{s{""}}
+		Vec3 %Size{f{0x3333D340,0x0000003F,0}}
+		b %UseSpawnArea{0}
+	}
+}
+o
+{
+	Uuid %id{u4{9950843882695253666,5390623857008986171}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{9778850712564750749,5393393341696718125}}
+	s %t{"ezParticleBehavior_ColorGradient"}
+	u3 %v{3}
+	p
+	{
+		b %ApplyAlpha{1}
+		s %ColorGradientMode{"ezParticleColorGradientMode::Age"}
+		Uuid %Gradient{u4{2800117368135011179,10358647221287022411}}
+		f %GradientMaxSpeed{0x0000803F}
+		s %GradientSource{"ezGradientSource::CustomGradient"}
+		s %SharedGradient{""}
+		Color %TintColor{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+	}
+}
+o
+{
+	Uuid %id{u4{4801404112330212228,5459334822636459957}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{4800}
+		d %Value{0x000000000000F03F}
+	}
+}
+o
+{
+	Uuid %id{u4{8032371033850453889,5460185465058799540}}
+	s %t{"ezParticleBehavior_Gravity"}
+	u3 %v{1}
+	p
+	{
+		f %GravityFactor{0x0AD7A3BC}
+	}
+}
+o
+{
+	Uuid %id{u4{8355090820809416083,5464019026378423184}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{1920}
+		d %Value{0x3D0AD7A3703DEA3F}
+	}
+}
+o
+{
+	Uuid %id{u4{4343570698685230522,5468847390386923608}}
+	s %t{"ezParticleInitializer_BoxPosition"}
+	u3 %v{1}
+	p
+	{
+		Vec3 %PositionOffset{f{0,0x6666E63E,0x14AEC7BD}}
+		HashedString %ScaleXParam{s{""}}
+		HashedString %ScaleYParam{s{""}}
+		HashedString %ScaleZParam{s{""}}
+		Vec3 %Size{f{0x6666C640,0xCDCCCC3E,0}}
+		b %UseSpawnArea{0}
+	}
+}
+o
+{
+	Uuid %id{u4{8792547354467679880,5494028638657611623}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{198}
+		u1 %Green{186}
+		u1 %Red{172}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{12401932719138878655,5522848726436622509}}
+	s %t{"ezParticleBehavior_ColorGradient"}
+	u3 %v{3}
+	p
+	{
+		b %ApplyAlpha{1}
+		s %ColorGradientMode{"ezParticleColorGradientMode::Age"}
+		Uuid %Gradient{u4{2803707151009555738,13103241290204881924}}
+		f %GradientMaxSpeed{0x0000803F}
+		s %GradientSource{"ezGradientSource::CustomGradient"}
+		s %SharedGradient{""}
+		Color %TintColor{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+	}
+}
+o
+{
+	Uuid %id{u4{13919401996292277893,5526268009421845348}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{85}
+		i4 %Tick{2400}
+	}
+}
+o
+{
+	Uuid %id{u4{15459618118525815976,5562068245555353873}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{61}
+		i4 %Tick{864}
+	}
+}
+o
+{
+	Uuid %id{u4{3111866045961642422,5588449536039668441}}
+	s %t{"ezParticleBehavior_Velocity"}
+	u3 %v{2}
+	p
+	{
+		s %ChangeSpeedWith{"ezVelocityChangeMode::Friction"}
+		f %Friction{0x9A99993E}
+		s %SharedSpeedCurve{""}
+		Uuid %SpeedCurve{u4{336021023325843314,17707177250502088595}}
+		f %SpeedCurveOffset{0}
+		f %SpeedCurveScale{0x0000803F}
+	}
+}
+o
+{
+	Uuid %id{u4{419129590400739745,5589037520071613245}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{165}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{15305798652990992512,5602451644510887965}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{153}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{3133434925292783518,5606685867284162467}}
+	s %t{"ezParticleSystemDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Behaviors
+		{
+			Uuid{u4{12401932719138878655,5522848726436622509}}
+		}
+		VarArray %Emitters
+		{
+			Uuid{u4{5886684764803676077,5039942374937100118}}
+		}
+		VarArray %Initializers
+		{
+			Uuid{u4{4343570698685230522,5468847390386923608}}
+			Uuid{u4{3440536881631609509,4700715077365324086}}
+		}
+		HashedString %LifeScaleParam{s{""}}
+		ezVarianceTypeTime %LifeTime
+		{
+			f %Variance{0x8FC2F53D}
+			Time %Value{d{0xF8287CA541DDF73F}}
+		}
+		s %Name{"Bursts"}
+		HashedString %OnDeathEvent{s{""}}
+		VarArray %Types
+		{
+			Uuid{u4{1576462871214696630,4620649488753977867}}
+		}
+		b %Visible{1}
+	}
+}
+o
+{
+	Uuid %id{u4{15743111871522734216,5607831382060136171}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{0}
+	}
+}
+o
+{
+	Uuid %id{u4{14992926947010834584,5625044501390245254}}
+	s %t{"ezParticleSystemDescriptor"}
+	u3 %v{2}
+	p
+	{
+		VarArray %Behaviors
+		{
+			Uuid{u4{4254274812747329937,4983325067341493397}}
+			Uuid{u4{2997569078387730348,5031280621425916767}}
+			Uuid{u4{9778850712564750749,5393393341696718125}}
+		}
+		VarArray %Emitters
+		{
+			Uuid{u4{18142376539739637928,5641006275446070878}}
+		}
+		VarArray %Initializers
+		{
+			Uuid{u4{18186755368202880701,5088480796927478498}}
+			Uuid{u4{14296905846076454296,5274340115897118750}}
+			Uuid{u4{11535979137601072030,4919439372130849204}}
+		}
+		HashedString %LifeScaleParam{s{""}}
+		ezVarianceTypeTime %LifeTime
+		{
+			f %Variance{0x3333B33E}
+			Time %Value{d{0xCDCCCCCCCCCCEC3F}}
+		}
+		s %Name{"Spray"}
+		HashedString %OnDeathEvent{s{""}}
+		VarArray %Types
+		{
+			Uuid{u4{11947255727716674694,5091622902483394705}}
+		}
+		b %Visible{1}
+	}
+}
+o
+{
+	Uuid %id{u4{11669582745007846557,5626282980552941593}}
+	s %t{"ezColorGradientColorCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Blue{210}
+		u1 %Green{193}
+		u1 %Red{170}
+		i4 %Tick{4800}
+	}
+}
+o
+{
+	Uuid %id{u4{18142376539739637928,5641006275446070878}}
+	s %t{"ezParticleEmitter_Continuous"}
+	u3 %v{1}
+	p
+	{
+		s %CountCurve{""}
+		Time %CurveDuration{d{0x0000000000002440}}
+		u3 %SpawnCountPerSec{150}
+		u3 %SpawnCountPerSecRange{0}
+		HashedString %SpawnCountScaleParam{s{""}}
+		Time %StartDelay{d{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{5585191501299702700,5663771186086643965}}
+	s %t{"ezCurveControlPointData"}
+	u3 %v{5}
+	p
+	{
+		Vec2 %LeftTangent{f{0xCDCCCCBD,0}}
+		s %LeftTangentMode{"ezCurveTangentMode::Linear"}
+		b %Linked{1}
+		Vec2 %RightTangent{f{0xCDCCCC3D,0}}
+		s %RightTangentMode{"ezCurveTangentMode::Linear"}
+		i4 %Tick{4800}
+		d %Value{0x000000000000F03F}
+	}
+}
+o
+{
+	Uuid %id{u4{9293750819564266127,5695700775762358182}}
+	s %t{"ezParticleBehavior_SizeCurve"}
+	u3 %v{2}
+	p
+	{
+		s %ChangeSizeWith{"ezCurveSource::CustomCurve"}
+		s %SharedSizeCurve{""}
+		Uuid %SizeCurve{u4{17001947129868733103,10357147109258595592}}
+		f %SizeCurveOffset{0}
+		f %SizeCurveScale{0x0000A040}
+	}
+}
+o
+{
+	Uuid %id{u4{17681861662442913726,5712409493507437953}}
+	s %t{"ezParticleEmitter_Continuous"}
+	u3 %v{1}
+	p
+	{
+		s %CountCurve{""}
+		Time %CurveDuration{d{0x0000000000002440}}
+		u3 %SpawnCountPerSec{9}
+		u3 %SpawnCountPerSecRange{0}
+		HashedString %SpawnCountScaleParam{s{""}}
+		Time %StartDelay{d{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{7016526682507414424,5719017736865221153}}
+	s %t{"ezColorGradientAlphaCP"}
+	u3 %v{1}
+	p
+	{
+		u1 %Alpha{132}
+		i4 %Tick{3840}
+	}
+}
+o
+{
+	Uuid %id{u4{17045132706133539737,5744690827501978607}}
+	s %t{"ezParticleBehavior_ColorGradient"}
+	u3 %v{3}
+	p
+	{
+		b %ApplyAlpha{1}
+		s %ColorGradientMode{"ezParticleColorGradientMode::Age"}
+		Uuid %Gradient{u4{17912182781349211780,7393020437628058842}}
+		f %GradientMaxSpeed{0x0000803F}
+		s %GradientSource{"ezGradientSource::CustomGradient"}
+		s %SharedGradient{""}
+		Color %TintColor{f{0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"ezDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{4691342375428487218,9824121849644330278}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{10759535935123166785,7374294896532059251}}
+	s %t{"ezColorGradient"}
+	u3 %v{1}
+	p
+	{
+		VarArray %AlphaCPs
+		{
+			Uuid{u4{7645998224291105206,4956046137721341743}}
+			Uuid{u4{8585138767922853549,4864300014202351867}}
+			Uuid{u4{18331041847245764287,5111177616980272047}}
+		}
+		VarArray %ColorCPs
+		{
+			Uuid{u4{8959132006116443299,4909789960627432782}}
+			Uuid{u4{6318214854026422449,5309769687425236498}}
+			Uuid{u4{13002560699170726052,4935248606990954692}}
+		}
+		VarArray %IntensityCPs{}
+	}
+}
+o
+{
+	Uuid %id{u4{17912182781349211780,7393020437628058842}}
+	s %t{"ezColorGradient"}
+	u3 %v{1}
+	p
+	{
+		VarArray %AlphaCPs
+		{
+			Uuid{u4{4773547999598692494,5220840117377763446}}
+			Uuid{u4{15459618118525815976,5562068245555353873}}
+			Uuid{u4{8205398119138149263,4862728168356785856}}
+			Uuid{u4{17938612078354528654,4855143356136235352}}
+		}
+		VarArray %ColorCPs
+		{
+			Uuid{u4{9950843882695253666,5390623857008986171}}
+			Uuid{u4{9281855637743320978,4983886410020659710}}
+			Uuid{u4{2031378493692855692,4990027771110647570}}
+			Uuid{u4{16229135589077136279,4645425329147495359}}
+		}
+		VarArray %IntensityCPs{}
+	}
+}
+o
+{
+	Uuid %id{u4{4691342375428487218,9824121849644330278}}
+	s %t{"ezParticleEffectDescriptor"}
+	u3 %v{2}
+	p
+	{
+		b %AlwaysShared{0}
+		f %ApplyOwnerVelocity{0}
+		VarDict %ColorParameters{}
+		VarArray %EventReactions{}
+		VarDict %FloatParameters{}
+		Vec3u %NumWindSamples{u3{1,1,1}}
+		VarArray %ParticleSystems
+		{
+			Uuid{u4{5626284452233928373,4798447854378766685}}
+			Uuid{u4{3133434925292783518,5606685867284162467}}
+			Uuid{u4{14992926947010834584,5625044501390245254}}
+			Uuid{u4{3089535986593769868,4874154713156950060}}
+			Uuid{u4{13930831510217685179,4893650725436024501}}
+		}
+		Time %PreSimulateDuration{d{0}}
+		b %SimulateInLocalSpace{0}
+		s %WhenInvisible{"ezEffectInvisibleUpdateRate::Max10fps"}
+	}
+}
+o
+{
+	Uuid %id{u4{17001947129868733103,10357147109258595592}}
+	s %t{"ezSingleCurveData"}
+	u3 %v{3}
+	p
+	{
+		ColorGamma %Color{u1{148,216,45,255}}
+		VarArray %ControlPoints
+		{
+			Uuid{u4{1332570614476175017,5361870108173384367}}
+			Uuid{u4{3482324050470084231,4863060339335688417}}
+			Uuid{u4{4801404112330212228,5459334822636459957}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{2800117368135011179,10358647221287022411}}
+	s %t{"ezColorGradient"}
+	u3 %v{1}
+	p
+	{
+		VarArray %AlphaCPs
+		{
+			Uuid{u4{419129590400739745,5589037520071613245}}
+			Uuid{u4{7016526682507414424,5719017736865221153}}
+			Uuid{u4{15450886945897626549,5033085706118802212}}
+		}
+		VarArray %ColorCPs
+		{
+			Uuid{u4{14998114709196383122,4867586227256162811}}
+			Uuid{u4{15752471098252771750,5084556718183573318}}
+			Uuid{u4{17158718192895674783,4741048116002701477}}
+		}
+		VarArray %IntensityCPs{}
+	}
+}
+o
+{
+	Uuid %id{u4{15982409893781348662,10806517445673037213}}
+	s %t{"ezSingleCurveData"}
+	u3 %v{3}
+	p
+	{
+		ColorGamma %Color{u1{148,216,45,255}}
+		VarArray %ControlPoints{}
+	}
+}
+o
+{
+	Uuid %id{u4{7388308799371907448,11310380578263118462}}
+	s %t{"ezSingleCurveData"}
+	u3 %v{3}
+	p
+	{
+		ColorGamma %Color{u1{148,216,45,255}}
+		VarArray %ControlPoints{}
+	}
+}
+o
+{
+	Uuid %id{u4{2803707151009555738,13103241290204881924}}
+	s %t{"ezColorGradient"}
+	u3 %v{1}
+	p
+	{
+		VarArray %AlphaCPs
+		{
+			Uuid{u4{15305798652990992512,5602451644510887965}}
+			Uuid{u4{4180806831189130650,4754048968719361061}}
+			Uuid{u4{107436805383807367,5172788235036280589}}
+		}
+		VarArray %ColorCPs
+		{
+			Uuid{u4{15743111871522734216,5607831382060136171}}
+			Uuid{u4{7990562829658407048,5237141446171806928}}
+			Uuid{u4{11669582745007846557,5626282980552941593}}
+		}
+		VarArray %IntensityCPs{}
+	}
+}
+o
+{
+	Uuid %id{u4{336021023325843314,17707177250502088595}}
+	s %t{"ezSingleCurveData"}
+	u3 %v{3}
+	p
+	{
+		ColorGamma %Color{u1{148,216,45,255}}
+		VarArray %ControlPoints{}
+	}
+}
+}
+Types
+{
+o
+{
+	Uuid %id{u4{13560116007119282322,433790909840599328}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezVarianceTypeBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVarianceTypeAngle"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{13838084028865601292,1217436200367583001}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleModule"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleEmitter"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{13544342280535757439,1811837779622488631}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleBehavior"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleBehavior_ColorGradient"}
+		u3 %TypeVersion{3}
+	}
+}
+o
+{
+	Uuid %id{u4{14722461902623688675,2098269905474166124}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezSingleCurveData"}
+		u3 %TypeVersion{3}
+	}
+}
+o
+{
+	Uuid %id{u4{4976983466369834828,2223514201630482789}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezCurveControlPointData"}
+		u3 %TypeVersion{5}
+	}
+}
+o
+{
+	Uuid %id{u4{3791845039774141896,2460427996612477649}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleModule"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleInitializer"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{202231826772630354,2539613828686993863}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezQuadParticleOrientation"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{5781580589670050078,2605442177858475093}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleInitializer"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleInitializer_VelocityCone"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{13216943865831982294,3766144591255929939}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezCurveTangentMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{9642160557446431799,3882896240329177378}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezVelocityChangeMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{15147521710602410338,4960047299275334667}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezGradientSource"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{9692001477283607726,5375904088218900509}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleLightingMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{5814284155980160751,5759191340344101956}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleTextureAtlasType"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14006718927935415587,6034394683520582586}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezVarianceTypeBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVarianceTypeTime"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{12703785516780773108,6102881618456950582}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleBehavior"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleBehavior_Velocity"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{17853239083303459813,6311346648076434393}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVarianceTypeBase"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{6631209941035484764,6473122775586822239}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezColorGradientIntensityCP"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{18327411855245510474,6668321287849544166}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Bitflags|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezBitflagsBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVisualizerAnchor"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{4422162140885875030,6929896200264412074}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleInitializer"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleInitializer_RandomSize"}
+		u3 %TypeVersion{3}
+	}
+}
+o
+{
+	Uuid %id{u4{11005437603101136476,7368533338987833088}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezBitflagsBase"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{6089094783765586323,8705960867921430659}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezDocumentRoot"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8760458049236453716,8881392678316352754}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezVisualizerAttribute"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezConeVisualizerAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{16010672675562525890,8910430727997280259}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezColorGradient"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14629506848506290391,9215743187228223963}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleColorGradientMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8726499908150484316,9462475157443772682}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleModule"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8078840916478088966,9541842151828418488}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleType"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleTypeQuad"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{13880744943763730395,10489507546417127904}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleSystemDescriptor"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{17733595291106647553,10998690428477627554}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezVisualizerAttribute"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezBoxVisualizerAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8232542442411480167,11197707036664281761}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleEventReaction"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14186173470447893298,11295029859976565977}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleModule"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleType"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{9604010176759229512,12868035041842190965}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezPropertyAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{9962183413658148721,13041380054301030438}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleInitializer"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleInitializer_BoxPosition"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{11544683821333473509,13087725665664107462}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleEmitter"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleEmitter_Continuous"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8583906817202161005,13363503222363463758}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezCurveSource"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{2947336711354777548,15013008608905564043}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEnumBase"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{16412282250269376247,15152311001237269853}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleTextureAtlasOrientation"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{431725564760097241,15194337309386663092}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleTypeRenderMode"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{11865876834188315823,15210804416090839434}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleInitializer"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleInitializer_RandomRotationSpeed"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{16364962939148342792,15354168731974951378}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleEffectDescriptor"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{11071188783797134895,15407408096802728321}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezColorGradientColorCP"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14056433935736054780,15582280626501580933}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleBehavior"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleBehavior_SizeCurve"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{14844053051207064143,16008871343450362328}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezVarianceTypeBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVarianceTypeFloat"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{10433892369751821897,16224728511989417076}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleBehavior"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleBehavior_Gravity"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{18075037991921780250,16373560435556338007}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezPropertyAttribute"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezVisualizerAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{16441550122640761371,16561273654644519364}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Abstract|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezParticleModule"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezParticleBehavior"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14469700887475489738,16951777026318265606}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezBasisAxis"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{6447122151843742996,17608929579605804179}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezColorGradientAlphaCP"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{983387834180907111,17935407260904399048}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezReflectedClass"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{15851140878563963282,17985324240662489411}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"ezEditorPluginParticle"}
+		VarArray %Properties{}
+		s %TypeName{"ezEffectInvisibleUpdateRate"}
+		u3 %TypeVersion{1}
+	}
+}
+}

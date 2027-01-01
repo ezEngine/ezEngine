@@ -1,0 +1,40 @@
+// First pass of a step: chooses the time step from the fastest wave of the last one and empties the list of tiles.
+
+[PLATFORMS]
+VULKAN
+
+[PERMUTATIONS]
+
+[COMPUTESHADER]
+
+#include "RiverBake.h"
+
+RWStructuredBuffer<ezRiverBakeControl> Control BIND_GROUP(BG_FRAME);
+RWByteAddressBuffer TileDispatch BIND_GROUP(BG_FRAME);
+
+[numthreads(1, 1, 1)]
+void main()
+{
+  ezRiverBakeControl c = Control[0];
+  if (GET_PUSH_CONSTANT(ezRiverBakePass, RunTime) > 0)
+    c.TimeLeft = GET_PUSH_CONSTANT(ezRiverBakePass, RunTime);
+  if (GET_PUSH_CONSTANT(ezRiverBakePass, FirstStep) != 0)
+  {
+    c.Elapsed = 0;
+    c.Steps = 0;
+    c.TileUpdates = 0;
+    c.Samples = 0;
+  }
+
+  c.TimeStep = 0;
+  if (c.TimeLeft > 0)
+  {
+    c.TimeStep = min(c.TimeLeft, Cfl * CellSize / max(asfloat(c.FastestWave), SlowestWave));
+    c.TimeLeft -= c.TimeStep;
+    c.Elapsed += c.TimeStep;
+    c.Steps += 1;
+    c.FastestWave = 0;
+  }
+  Control[0] = c;
+  TileDispatch.Store3(0, uint3(0, 1, 1));
+}

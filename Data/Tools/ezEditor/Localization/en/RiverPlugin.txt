@@ -1,0 +1,26 @@
+# Component Types
+
+ezRiverComponent;River
+ezRiverInflowComponent;River Inflow
+ezRiverOutflowComponent;River Outflow
+ezRiverWaterfallComponent;River Waterfall
+
+# Properties
+
+ezRiverComponent::Extents;Extents;The simulated area. The box is aligned to the world axes, rotating the object has no effect.
+ezRiverComponent::CellSize;Cell Size;Resolution of the simulation. Obstacles should be several cells wide.
+ezRiverComponent::Roughness;Roughness;Manning coefficient of the bed. 0.03 for gravel, 0.05 for many stones. Rough beds slow the water down and raise its level.
+ezRiverComponent::SettleTime;Settle Time;Longest simulated time until the flow has to be steady.
+ezRiverComponent::AverageTime;Average Time;Simulated time over which the steady flow is averaged.
+ezRiverComponent::MeshError;Mesh Error;How far the simplified surface may be off the simulation. Smaller values give more triangles.
+ezRiverComponent::GroundTags;Ground Tags;Objects with one of these tags, and their children, are the ground. Their render meshes are used. Without any ground the river cannot be baked.
+ezRiverComponent::IncludeTags;Include Tags;Obstacles with one of these tags are used with their render mesh instead of their collision mesh.
+ezRiverComponent::ExcludeTags;Exclude Tags;Objects with one of these tags, and their children, are ignored.
+ezRiverComponent::ShowFlow;Show Flow;Draws the depth and the velocity of the water.
+ezRiverComponent::RiverFile;River File;The file with the result of the last bake. It is in the '_data' folder next to the scene.
+ezRiverComponent::ResultInfo;Result;Statistics of the last bake.
+ezRiverInflowComponent::Extents;Extents;Water appears inside this box and moves along the X axis of the object.
+ezRiverInflowComponent::Discharge;Discharge;How much water flows in here. A river with several inflows carries the sum of them.
+ezRiverInflowComponent::Speed;Speed;How fast the added water moves.
+ezRiverOutflowComponent::KeepWaterLevel;Keep Water Level;On: the water level stays at the height of this object, as in a lake. Off: the water leaves as over a weir.
+ezRiverWaterfallComponent::Width;Width;Width of the falls, across the X axis of the object.

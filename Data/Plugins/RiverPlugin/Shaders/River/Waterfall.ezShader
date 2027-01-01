@@ -1,0 +1,236 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+
+BLEND_MODE
+RENDER_PASS
+SHADING_MODE
+TWO_SIDED
+FLIP_WINDING
+FORWARD_PASS_WRITE_DEPTH
+MSAA
+CAMERA_MODE
+SHADING_QUALITY
+VERTEX_SKINNING
+
+[MATERIALPARAMETER]
+
+Permutation BLEND_MODE;
+Permutation SHADING_MODE;
+Permutation TWO_SIDED;
+
+Texture2D FoamTexture;
+
+Color FoamColor @Default(Color(0.5, 0.54, 0.55));
+Color WaterColor @Default(Color(0.05, 0.11, 0.08)); // the smooth sheet at the lip
+float Width @Default(9.0);       // metres across (UV0.x 0..1)
+float LipSpeed @Default(2.0);    // m/s of the water as it leaves the lip
+float Coverage @Default(1.0);   // how much water: scales the opacity
+
+[MATERIALCONFIG]
+
+#include <Shaders/Materials/MaterialConfig.h>
+
+[RENDERSTATE]
+
+#include <Shaders/Materials/MaterialState.h>
+
+[MATERIALCONSTANTS]
+
+COLOR4F(FoamColor);
+COLOR4F(WaterColor);
+FLOAT1(Width);
+FLOAT1(LipSpeed);
+FLOAT1(Coverage);
+
+[SHADER]
+
+#define USE_NORMAL
+#define USE_TEXCOORD0
+#define USE_WORLDPOS
+#define USE_DATAOFFSETS
+
+[VERTEXSHADER]
+
+#include <Shaders/Materials/MaterialVertexShader.h>
+
+VS_OUT main(VS_IN Input)
+{
+  return FillVertexData(Input);
+}
+
+[PIXELSHADER]
+
+#include <Shaders/River/RiverWaterCommon.h>
+
+Texture2D FoamTexture BIND_GROUP(BG_MATERIAL);
+SamplerState FoamTexture_AutoSampler BIND_GROUP(BG_MATERIAL);
+
+#if RENDER_PASS == RENDER_PASS_FORWARD || RENDER_PASS == RENDER_PASS_EDITOR
+
+// Falling packets of water, 0..1: a round head and a tail that thins out upwards, like an arrow head. 'p' is in cells,
+// y grows downwards (with the time of fall).
+float Packets(float2 p, float seed)
+{
+  const float2 cell = floor(p - float2(0.5, 0.0));
+  float value = 0.0;
+  [unroll] for (int ix = 0; ix < 2; ++ix)
+  {
+    [unroll] for (int iy = -1; iy < 3; ++iy)
+    {
+      const float2 c = cell + float2(ix, iy);
+      // the pattern repeats after 64 cells, which keeps the hash away from large numbers
+      const float2 id = float2(c.x, c.y - 64.0 * floor(c.y / 64.0)) + seed;
+      const float2 jitter = float2(WaterHash(id), WaterHash(id + 19.7));
+      const float2 head = c + 0.15 + 0.7 * jitter;
+      const float dx = p.x - head.x;
+      const float up = head.y - p.y;
+      const float r = up < 0.0 ? length(float2(dx, up * 1.8)) : length(float2(dx * (1.0 + up * 1.3), up * 0.42));
+      value = max(value, saturate(1.0 - r / (0.35 + 0.35 * WaterHash(id + 7.3))));
+    }
+  }
+  return value;
+}
+
+float4 ShadeFall()
+{
+  const float3 worldPos = G.Input.WorldPosition;
+  const float3 screenPos = G.Input.Position.xyw;
+  const float3 toCam = GetCameraPosition() - worldPos;
+  const float3 V = normalize(toCam);
+  float3 N = normalize(G.Input.Normal);
+  if (dot(N, V) < 0.0)
+    N = -N;
+
+  const float2 uv = G.Input.TexCoord0;
+  const int layer = int(floor(uv.x * 0.5 + 0.001)); // 0 main sheet, 1 inner, 2 outer, 3 wet rock
+  const float a = uv.x - 2.0 * layer;
+  const float drop = uv.y;
+  const float width = GetMaterialData(Width);
+  const float across = a * width;
+  const float aboveFoot = worldPos.z - TransformToPosition(GetInstanceData().ObjectToWorld).z;
+  const float sceneDepth = SampleSceneDepth(screenPos.xy);
+  const float soft = saturate((sceneDepth - screenPos.z) * 3.0);
+  const WaterSun sun = GetWaterSun(worldPos + N * 0.15, screenPos);
+
+  if (layer == 3)
+  {
+    // the rock the water keeps wet: darker and a little glossy
+    const float ragged = WaterNoise(float2(across * 0.9, drop * 0.8)) + 0.5 * WaterNoise(float2(across * 3.1, drop * 1.9));
+    const float sideways = abs(a - 0.5) * 2.0;
+    const float wet = (1.0 - smoothstep(0.45, 1.0, sideways + (ragged - 0.75) * 0.45)) * smoothstep(0.2, 1.6, drop + ragged);
+    const float2 screenUV = screenPos.xy * ViewportSize.zw;
+    const float3 rock = SceneColor.SampleLevel(SceneColorSampler, float3(screenUV, s_ActiveCameraEyeIndex), 0.0).rgb;
+    const float streak = FoamTexture.Sample(FoamTexture_AutoSampler, float2(drop * 0.09 - WrapSafeRate(0.12, 1.0) * GlobalTime, across * 0.45)).b;
+    const float3 color = max(lerp(GetLuminance(rock).xxx, rock, 1.2), 0.0) * 0.36 + sun.sky * 0.022 * smoothstep(0.55, 1.0, streak);
+    return float4(color, wet * 0.93 * saturate((sceneDepth - screenPos.z) * 8.0 + 0.3));
+  }
+
+  // Time the water needs from the lip to here. A pattern over (time now - that) falls and accelerates like the water.
+  const float v0 = max(GetMaterialData(LipSpeed), 0.1);
+  const float fallTime = drop > 0.0 ? (sqrt(v0 * v0 + 19.62 * drop) - v0) / 9.81 : drop / v0;
+  const float speed = layer == 0 ? 1.0 : (layer == 1 ? 0.82 : 1.13);
+  // tongues: neighbouring parts of the sheet run ahead of each other
+  const float lead = (WaterNoise(float2(across * 1.9 + layer * 11.0, 0.5)) - 0.5) * 0.3 + (WaterNoise(float2(across * 6.0, 3.5 + layer)) - 0.5) * 0.09;
+  const float wobble = (WaterNoise(float2(across * 0.8, fallTime * 4.0 - GlobalTime * WrapSafeRate(1.3, 1.0))) - 0.5) * 0.45 * saturate(drop * 0.2);
+  const float x = across + wobble;
+  const float tau = fallTime - GlobalTime * WrapSafeRate(speed, 1.0) - lead * saturate(drop * 0.5);
+
+#define FALL_NOISE(acrossTile, rate, shift) \
+  FoamTexture.Sample(FoamTexture_AutoSampler, float2(tau * (rate) + (shift), x / (acrossTile) + (shift) * 1.7))
+  // b = noise stretched along u: u runs along the fall
+  const float strands = FALL_NOISE(2.6, 0.7, 0.37).b;
+  const float fine = FALL_NOISE(0.9, 1.9, 0.71).b;
+  const float grain = FALL_NOISE(1.1, 2.7, 0.13).a;
+  const float lace = FALL_NOISE(1.7, 1.4, 0.55).r;
+#undef FALL_NOISE
+
+  // Glass at the lip, white further down. The border between them hangs down in long uneven tongues.
+  const float tongue = WaterNoise(float2(x * 1.3 + layer * 3.0, tau * 0.7)) * 1.5 + WaterNoise(float2(x * 3.9, tau * 1.9 + layer)) * 0.7;
+  const float fallen = drop - tongue;                       // how far below this tongue's own start
+  const float aerated = smoothstep(-0.35, 1.5, fallen);     // glass -> white over about 2 m
+  const float broken = smoothstep(0.6, 4.5, fallen + (layer == 0 ? 0.0 : 1.5));
+  float packets = 0.0;
+  [branch] if (drop > 0.3)
+  {
+    packets = max(Packets(float2(x * 1.15, tau * 2.8), 3.0 + layer * 31.0) * 1.2, Packets(float2(x * 3.1, tau * 6.5), 17.0 + layer * 13.0) * 0.85);
+  }
+  const float foot = 1.0 - smoothstep(0.2, 2.8, aboveFoot);
+  // clumps of water, round rather than drawn into hairs: the dense cores and the thin places between them
+  const float clump = WaterNoise(float2(x * 1.7 + layer * 7.0, tau * 2.4)) * 0.5 + WaterNoise(float2(x * 4.3, tau * 6.0)) * 0.3 +
+                      WaterNoise(float2(x * 10.0, tau * 13.0)) * 0.2;
+  const float whiteSheet = smoothstep(0.42, 0.8, clump * 0.6 + lace * 0.25 + strands * 0.15) * 0.85;
+  float whiteBroken = saturate(packets * 1.5 - 0.2 + (clump - 0.5) * 1.3 + (grain - 0.6) * 0.6 + (lace - 0.6) * 0.4);
+  whiteBroken = saturate(whiteBroken + foot * (0.25 + 0.7 * lace + 0.3 * grain));
+  float white = lerp(whiteSheet, whiteBroken, broken) * aerated;
+
+  // soft, ragged sides
+  const float side = min(a, 1.0 - a) * width;
+  const float ragged = WaterNoise(float2(side * 0.7 + layer * 5.0, tau * 5.0)) * 0.65 + WaterNoise(float2(side * 2.3, tau * 11.0)) * 0.35;
+  const float edge = smoothstep(0.0, 0.5 + 0.7 * broken, side - (ragged - 0.3) * (0.3 + 1.7 * broken));
+  white *= edge;
+
+  if (layer == 1)
+    white *= 0.9 * smoothstep(0.8, 2.5, drop);
+  else if (layer == 2)
+    white *= 0.8 * smoothstep(1.2, 3.5, drop);
+
+  // --- the glass: all but colourless, what one sees of it are moving streaks of mirrored sky and, where it is thick,
+  // a little green. Behind the lip it thins out upstream into the river bed.
+  float thick = edge * (layer == 0 ? 1.0 : 0.0) * (1.0 - broken);
+  if (drop <= 0.0)
+    thick *= smoothstep(-4.8, -1.0, drop + (lace - 0.5) * 1.5);
+  const float3 rippled = normalize(N + float3(strands - 0.5, 0.0, fine - 0.5) * 0.45);
+  const float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(rippled, V)), 5.0);
+  const float streaks = smoothstep(0.56, 0.86, strands * 0.55 + fine * 0.45);
+  // seen from below the lip mirrors the dark gorge and pool, not the sky
+  const float skyward = smoothstep(-0.15, 0.35, reflect(-V, rippled).z);
+  const float mirror = saturate((min(fresnel, 0.3) * lerp(0.35, 1.0, skyward) + streaks * 0.16) * thick);
+  // on the flat water behind the lip the mirror is faint, the bed shows through
+  const float shelfFade = lerp(0.5, 1.0, smoothstep(-0.3, 1.4, drop));
+  const float tint = 0.13 * thick * smoothstep(0.0, 1.0, side);
+  const float water = saturate(mirror * shelfFade + tint);
+  const float3 H = normalize(V + sun.direction);
+  const float3 gloss = sun.color * min(pow(saturate(dot(rippled, H)), 180.0) * 1.2, 0.8);
+
+  const float wrap = saturate(dot(N, sun.direction) * 0.5 + 0.5);
+  const float back = pow(saturate(dot(-V, sun.direction)), 4.0);
+  const float3 light = sun.color * ((wrap * 0.6 + back * 0.5) / PI) + sun.sky + WaterLocalLights(worldPos, N, screenPos);
+  // dense cores are bright, thin spray between them is grey and lets the rock show
+  const float core = smoothstep(0.3, 0.75, clump);
+  const float3 foam = GetMaterialData(FoamColor).rgb * light * (0.45 + 0.65 * core + 0.3 * grain * core + 0.15 * packets) * (layer == 1 ? 0.7 : 1.0);
+  white *= lerp(0.5, 1.0, max(core, foot));
+  const float3 glass = (GetMaterialData(WaterColor).rgb * light * 1.6 * tint + (sun.sky * lerp(0.45, 1.3, max(skyward, streaks * 0.6)) + gloss) * mirror * shelfFade) / max(water, 1e-4);
+
+  white = saturate(white);
+  const float cover = saturate(water + white * (1.0 - water));
+  const float3 color = (glass * water * (1.0 - white) + foam * white) / max(water * (1.0 - white) + white, 1e-4);
+  float alpha = saturate(cover * GetMaterialData(Coverage)) * soft;
+  alpha *= smoothstep(-0.25, 0.25, aboveFoot);
+  return float4(CalculateAndApplyFog(color, worldPos), alpha);
+}
+
+#endif
+
+#if RENDER_PASS == RENDER_PASS_DEPTH_ONLY
+void main(PS_IN Input)
+{
+}
+#else
+float4 main(PS_IN Input) : SV_Target
+{
+#  if CAMERA_MODE == CAMERA_MODE_STEREO
+  s_ActiveCameraEyeIndex = Input.RenderTargetArrayIndex;
+#  endif
+  G.Input = Input;
+
+#  if RENDER_PASS == RENDER_PASS_FORWARD || RENDER_PASS == RENDER_PASS_EDITOR
+  return ShadeFall();
+#  elif RENDER_PASS == RENDER_PASS_WIREFRAME
+  return float4(0.2, 0.5, 0.8, 1.0);
+#  else
+  return WaterPickingColor();
+#  endif
+}
+#endif

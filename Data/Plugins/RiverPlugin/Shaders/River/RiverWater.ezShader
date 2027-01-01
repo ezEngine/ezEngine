@@ -1,0 +1,932 @@
+[PLATFORMS]
+ALL
+
+[PERMUTATIONS]
+
+BLEND_MODE
+RENDER_PASS
+SHADING_MODE
+TWO_SIDED
+FLIP_WINDING
+FORWARD_PASS_WRITE_DEPTH
+MSAA
+CAMERA_MODE
+SHADING_QUALITY
+VERTEX_SKINNING
+
+[MATERIALPARAMETER]
+
+Permutation BLEND_MODE;
+Permutation SHADING_MODE;
+Permutation TWO_SIDED;
+
+Texture2D WaveTexture;
+Texture2D FoamLevels;     // the foam on simulated water of four strengths of turbulence
+Texture2D TurbulenceMild; // its surface: slope and height
+Texture2D TurbulenceWild;
+Texture2D FoamBubbles;  // the foam from close up: what stays when it thins out, brightness, slope
+Texture2D RippleTexture;
+Texture2D WaterfallTexture;
+
+float3 Absorption @Default(float3(0.44, 0.2, 0.36)); // per metre of water: red goes first
+Color ScatterColor @Default(Color(0.02, 0.025, 0.011)); // what the suspended sediment sends back
+Color FoamColor @Default(Color(0.5, 0.53, 0.52));
+float WaveStrength @Default(1.0);
+float FlowSpeed @Default(1.0);
+float StandingWaves @Default(1.0);
+float FoamAmount @Default(1.0);
+float ShoreWidth @Default(0.09);       // depth of the water in which the shore line of foam lies
+float Refraction @Default(1.0);
+float ReflectionStrength @Default(1.0);
+float RayCount @Default(40.0);         // steps of the screen space reflection, 0 = sky and probes only
+float RippleCount @Default(0.0);       // entries of RippleTexture (32 x 1): x, y, age in s, strength
+float Caustics @Default(1.0);
+float WaterfallCount @Default(0.0);    // waterfalls in WaterfallTexture, both are set by the river
+float2 FlowDirection @Default(float2(0.0, 1.0)); // mean direction of the current, set by the river
+float Detail @Default(1.0);            // 0 = the cheap step: no caustics, capillary waves, boils and foam shading
+
+[MATERIALCONFIG]
+
+#include <Shaders/Materials/MaterialConfig.h>
+
+[RENDERSTATE]
+
+#include <Shaders/Materials/MaterialState.h>
+
+[MATERIALCONSTANTS]
+
+FLOAT3(Absorption);
+COLOR4F(ScatterColor);
+COLOR4F(FoamColor);
+FLOAT1(WaveStrength);
+FLOAT1(FlowSpeed);
+FLOAT1(StandingWaves);
+FLOAT1(FoamAmount);
+FLOAT1(ShoreWidth);
+FLOAT1(Refraction);
+FLOAT1(ReflectionStrength);
+FLOAT1(RayCount);
+FLOAT1(RippleCount);
+FLOAT1(Caustics);
+FLOAT1(WaterfallCount);
+FLOAT1(Detail);
+FLOAT2(FlowDirection);
+
+[SHADER]
+
+#define USE_NORMAL
+// The vertices know the flow, see ezRiverVertex and ezRiverBaking::BuildMesh():
+//   TexCoord0  the current averaged over 2 m, m/s
+//   TexCoord1  shear 0..1, acceleration along the current (m/s per metre)
+//   Color0     velocity x, y (m/s), depth (m, below 0 on land), turbulence 0..1
+//   Color1     foam 0..1 made here or upstream, swell in front of obstacles (m), wake 0..1: seams of the current along stones
+#define USE_TEXCOORD0
+#define USE_TEXCOORD1
+#define USE_COLOR0
+#define USE_COLOR1
+#define USE_WORLDPOS
+#define USE_DATAOFFSETS
+
+[VERTEXSHADER]
+
+#include <Shaders/Materials/MaterialVertexShader.h>
+#include <Shaders/River/RiverWaterFlow.h>
+#include <Shaders/River/RiverWaterfalls.h>
+
+VS_OUT main(VS_IN Input)
+{
+  VS_OUT Output = FillVertexData(Input);
+
+  const float4 flow = Input.Color0;
+  const float2 velocity = flow.xy * GetMaterialData(FlowSpeed);
+  const float speed = length(velocity);
+  float height = GetStandingWave(Output.WorldPosition.xy, velocity, GetMaterialData(FlowDirection), flow.b, GlobalTime, GetMaterialData(StandingWaves)).height;
+
+  // water piles up where it runs against a boulder
+  height += Input.Color1.g;
+
+  const float broken = smoothstep(0.55, 0.95, flow.a) * saturate(flow.b * 4.0);
+  if (broken > 0.0)
+  {
+    const float2 q = Output.WorldPosition.xy * 1.3;
+    const float t = GlobalTime * WrapSafeAngularFrequency(5.0);
+    height += 0.05 * broken * (sin(q.x * 2.1 + t + WaterNoise(q) * 6.0) * sin(q.y * 1.7 - t * 1.3) + WaterNoise(q * 1.7 + float2(sin(t), cos(t)) * 0.4) - 0.3);
+  }
+
+  // the churned water at the foot of falls heaves
+  float heave = 0;
+  const int waterfalls = GetWaterfallCount();
+  for (int i = 0; i < waterfalls; ++i)
+  {
+    const Waterfall fall = GetWaterfall(i, Output.WorldPosition.xy);
+    heave = max(heave, fall.strength * (1.0 - smoothstep(0.6, 4.0, fall.range)));
+  }
+  if (heave > 0.0)
+  {
+    const float2 p = Output.WorldPosition.xy;
+    const float t = GlobalTime * WrapSafeRate(1.4, 1.0);
+    const float n = WaterNoise(p * 1.4 + float2(t * 2.0, t * 3.0)) + WaterNoise(p * 1.9 - float2(t * 3.0, t));
+    height += heave * (n - 0.65) * 0.3;
+  }
+
+  // Lifted along the view ray: every pixel then gets the flow of the place where its ray meets the true surface. Close
+  // above the water that would pull the surface into the camera, there it goes straight up.
+  Output.WorldPosition.z += height;
+  const float3 toCamera = GetCameraPosition() - Output.WorldPosition;
+  const float along = toCamera.z > 0.0 ? min(WATER_LIFT / toCamera.z, 0.5) * smoothstep(0.0, 0.3, toCamera.z) : 0.0;
+  Output.WorldPosition += toCamera * along;
+  Output.WorldPosition.z += WATER_LIFT - toCamera.z * along;
+  Output.Position = mul(GetWorldToScreenMatrix(), float4(Output.WorldPosition, 1.0));
+  Output.Position.z = SelectFarthestDeviceDepth(Output.Position.z, MaxZValue);
+  return Output;
+}
+
+[PIXELSHADER]
+
+#include <Shaders/River/RiverWaterCommon.h>
+
+Texture2D WaveTexture BIND_GROUP(BG_MATERIAL);
+SamplerState WaveTexture_AutoSampler BIND_GROUP(BG_MATERIAL);
+Texture2D FoamLevels BIND_GROUP(BG_MATERIAL);
+SamplerState FoamLevels_AutoSampler BIND_GROUP(BG_MATERIAL);
+Texture2D TurbulenceMild BIND_GROUP(BG_MATERIAL);
+SamplerState TurbulenceMild_AutoSampler BIND_GROUP(BG_MATERIAL);
+Texture2D TurbulenceWild BIND_GROUP(BG_MATERIAL);
+SamplerState TurbulenceWild_AutoSampler BIND_GROUP(BG_MATERIAL);
+Texture2D FoamBubbles BIND_GROUP(BG_MATERIAL);
+SamplerState FoamBubbles_AutoSampler BIND_GROUP(BG_MATERIAL);
+Texture2D RippleTexture BIND_GROUP(BG_MATERIAL);
+#include <Shaders/River/RiverWaterfalls.h>
+
+#if RENDER_PASS == RENDER_PASS_FORWARD || RENDER_PASS == RENDER_PASS_EDITOR
+
+float2 Rotate(float2 v, float2 r) { return float2(v.x * r.x - v.y * r.y, v.x * r.y + v.y * r.x); }
+
+// Advection with the flow in two phases half a period apart, each jumps to another place while it is invisible.
+// 'timing' staggers the phases from place to place, so that the river never changes all at once.
+struct FlowPhases
+{
+  float2 offsetA, offsetB; // metres
+  float weightA, weightB;
+};
+
+FlowPhases GetPhases(float2 velocity, float rate, float timing, float seed)
+{
+  FlowPhases p;
+  const float t = GlobalTime * rate + timing; // rate * 1000 has to be a multiple of 100
+  const float fa = frac(t);
+  const float fb = frac(t + 0.5);
+  const float ca = fmod(floor(t), 100.0);
+  const float cb = fmod(floor(t + 0.5), 100.0);
+  p.weightA = 1.0 - abs(2.0 * fa - 1.0);
+  p.weightB = 1.0 - p.weightA;
+  p.offsetA = -velocity * ((fa - 0.5) / rate) + 37.0 * float2(WaterHash(float2(ca, seed)), WaterHash(float2(seed + 7.0, ca)));
+  p.offsetB = -velocity * ((fb - 0.5) / rate) + 37.0 * float2(WaterHash(float2(cb, seed + 3.0)), WaterHash(float2(seed + 11.0, cb)));
+  return p;
+}
+
+// Slope of one layer of waves: 'tile' metres, turned by 'rot' against repetition, drifting with the wind.
+// 'amplitude' is the rms slope. What the mip filtering averages away of it is added to 'variance' and becomes roughness,
+// so that far water neither sparkles nor turns into a mirror.
+// The blend of the phases keeps the variance, otherwise the waves would flatten out between them.
+// A macro, the SPIR-V compiler cannot legalize textures passed as arguments.
+#define WAVE_LAYER(tile, rot, drift, phases, amplitude)                                                                      \
+  {                                                                                                                          \
+    const float2 r_ = (rot);                                                                                                 \
+    const float2 scroll_ = WrapSafeRate((drift) / (tile), 1.0) * GlobalTime;                                                  \
+    const float2 gx_ = Rotate(dpx, r_) / (tile);                                                                             \
+    const float2 gy_ = Rotate(dpy, r_) / (tile);                                                                             \
+    const float2 a_ = WaveTexture.SampleGrad(WaveTexture_AutoSampler, Rotate(surf.xy + phases.offsetA, r_) / (tile)-scroll_, gx_, gy_).rg;      \
+    const float2 b_ = WaveTexture.SampleGrad(WaveTexture_AutoSampler, Rotate(surf.xy + phases.offsetB, r_) / (tile)-scroll_ + 0.5, gx_, gy_).rg; \
+    const float2 s_ = ((a_ * 2.0 - 1.0) * phases.weightA + (b_ * 2.0 - 1.0) * phases.weightB) *                               \
+                      (3.0 / sqrt(phases.weightA * phases.weightA + phases.weightB * phases.weightB));                        \
+    const float amp_ = (amplitude);                                                                                          \
+    slope += Rotate(s_, float2(r_.x, -r_.y)) * amp_;                                                                         \
+    variance += 2.0 * amp_ * amp_ * smoothstep(0.0, 1.0, footprint * 12.0 / (tile) - 0.2);                                   \
+  }
+
+// Phases that differ smoothly from place to place renew the foam in a front that runs through the river. Foam therefore comes in
+// patches without order: each is carried along as a whole and renewed at a time of its own, and blends into its neighbours.
+struct FlowPatches
+{
+  float2 offset[6]; // metres, two phases of each of the three patches around this point
+  float weight[6];  // 1 in total
+  float fresh[6];   // 1 in the middle of its life, where it is not distorted, 0 at both ends
+};
+
+#define PATCH_SIZE 2.2 // metres
+
+// 'minRate' is that of the longest living patches, others are up to 0.2 faster
+FlowPatches GetPatches(float2 pos, float2 velocity, float minRate, float seed)
+{
+  // a grid of triangles, bent so that it does not show
+  float2 q = pos / PATCH_SIZE + seed * 3.7;
+  q += float2(WaterNoise(q * 1.7), WaterNoise(q * 1.7 + 31.0)) * 0.6;
+  const float2 skewed = float2(q.x - 0.57735 * q.y, 1.1547 * q.y);
+  const float2 cell = floor(skewed);
+  const float2 f = skewed - cell;
+  const bool upper = f.x + f.y > 1.0;
+  const float2 corners[3] = {cell + (upper ? float2(1, 1) : float2(0, 0)), cell + float2(1, 0), cell + float2(0, 1)};
+  float3 near = upper ? float3(f.x + f.y - 1.0, 1.0 - f.y, 1.0 - f.x) : float3(1.0 - f.x - f.y, f.x, f.y);
+  near = near * near * near;
+  near /= near.x + near.y + near.z;
+
+  FlowPatches patches;
+  [unroll] for (int i = 0; i < 3; ++i)
+  {
+    const int2 id = int2(corners[i]);
+    // like GetPhases(), but some patches live shorter than others, so that there is no common beat
+    const float3 random = WaterHash3(int3(id, int(seed)));
+    const float rate = minRate + 0.1 * floor(random.x * 3.0); // rate * 1000 has to be a multiple of 100
+    const float t = GlobalTime * rate + random.z;
+    const float2 age = frac(float2(t, t + 0.5));
+    const int2 cycle = int2(fmod(floor(float2(t, t + 0.5)), 100.0));
+    patches.offset[i * 2] = -velocity * ((age.x - 0.5) / rate) + 37.0 * WaterHash3(int3(id, cycle.x * 64 + int(seed) + 16)).xy;
+    patches.offset[i * 2 + 1] = -velocity * ((age.y - 0.5) / rate) + 37.0 * WaterHash3(int3(id, cycle.y * 64 + int(seed) + 32)).xy;
+    const float weightA = 0.5 - 0.5 * cos(age.x * 2.0 * PI);
+    patches.fresh[i * 2] = weightA;
+    patches.fresh[i * 2 + 1] = 1.0 - weightA;
+    patches.weight[i * 2] = weightA * near[i];
+    patches.weight[i * 2 + 1] = (1.0 - weightA) * near[i];
+  }
+  return patches;
+}
+
+#define PATCH_MIN 0.03 // patches with less weight are left out
+
+#define FOAM_TILE 4.6 // metres
+#define BUBBLE_TILE 2.4
+#define THREAD_TILE 1.2
+#define THREAD_RELIEF 0.3
+#define THREAD_LAYERS 3
+#define THREAD_RATE 0.2 // of the layers per second, has to be a multiple of 0.1
+#define THREAD_CELL 0.35 // metres, threads further apart than this come and go independently
+
+// How visible the threads at 'pos' of a layer are. Each one fades in and out slowly during two thirds of the life of its layer
+// and starts at a time of its own within the first third. So all layers together show the same amount of them at any time.
+float ThreadLife(float2 pos, float age, int layer)
+{
+  const float2 q = pos / THREAD_CELL;
+  const int2 cell = int2(floor(q));
+  const float2 f = smoothstep(0.0, 1.0, frac(q));
+  const float4 start = float4(WaterHash3(int3(cell, layer)).x, WaterHash3(int3(cell + int2(1, 0), layer)).x,
+                              WaterHash3(int3(cell + int2(0, 1), layer)).x, WaterHash3(int3(cell + int2(1, 1), layer)).x) / 3.0;
+  const float4 life = 0.5 - 0.5 * cos(saturate((age - start) * 1.5) * 2.0 * PI);
+  return lerp(lerp(life.x, life.y, f.x), lerp(life.z, life.w, f.x), f.y);
+}
+
+// the foam at a coverage of 0..1 out of the four levels of FoamLevels
+float FoamAt(float4 levels, float coverage)
+{
+  const float x = coverage * 4.0;
+  return dot(levels, saturate(float4(1.0 - abs(x - 1.0), 1.0 - abs(x - 2.0), 1.0 - abs(x - 3.0), x - 3.0)));
+}
+
+// slope and height of the churned up water, from the simulation the foam comes from
+float3 ReliefAt(float2 uv, float2 gx, float2 gy, bool boils)
+{
+  float3 r;
+  [branch] if (boils)
+    r = TurbulenceWild.SampleGrad(TurbulenceWild_AutoSampler, uv, gx, gy).rgb;
+  else
+    r = TurbulenceMild.SampleGrad(TurbulenceMild_AutoSampler, uv, gx, gy).rgb;
+  return r * 2.0 - 1.0;
+}
+
+struct FoamLayer
+{
+  float foam;
+  float3 relief;  // slope, height
+  float towards;  // height gained on the way to the sun
+  float bubbles;  // brightness of the single bubbles, 0.5 on average
+};
+
+// 'near' is how much of the bubbles can be seen
+FoamLayer GetFoam(float2 pos, float2 dpx, float2 dpy, float coverage, float near, float footprint, float3 toSunDir, bool boils, FlowPatches p)
+{
+  FoamLayer l;
+  const float2 gx = dpx / FOAM_TILE;
+  const float2 gy = dpy / FOAM_TILE;
+  const float2 toSun = toSunDir.xy / max(toSunDir.z, 0.3) * (0.07 / FOAM_TILE);
+  const float2 turn = float2(0.8, 0.6);
+  const float2 qx = Rotate(dpx, turn) / BUBBLE_TILE;
+  const float2 qy = Rotate(dpy, turn) / BUBBLE_TILE;
+  const float soft = lerp(0.12, 0.5, smoothstep(0.004, 0.035, footprint));
+  float gaps = 1.0; // what no pattern covers
+  float total = 1e-4;
+  [unroll] for (int k = 0; k < 6; ++k)
+    total += max(p.weight[k] - PATCH_MIN, 0.0);
+  total = 1.0 / total;
+  float squares = 1e-4;
+  float sunward = 0.0;
+  float2 dents = float2(0, 0);
+  l.relief = float3(0, 0, 0);
+  l.bubbles = 0.5;
+  [unroll] for (int i = 0; i < 6; ++i)
+  {
+    const float w = max(p.weight[i] - PATCH_MIN, 0.0);
+    [branch] if (w > 0.0)
+    {
+      const float2 at = pos + p.offset[i];
+      const float2 uv = at / FOAM_TILE;
+      // A pattern does not turn transparent when its time is over, it dissolves: its foam opens into ever thinner lace while
+      // that of the next one grows. With these shares of the coverage all of them together cover the same at any time.
+      const float part = 1.0 - pow(1.0 - min(coverage, 0.98), w * total);
+      float f = FoamAt(FoamLevels.SampleGrad(FoamLevels_AutoSampler, uv, gx, gy), part) * smoothstep(0.0, 0.04, part);
+      squares += w * w;
+      l.relief += ReliefAt(uv, gx, gy, boils) * w;
+      [branch] if (near > 0.0)
+        sunward += ReliefAt(uv + toSun, gx, gy, boils).z * w;
+      // From close up foam is bubbles: they decide where thinning foam opens first and what stays, the walls between them.
+      [branch] if (near * f > 0.002)
+      {
+        const float4 b = FoamBubbles.SampleGrad(FoamBubbles_AutoSampler, Rotate(at, turn) / BUBBLE_TILE, qx, qy);
+        // also closed foam keeps a few holes
+        const float open_ = 1.0 - 0.93 * saturate(f * 1.25);
+        // the current has drawn those of old foam out into hairs
+        const float crisp = near * smoothstep(0.0, 0.5, p.fresh[i]);
+        f = lerp(f, smoothstep(-soft, soft, b.r - open_) * (0.3 + 0.7 * f), 0.85 * crisp);
+        // the hollows between the walls are darker, also where the foam is closed
+        l.bubbles += (b.g * (0.6 + 0.8 * b.r) - 0.5) * w * crisp;
+        dents += (b.ba * 6.0 - 3.0) * (w * smoothstep(0.0, 0.5, p.fresh[i]));
+      }
+      gaps *= 1.0 - saturate(f);
+    }
+  }
+  l.foam = 1.0 - gaps;
+  const float restore = 1.0 / sqrt(squares);
+  l.relief *= 3.0 * restore;
+  l.towards = near > 0.0 ? max(sunward * 3.0 * restore - l.relief.z, 0.0) : 0.0;
+  l.bubbles = 0.5 + (l.bubbles - 0.5) * restore;
+  l.relief.xy += Rotate(dents * restore, float2(turn.x, -turn.y)) * (0.6 * near);
+  return l;
+}
+
+float SceneDepthAt(float2 uv)
+{
+  return ConvertDeviceDepthToLinearDepth(SceneDepth.Load(int4(clamp(uv * ViewportSize.xy, 0.0, ViewportSize.xy - 1.0), s_ActiveCameraEyeIndex, 0)).r);
+}
+
+float3 SceneColorAt(float2 uv)
+{
+  return SceneColor.SampleLevel(SceneColorSampler, float3(uv, s_ActiveCameraEyeIndex), 0.0).rgb;
+}
+
+bool IsSky(float depth)
+{
+  return depth > ClipPlanes.y * 0.9;
+}
+
+float2 ClipToUV(float4 clip)
+{
+  return clip.xy / clip.w * float2(0.5, -0.5) + 0.5;
+}
+
+float BorderFade(float2 uv)
+{
+  const float2 e = min(uv, 1.0 - uv);
+  return smoothstep(0.0, 0.07, e.x) * smoothstep(0.0, 0.05, e.y);
+}
+
+// The engine has no screen space reflections: march along the ray in screen space against SceneDepth.
+// rgb = what is seen, a = how much it is to be trusted (the rest comes from the reflection probes and the sky light).
+float4 TraceReflection(float3 origin, float3 R, float dist, float blur, float2 pixel, int steps)
+{
+  const float length_ = min(12.0 + dist * 2.0, 300.0);
+  const float4 c0 = mul(GetWorldToScreenMatrix(), float4(origin, 1.0));
+  float4 c1 = mul(GetWorldToScreenMatrix(), float4(origin + R * length_, 1.0));
+  if (c1.w < 0.5)
+    c1 = lerp(c0, c1, (c0.w - 0.5) / max(c0.w - c1.w, 1e-4));
+
+  const float2 uv0 = ClipToUV(c0);
+  const float2 uv1 = ClipToUV(c1);
+  const float2 duv = uv1 - uv0;
+  const float iw0 = 1.0 / c0.w;
+  const float iw1 = 1.0 / c1.w;
+
+  // end of the ray on screen
+  float sMax = 1.0;
+  if (duv.x > 1e-5) sMax = min(sMax, (1.0 - uv0.x) / duv.x);
+  else if (duv.x < -1e-5) sMax = min(sMax, -uv0.x / duv.x);
+  if (duv.y > 1e-5) sMax = min(sMax, (1.0 - uv0.y) / duv.y);
+  else if (duv.y < -1e-5) sMax = min(sMax, -uv0.y / duv.y);
+
+  // only a little jitter: more of it turns thin things in the mirror image (leaves, legs) into speckles
+  const float jitter = 0.5 + 0.04 * InterleavedGradientNoise(pixel);
+  float sPrev = 0.0;
+  float prevDiff = -1.0;
+  float2 hit = float2(-1.0, -1.0);
+  float trust = 0.0;
+
+  [loop] for (int i = 0; i < steps; ++i)
+  {
+    // denser near the start, where the reflection touches what stands in the water
+    const float s = sMax * pow((i + 0.25 + jitter) / steps, 1.6);
+    const float w = 1.0 / lerp(iw0, iw1, s);
+    const float2 uv = uv0 + duv * s;
+    const float depth = SceneDepthAt(uv);
+    const float diff = w - depth;
+    if (diff > 0.0 && !IsSky(depth))
+    {
+      if (prevDiff <= 0.0)
+      {
+        float lo = sPrev;
+        float hi = s;
+        [unroll] for (int j = 0; j < 5; ++j)
+        {
+          const float mid = 0.5 * (lo + hi);
+          if (1.0 / lerp(iw0, iw1, mid) > SceneDepthAt(uv0 + duv * mid))
+            hi = mid;
+          else
+            lo = mid;
+        }
+        const float wHit = 1.0 / lerp(iw0, iw1, hi);
+        const float2 uvHit = uv0 + duv * hi;
+        const float error = (wHit - SceneDepthAt(uvHit)) / (0.6 + wHit * 0.035);
+        if (error < 1.0)
+        {
+          hit = uvHit;
+          trust = 1.0 - smoothstep(0.5, 1.0, error);
+          break;
+        }
+      }
+      else if (diff < 0.4 + w * 0.03)
+      {
+        hit = uv;
+        trust = 1.0 - smoothstep(0.5, 1.0, diff / (0.4 + w * 0.03));
+        break;
+      }
+    }
+    prevDiff = diff;
+    sPrev = s;
+  }
+
+  // Only what was really met counts. Everything else is left to the reflection probes (and the sky light behind them):
+  // guessing it from the screen gives neighbouring pixels different answers, which shows as streaks and dots.
+  if (hit.x < 0.0)
+    return float4(0, 0, 0, 0);
+
+  // waves stretch a mirror image vertically
+  const float2 spread = float2(0.0, max(blur * (0.01 + 0.45 * abs(hit.y - uv0.y)), 3.5 * ViewportSize.w));
+  const float2 aside = float2(2.0 * ViewportSize.z, 0.6 * spread.y);
+  const float3 color = SceneColorAt(hit) * 0.3 + (SceneColorAt(hit + spread) + SceneColorAt(hit - spread)) * 0.2 +
+                       (SceneColorAt(hit + aside) + SceneColorAt(hit - aside)) * 0.15;
+  return float4(color, BorderFade(hit) * trust);
+}
+
+float4 ShadeWater()
+{
+  const float3 meshPos = G.Input.WorldPosition;
+  const float3 screenPos = G.Input.Position.xyw;
+  const float2 screenUV = screenPos.xy * ViewportSize.zw;
+  const float3 camera = GetCameraPosition();
+  const float2 dpx = ddx(meshPos.xy);
+  const float2 dpy = ddy(meshPos.xy);
+  const float footprint = max(length(dpx), length(dpy)); // metres under one pixel
+
+  // the true surface below the lifted mesh, on the view ray
+  const float level = meshPos.z - WATER_LIFT;
+  float toSurface = 1.0;
+  float3 surf = float3(meshPos.xy, level);
+  if (camera.z > meshPos.z + 0.02)
+  {
+    toSurface = (camera.z - level) / (camera.z - meshPos.z);
+    surf = camera + (meshPos - camera) * toSurface;
+  }
+  const float surfDepth = screenPos.z * toSurface;
+  const float3 toCam = camera - surf;
+  const float dist = length(toCam);
+  const float3 V = toCam / dist;
+
+  const float depthStraight = SceneDepthAt(screenUV);
+  const float3 bedStraight = camera + (meshPos - camera) * (depthStraight / screenPos.z);
+
+  // little waves lapping at everything that stands at the water line
+  const float lap = 0.011 * sin(GlobalTime * WrapSafeAngularFrequency(2.1) + WaterNoise(surf.xy * 1.3) * 9.0) +
+                    0.008 * sin(GlobalTime * WrapSafeAngularFrequency(3.4) + WaterNoise(surf.xy * 2.9 + 3.0) * 11.0);
+  const float waterStraight = level + lap - bedStraight.z;
+
+  // --- above the water line: what is wet from the lapping
+  if (camera.z > level && waterStraight <= 0.0)
+  {
+    const float band = 0.085 + 0.14 * WaterNoise(surf.xy * 2.3) * WaterNoise(surf.xy * 0.7 + 9.0) * 1.5;
+    const float wet = 1.0 - smoothstep(0.4, 1.0, -waterStraight / band);
+    if (wet <= 0.0)
+      return float4(0, 0, 0, 0);
+    // wet stone is darker, more saturated and glossy
+    const float3 dry = SceneColorAt(screenUV);
+    float3 damp = max(lerp(GetLuminance(dry).xxx, dry, 1.3), 0.0) * 0.55;
+    // the thin line of water creeping up: it catches the sky
+    const float line_ = (1.0 - smoothstep(0.0, 0.012, -waterStraight)) * saturate(1.0 - footprint * 25.0);
+    damp += EvaluateAmbientCube(SkyIrradianceTexture, SkyIrradianceIndex, float3(0, 0, 1)).rgb * (0.012 + 0.07 * line_);
+    return float4(damp, wet * 0.95);
+  }
+
+  const float4 flow = G.Input.Color0;
+  const float2 velocity = flow.xy * GetMaterialData(FlowSpeed);
+  const float speed = length(velocity);
+  const float turbulence = saturate(flow.a);
+  const bool detail = GetMaterialData(Detail) > 0.5;
+
+  // the shape of the current around this point: shear lines and wakes, and where it speeds up (tongues)
+  const float shear = saturate(G.Input.TexCoord1.x);
+  const float accel = G.Input.TexCoord1.y;
+
+  // Falls: the water boils at the foot, ragged rings run out from it and foam drifts off. Where several are close to each other
+  // the strongest counts, only the rings add up.
+  float pool = 0;
+  float fallsBoil = 0;
+  float fallsFoam = 0;
+  float2 fallsSlope = float2(0, 0);
+  const int waterfalls = GetWaterfallCount();
+  [loop] for (int fallIndex = 0; fallIndex < waterfalls; ++fallIndex)
+  {
+    const Waterfall fall = GetWaterfall(fallIndex, surf.xy);
+    const float d = fall.range;
+    [branch] if (d < 28.0)
+    {
+      const float ragged = WaterNoise(surf.xy * 0.9 + float2(0.0, WrapSafeRate(0.4, 1.0) * GlobalTime));
+      const float phase = d * 4.2 - GlobalTime * WrapSafeAngularFrequency(6.5) + ragged * 5.0;
+      const float ring = cos(phase) * exp(-d * 0.3) * smoothstep(0.3, 1.5, d) * (0.4 + 1.2 * WaterNoise(surf.xy * 1.7 + 4.0));
+      fallsSlope += fall.away / max(d, 0.05) * (ring * 0.24 * fall.strength);
+      pool = max(pool, (1.0 - smoothstep(10.0, 28.0, d)) * fall.strength);
+      fallsBoil = max(fallsBoil, (1.0 - smoothstep(0.8, 4.2, d + (ragged - 0.5) * 2.5)) * fall.strength);
+      fallsFoam = max(fallsFoam, (1.0 - smoothstep(3.0, 26.0, d)) * fall.strength);
+    }
+  }
+
+  // Only a gentle change except in the slow pool below falls: neighbours that started at different times have been
+  // carried different distances, that squeezes and even folds the pattern.
+  const float timing = WaterNoise(surf.xy * 0.03) + WaterNoise(surf.xy * 0.19) * pool;
+  const FlowPhases slow = GetPhases(velocity * 0.9, 0.4, timing, 1.0);
+  const FlowPhases mid = GetPhases(velocity, 0.6, timing * 1.3 + 0.37, 2.0);
+  const FlowPhases fast = GetPhases(velocity * 1.1, 0.9, timing * 1.7 + 0.71, 3.0);
+  // the finest ripples are renewed sooner, otherwise shear draws them out into hairs
+  const FlowPhases quick = GetPhases(velocity * 0.75, 1.1, timing * 1.9 + 0.13, 5.0);
+
+  // --- the state of the surface: ruffled patches and smooth slicks drift down with the water
+  const float2 wind = float2(WrapSafeRate(0.07, 1.0), -WrapSafeRate(0.05, 1.0)) * GlobalTime;
+  const float ruffleA = WaterNoise((surf.xy + slow.offsetA) * float2(0.23, 0.11) + wind);
+  const float ruffleB = WaterNoise((surf.xy + slow.offsetB) * float2(0.23, 0.11) + wind + 7.3);
+  const float ruffle = smoothstep(0.3, 0.72, ruffleA * slow.weightA + ruffleB * slow.weightB);
+  const float rough = saturate(speed * speed * 0.13 + turbulence * 0.95);
+  // accelerating water entering a rapid is a smooth, glassy tongue
+  const float tongue = saturate(accel * 1.6 - 0.1) * (1.0 - turbulence);
+  const float calmRipple = lerp(0.04, 1.6, ruffle * ruffle);
+  const float chop = 1.0 - 0.75 * tongue;
+
+  float2 slope = float2(0, 0);
+  float variance = 0;
+
+  // The fine current around stones: threads of foam, the lace smeared along the local flow, so they bend with every eddy.
+  // They take only the direction from the fine flow: next to a stone the speed falls to nothing within centimetres, that
+  // would squeeze them to dashes.
+  const float wake = saturate(G.Input.Color1.b);
+  // not in white water, there the foam itself shows the current
+  const float seam = wake * saturate(1.6 - footprint * 20.0) * (1.0 - smoothstep(0.35, 0.65, turbulence));
+  float thread = 0;
+  [branch] if (detail && seam > 0.02)
+  {
+    const float2 dir = velocity / max(speed, 0.05);
+    const float pace = min(lerp(speed, length(G.Input.TexCoord0) * GetMaterialData(FlowSpeed), 0.75), speed * 4.0 + 0.1);
+    // in fast water they fall behind a little, otherwise its differences in speed draw them out over their long life
+    const float carry = pace / sqrt(1.0 + pace * pace * 4.0);
+    const float2 step_ = dir * (clamp(pace * 0.6, 0.15, 0.8) / 6.0);
+    // the filter of the texture closes the gaps between the samples
+    const float2 gx = dir * max(length(step_), footprint) / THREAD_TILE;
+    const float2 gy = float2(-dir.y, dir.x) * footprint / THREAD_TILE;
+    float2 smeared = float2(0, 0);
+    float squares = 1e-4;
+    // a fading wake gets fewer and thinner threads, not a veil
+    const float open_ = 0.53 - 0.48 * sqrt(seam);
+    [unroll] for (int k = 0; k < THREAD_LAYERS; ++k)
+    {
+      const float t0 = GlobalTime * THREAD_RATE + float(k) / THREAD_LAYERS;
+      const float age = frac(t0);
+      const int cycle = int(fmod(floor(t0), 100.0)) * THREAD_LAYERS + k;
+      const float w = (0.5 - 0.5 * cos(age * 2.0 * PI)) * (2.0 / THREAD_LAYERS); // 1 in total
+      const float2 from = surf.xy - dir * (carry * (age - 0.5) / THREAD_RATE) + 37.0 * WaterHash3(int3(cycle, 8, 0)).xy;
+      const float life = ThreadLife(from, age, cycle);
+      float lace = 0;
+      float2 tilt = float2(0, 0);
+      [unroll] for (int i = 0; i < 7; ++i)
+      {
+        const float2 uv = (from + step_ * (float(i) - 3.0)) / THREAD_TILE;
+        lace += FoamLevels.SampleGrad(FoamLevels_AutoSampler, uv, gx, gy).g / 7.0;
+        tilt += TurbulenceMild.SampleGrad(TurbulenceMild_AutoSampler, uv, gx, gy).rg * (2.0 / 7.0);
+      }
+      smeared += (tilt - 1.0) * w;
+      squares += w * w;
+      float t = smoothstep(open_, open_ + 0.45, lace);
+      [branch] if (t > 0.0)
+      {
+        // made of bubbles like the other foam
+        const float bubble = FoamBubbles.SampleGrad(FoamBubbles_AutoSampler, from / BUBBLE_TILE, dpx / BUBBLE_TILE, dpy / BUBBLE_TILE).r;
+        t *= lerp(smoothstep(-0.25, 0.25, bubble - 1.0 + 0.85 * t), 1.0, 0.6 * smoothstep(0.01, 0.05, footprint));
+      }
+      thread = 1.0 - (1.0 - thread) * (1.0 - t * life);
+    }
+    slope += smeared * (4.0 / sqrt(squares) * THREAD_RELIEF * seam);
+  }
+
+  // boils: smooth round upwellings in the disturbed water below rapids and rocks
+  float boil = 0;
+  const float boiling = saturate(turbulence * 1.6 + speed * 0.3 - 0.45) * (1.0 - smoothstep(0.7, 0.95, turbulence));
+  [branch] if (detail && boiling > 0.01 && footprint < 0.3)
+  {
+    const float2 pa = (surf.xy + mid.offsetA) * 1.1;
+    const float2 pb = (surf.xy + mid.offsetB) * 1.1;
+    const float2 e = float2(0.12, 0.0);
+    const float na = WaterNoise(pa);
+    const float nb = WaterNoise(pb);
+    const float n = na * mid.weightA + nb * mid.weightB;
+    boil = smoothstep(0.55, 0.85, n) * boiling;
+    const float2 grad = (float2(WaterNoise(pa + e.xy), WaterNoise(pa + e.yx)) - na) * mid.weightA +
+                        (float2(WaterNoise(pb + e.xy), WaterNoise(pb + e.yx)) - nb) * mid.weightB;
+    slope -= grad * (smoothstep(0.4, 0.9, n) * boiling * 0.45);
+  }
+  const float smooth_ = chop * (1.0 - 0.75 * boil);
+
+  // long gentle undulations, ripples, and fine capillary ripples near the camera
+  WAVE_LAYER(13.0, float2(0.94, 0.34), float2(0.11, 0.2), slow, lerp(0.009, 0.028, rough))
+  WAVE_LAYER(5.3, float2(0.34, -0.94), float2(-0.09, 0.13), slow, lerp(0.012 + 0.008 * ruffle, 0.065, rough) * chop)
+  WAVE_LAYER(2.3, float2(-0.77, -0.64), float2(0.13, -0.07), mid, (lerp(0.009 * calmRipple, 0.095, rough) + 0.035 * shear) * smooth_)
+  const float2 coarseSlope = slope;
+  WAVE_LAYER(0.9, float2(0.5, 0.87), float2(-0.1, -0.12), quick, (lerp(0.016 * calmRipple, 0.09, rough * rough) + 0.03 * shear) * smooth_)
+  const float nearFade = 1.0 - smoothstep(9.0, 18.0, dist);
+  [branch] if (detail && nearFade > 0.01)
+  {
+    WAVE_LAYER(0.37, float2(-0.26, 0.97), float2(0.09, 0.07), quick, (0.01 + 0.025 * calmRipple * ruffle + 0.035 * rough) * smooth_ * nearFade)
+  }
+  // ripples too small for every pixel of the distance still spread the light
+  variance += (0.01 + 0.02 * rough) * (0.3 + ruffle) * (0.01 + 0.03 * rough) * (1.0 - nearFade) * 8.0;
+
+  // standing waves where the water shoots
+  {
+    const StandingWave standing = GetStandingWave(surf.xy, velocity, GetMaterialData(FlowDirection), flow.b, GlobalTime, GetMaterialData(StandingWaves));
+    slope += standing.slope * saturate(1.3 - footprint * 2.0);
+  }
+
+  // rings: RippleTexture holds (x, y, age, strength) of up to 32 sources
+  const float rippleCount = GetMaterialData(RippleCount);
+  [branch] if (rippleCount > 0.5)
+  {
+    const int count = min(int(rippleCount), 32);
+    [loop] for (int i = 0; i < count; ++i)
+    {
+      const float4 ripple = RippleTexture.Load(int3(i, 0, 0));
+      const float2 d = surf.xy - ripple.xy;
+      const float r = length(d);
+      const float x = r - (0.25 + ripple.z * 1.6);
+      if (ripple.w > 0.0 && abs(x) < 1.4)
+        slope += d / max(r, 0.05) * (sin(x * 9.0) * exp(-x * x * 2.5) * ripple.w * exp(-ripple.z * 1.1) * 0.35);
+    }
+  }
+
+  // the foam of falls drifts off in patches
+  slope += fallsSlope;
+  [branch] if (fallsFoam > 0.0)
+    fallsFoam *= 0.45 + 0.75 * (WaterNoise((surf.xy + slow.offsetA) * 0.55) * slow.weightA + WaterNoise((surf.xy + slow.offsetB) * 0.55) * slow.weightB);
+
+  // --- what foam there is: made by turbulence, carried down the current, collecting along shear lines and shores
+  float source = saturate(G.Input.Color1.r);
+  source = max(source, fallsFoam);
+  const float waterShore = max(waterStraight, 0.0);
+  const float shoreNoise = WaterNoise(surf.xy * 1.7 + float2(0.0, sin(GlobalTime * WrapSafeAngularFrequency(0.9) + surf.x))) * 0.7 +
+                           WaterNoise(surf.xy * 5.3) * 0.3;
+  const float shoreWidth = GetMaterialData(ShoreWidth) * (0.15 + 1.9 * shoreNoise * shoreNoise) * (1.0 + 1.5 * saturate(speed * 0.5 + turbulence));
+  const float shore = 1.0 - smoothstep(shoreWidth * 0.3, shoreWidth, waterShore);
+  // along calm water the shore line is only here and there, where it is lively it is a fringe
+  const float lively = saturate(speed * 0.7 + turbulence * 1.5 - 0.15);
+  const float here = smoothstep(0.45, 0.75, WaterNoise(surf.xy * 0.75 + 11.0) * 0.75 + WaterNoise(surf.xy * 2.9) * 0.25);
+  const float shoreFoam = shore * lerp(0.6 * here, 0.45 + 0.3 * here, lively);
+
+  // dense where the water breaks, a thinning lace where it drifts on, lines in the shear
+  // where it breaks it boils: an unrest without a beat, two noises that slowly pass over each other
+  const float2 unrest = float2(WrapSafeRate(0.33, 1.0), -WrapSafeRate(0.25, 1.0)) * GlobalTime;
+  const float churn = WaterNoise(surf.xy * 1.5 + unrest) * 0.65 + WaterNoise(surf.xy * 3.4 - unrest * 1.7) * 0.35;
+  const float breaking = saturate(smoothstep(0.5, 0.97, turbulence) * saturate(churn * 3.0 - 0.85) * 1.1 + 0.25 * turbulence + fallsBoil * (0.75 + 0.9 * churn)) * GetMaterialData(FoamAmount);
+  const float thin = saturate((smoothstep(0.18, 0.9, source) * 0.85 + shoreFoam + shear * 0.45 * smoothstep(0.12, 0.45, source + speed * 0.12)) * GetMaterialData(FoamAmount));
+  // how much of the water is white: from single strings of bubbles to closed foam
+  const float evenCoverage = max(max(0.52 * thin, 0.62 * fallsFoam * GetMaterialData(FoamAmount)), breaking * 0.95) + 0.12 * thin * breaking;
+  // gathered in the seams and torn open between them
+  const float coverage = saturate(evenCoverage * lerp(1.0, 0.85 + 0.4 * thread, seam) * lerp(1.0, 0.75 + 0.45 * wake, smoothstep(0.35, 0.65, turbulence)));
+  const float churned = saturate(smoothstep(0.3, 0.85, turbulence) + fallsBoil);
+  const WaterSun sun = GetWaterSun(surf + float3(0, 0, 0.05), screenPos);
+  float foam = 0;
+  float towards = 0;             // height gained on the way to the sun
+  float3 relief = float3(0, 0, 0); // slope, height
+  float bubbles = 0;             // brightness of the single bubbles
+  [branch] if (max(coverage, churned) > 0.004)
+  {
+    // Shear pulls a pattern apart the longer it is carried along, and a pattern that is renewed too often jumps. So the foam
+    // follows the current of the water around it, that has little shear, and keeps its pattern for a second and longer.
+    const float2 drift = G.Input.TexCoord0 * GetMaterialData(FlowSpeed);
+    const float wild = smoothstep(0.3, 0.55, max(turbulence, fallsBoil) + shear * 0.7);
+    const float near_ = detail ? 1.0 - smoothstep(0.012, 0.06, footprint) : 0.0;
+    [branch] if (wild < 1.0)
+    {
+      const FoamLayer l = GetFoam(surf.xy, dpx, dpy, coverage, near_, footprint, sun.direction, false, GetPatches(surf.xy, drift, 0.2, 4.0));
+      foam = l.foam * (1.0 - wild);
+      relief = l.relief * (1.0 - wild);
+      towards = l.towards * (1.0 - wild);
+      bubbles = l.bubbles * (1.0 - wild);
+    }
+    [branch] if (wild > 0.0)
+    {
+      const FoamLayer l = GetFoam(surf.xy, dpx, dpy, coverage, near_, footprint, sun.direction, true, GetPatches(surf.xy, drift, 0.4, 6.0));
+      foam += l.foam * wild;
+      relief += l.relief * wild;
+      towards += l.towards * wild;
+      bubbles += l.bubbles * wild;
+    }
+    // the turbulence shapes the water, also between the foam
+    const float heap = lerp(0.2, 0.45, wild) * max(churned, 0.7 * foam);
+    slope += relief.xy * heap;
+    variance += heap * heap * smoothstep(0.0, 1.0, footprint * 10.0 - 0.2);
+  }
+
+  // strings of bubbles in the seams, also where nothing else is white
+  const float strings = thread * smoothstep(0.02, 0.2, seam) * 0.85 * GetMaterialData(FoamAmount);
+  bubbles = lerp(bubbles, 0.5, saturate(strings - foam));
+  foam = max(foam, strings);
+
+  slope *= GetMaterialData(WaveStrength);
+  const float3 N = normalize(float3(-slope, 1.0));
+
+  if (camera.z < level)
+  {
+    // seen from below: only a rough picture
+    const float2 uv = clamp(screenUV + N.xy * 0.03, 0.0, 1.0);
+    const float3 above = SceneColorAt(uv);
+    const float window = smoothstep(0.55, 0.75, abs(V.z + slope.x * 0.5));
+    return float4(lerp(GetMaterialData(ScatterColor).rgb * (sun.sky + sun.color * 0.2), above, window), 1.0);
+  }
+
+  const float aeration = smoothstep(0.3, 1.0, max(source, fallsBoil));
+
+  // --- what lies below: the scene behind the surface, bent by the waves and coloured by the depth of water
+  const float3 T = refract(-V, N, 0.752);
+  const float3 T0 = refract(-V, float3(0, 0, 1), 0.752);
+  const float reach = min(waterShore, 1.5) * GetMaterialData(Refraction);
+  const float4 clipA = mul(GetWorldToScreenMatrix(), float4(surf + T * reach, 1.0));
+  const float4 clipB = mul(GetWorldToScreenMatrix(), float4(surf + T0 * reach, 1.0));
+  float2 uvRefract = screenUV + (ClipToUV(clipA) - ClipToUV(clipB));
+  float depthRefract = SceneDepthAt(uvRefract);
+  // what stands in front of the water must not show up in it
+  if (depthRefract < surfDepth + 0.04 || any(uvRefract < 0.0) || any(uvRefract > 1.0))
+  {
+    uvRefract = screenUV;
+    depthRefract = depthStraight;
+  }
+  const float3 bedPos = camera + (meshPos - camera) * (depthRefract / screenPos.z);
+  const float waterDepth = max(level - bedPos.z, 0.0);
+  const float path = min(length(bedPos - surf), 30.0);
+
+  float3 bed = SceneColorAt(uvRefract);
+  // stone under water is as dark and saturated as the wet band above it, there is no step at the water line
+  bed = max(lerp(GetLuminance(bed).xxx, bed, 1.25), 0.0) * 0.62;
+  const float sunUp = saturate(sun.direction.z);
+  const float3 sunDown = sun.color * (sunUp * 0.6 + 0.12) / PI;
+
+  // caustics: the waves focus the sunlight into a moving net on the shallow bed
+  const float causticFade = smoothstep(0.015, 0.14, waterDepth) * exp(-waterDepth * 1.4) * GetMaterialData(Caustics);
+  [branch] if (detail && causticFade > 0.02 && dist < 70.0)
+  {
+    const float share = GetLuminance(sunDown) / max(GetLuminance(sunDown + sun.sky), 1e-4);
+    if (share > 0.05)
+    {
+      // where the light reaches the bed from: up towards the sun. The waves overhead wobble the net.
+      const float wobble = GlobalTime * WrapSafeAngularFrequency(1.7);
+      float2 at = bedPos.xy + sun.direction.xy / max(sunUp, 0.25) * waterDepth * 0.6 + coarseSlope * 0.18;
+      at += 0.09 * float2(sin(at.y * 4.3 + wobble), sin(at.x * 3.7 + wobble * 1.3));
+      const float2 gx = dpx / 4.0;
+      const float2 gy = dpy / 4.0;
+      const float ca = WaveTexture.SampleGrad(WaveTexture_AutoSampler, (at + mid.offsetA) / 4.0, gx, gy).a;
+      const float cb = WaveTexture.SampleGrad(WaveTexture_AutoSampler, (at + mid.offsetB) / 4.0 + 0.37, gx, gy).a;
+      // blending the two phases lowers the contrast, give it back
+      const float c = saturate(0.39 + (ca * mid.weightA + cb * mid.weightB - 0.39) / sqrt(mid.weightA * mid.weightA + mid.weightB * mid.weightB));
+      // no light to focus where the bed lies in shadow
+      const float lit = WaterSunShadow(bedPos + float3(0, 0, 0.05), screenPos);
+      bed *= max(1.0 + (c * c * 6.0 - 1.2) * share * lit * causticFade * (1.0 - 0.7 * aeration), 0.6);
+    }
+  }
+
+  // light goes down to the bed and comes back along the view ray; suspended matter and air bubbles make the water glow
+  const float3 extinction = GetMaterialData(Absorption) * (1.0 + 0.35 * turbulence) + 0.9 * aeration * aeration;
+  const float3 transmit = exp(-extinction * (path + waterDepth * 0.7));
+  const float3 lightIn = sun.sky + sunDown;
+  const float3 scatter = (GetMaterialData(ScatterColor).rgb * (1.0 + 0.7 * turbulence) + float3(0.085, 0.11, 0.085) * (aeration * aeration * aeration)) * lightIn;
+  const float3 under = bed * transmit + scatter * (1.0 - transmit);
+
+  // --- what it mirrors: the roughness is what the ripples too small to draw do to the reflected ray
+  const float alpha = clamp(sqrt(0.02 * 0.02 + variance), 0.02, 0.35);
+  const float3 Nr = normalize(float3(-lerp(coarseSlope * GetMaterialData(WaveStrength), slope, 0.18) * 0.65, 1.0));
+  float3 R = reflect(-V, Nr);
+  R.z = max(abs(R.z), 0.015);
+  R = normalize(R);
+
+  const float NdotV = saturate(dot(Nr, V));
+  // Fresnel with F0 = 0.02; a rough surface does not reach the full mirror at grazing angles
+  const float fresnel = 0.02 + (max(1.0 - 2.5 * alpha, 0.02) - 0.02) * pow(1.0 - max(NdotV, alpha * 0.7), 5.0);
+  const float reflectance = saturate(fresnel * GetMaterialData(ReflectionStrength)) * (1.0 - 0.5 * aeration * turbulence);
+
+  // the sky light and reflection probes, as other materials get them
+  ezMaterialData probeData = (ezMaterialData)0;
+  probeData.worldPosition = surf;
+  probeData.worldNormal = normalize(V + R);
+  probeData.roughness = alpha * 0.6; // the engine expects the squared roughness here
+  float3 mirrored = ComputeReflection(probeData, V, GetClusterData(screenPos));
+  mirrored = CalculateAndApplyFog(mirrored, surf);
+
+  const int steps = int(GetMaterialData(RayCount) * saturate(reflectance * 10.0 + 0.35));
+  [branch] if (steps > 0)
+  {
+    const float toCamera = 1.0 - smoothstep(0.4, 0.8, dot(R, V));
+    const float far = 1.0 - smoothstep(280.0, 450.0, dist);
+    [branch] if (toCamera * far > 0.01)
+    {
+      const float4 traced = TraceReflection(surf + float3(0, 0, 0.03), R, dist, alpha * 2.5, screenPos.xy, steps);
+      mirrored = lerp(mirrored, traced.rgb, traced.a * toCamera * far);
+    }
+  }
+
+  // --- the sun on the waves: the glitter path
+  float3 glint = 0;
+  {
+    // tiny facets break the image of the sun into single sparkles where the water is near enough to see them
+    float3 Ng = N;
+    const float sparkle = 1.0 - smoothstep(20.0, 60.0, dist);
+    [branch] if (detail && sparkle > 0.0)
+    {
+      const float2 drift = float2(WrapSafeRate(0.11, 1.0), WrapSafeRate(-0.07, 1.0)) * GlobalTime;
+      const float2 g1 = WaveTexture.SampleGrad(WaveTexture_AutoSampler, surf.xy / 0.8 + drift, dpx / 0.8, dpy / 0.8).rg;
+      const float2 g2 = WaveTexture.SampleGrad(WaveTexture_AutoSampler, (surf.yx) / 1.3 - drift * 1.7, dpx.yx / 1.3, dpy.yx / 1.3).rg;
+      Ng = normalize(float3(-(slope + (g1 + g2 - 1.0) * (0.2 * sparkle)), 1.0));
+    }
+    const float3 H = normalize(V + sun.direction);
+    const float NdotL = saturate(dot(Ng, sun.direction));
+    const float NdotH = saturate(dot(Ng, H));
+    const float VdotH = saturate(dot(V, H));
+    const float a = max(alpha, 0.022);
+    const float a2 = a * a;
+    const float d = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    const float D = a2 / (PI * d * d);
+    const float F = 0.02 + 0.98 * pow(1.0 - VdotH, 5.0);
+    glint = sun.color * min(D * F * NdotL / (4.0 * max(NdotL * saturate(dot(Ng, V)), 0.06)), 1.4);
+  }
+
+  float3 color = under * (1.0 - reflectance) + mirrored * reflectance;
+
+  // --- foam
+  [branch] if (foam > 0.002)
+  {
+    // the clots shade each other towards the sun
+    const float shade = 1.0 / (1.0 + towards * 1.6);
+    const float3 foamNormal = normalize(float3(-slope * 1.3, 1.0));
+    const float wrap = saturate(dot(foamNormal, sun.direction) * 0.75 + 0.25);
+    const float3 lit = sun.color * (wrap * shade / PI) + sun.sky * (0.6 + 0.4 * saturate(0.5 + relief.z * 0.35)) + WaterLocalLights(surf, foamNormal, screenPos);
+    // thin foam lets the water show through and takes some of its colour
+    const float3 albedo = GetMaterialData(FoamColor).rgb * lerp(float3(0.5, 0.6, 0.59), float3(1.0, 1.02, 1.03), foam) * max(1.6 * bubbles, 0.25);
+    color = lerp(color, CalculateAndApplyFog(albedo * lit, surf), saturate(foam * 1.25) * 0.96);
+  }
+
+  // glint and scatter are seen through the haze like everything else; bed and mirror image bring their own
+  const float fog = FogDensity > 0.0 ? CalculateFogAmount(surf) : 1.0;
+  color += glint * fog * (1.0 - foam);
+
+  // the film at the very edge is transparent, with a faint bright meniscus
+  const float film = smoothstep(0.0, 0.022, waterShore);
+  color += sun.sky * (0.05 * (1.0 - smoothstep(0.004, 0.018, waterShore)) * saturate(1.0 - footprint * 25.0));
+  if (film < 1.0)
+  {
+    // hand over to the wet ground without a step
+    const float3 damp = max(lerp(GetLuminance(SceneColorAt(screenUV)).xxx, SceneColorAt(screenUV), 1.25), 0.0) * 0.62;
+    color = lerp(damp + sun.sky * 0.03, color, film);
+  }
+  return float4(color, lerp(0.95, 1.0, film));
+}
+
+#endif
+
+#if RENDER_PASS == RENDER_PASS_DEPTH_ONLY
+void main(PS_IN Input)
+{
+}
+#else
+float4 main(PS_IN Input) : SV_Target
+{
+#  if CAMERA_MODE == CAMERA_MODE_STEREO
+  s_ActiveCameraEyeIndex = Input.RenderTargetArrayIndex;
+#  endif
+  G.Input = Input;
+
+#  if RENDER_PASS == RENDER_PASS_FORWARD || RENDER_PASS == RENDER_PASS_EDITOR
+  return ShadeWater();
+#  elif RENDER_PASS == RENDER_PASS_WIREFRAME
+  return float4(0.2, 0.5, 0.8, 1.0);
+#  else
+  return WaterPickingColor();
+#  endif
+}
+#endif
