@@ -15,6 +15,7 @@ ezActionDescriptorHandle ezSkeletonActions::s_hRenderJoints;
 ezActionDescriptorHandle ezSkeletonActions::s_hRenderSwingLimits;
 ezActionDescriptorHandle ezSkeletonActions::s_hRenderTwistLimits;
 ezActionDescriptorHandle ezSkeletonActions::s_hRenderPreviewMesh;
+ezActionDescriptorHandle ezSkeletonActions::s_hGenerateRagdoll;
 
 void ezSkeletonActions::RegisterActions()
 {
@@ -25,6 +26,7 @@ void ezSkeletonActions::RegisterActions()
   s_hRenderSwingLimits = EZ_REGISTER_ACTION_1("Skeleton.RenderSwingLimits", ezActionScope::Document, "Skeletons", "", ezSkeletonAction, ezSkeletonAction::ActionType::RenderSwingLimits);
   s_hRenderTwistLimits = EZ_REGISTER_ACTION_1("Skeleton.RenderTwistLimits", ezActionScope::Document, "Skeletons", "", ezSkeletonAction, ezSkeletonAction::ActionType::RenderTwistLimits);
   s_hRenderPreviewMesh = EZ_REGISTER_ACTION_1("Skeleton.RenderPreviewMesh", ezActionScope::Document, "Skeletons", "", ezSkeletonAction, ezSkeletonAction::ActionType::RenderPreviewMesh);
+  s_hGenerateRagdoll = EZ_REGISTER_ACTION_1("Skeleton.GenerateRagdoll", ezActionScope::Document, "Skeletons", "", ezSkeletonAction, ezSkeletonAction::ActionType::GenerateRagdoll);
 }
 
 void ezSkeletonActions::UnregisterActions()
@@ -36,6 +38,7 @@ void ezSkeletonActions::UnregisterActions()
   ezActionManager::UnregisterAction(s_hRenderSwingLimits);
   ezActionManager::UnregisterAction(s_hRenderTwistLimits);
   ezActionManager::UnregisterAction(s_hRenderPreviewMesh);
+  ezActionManager::UnregisterAction(s_hGenerateRagdoll);
 }
 
 void ezSkeletonActions::MapActions(ezStringView sMapping)
@@ -53,6 +56,7 @@ void ezSkeletonActions::MapActions(ezStringView sMapping)
   pMap->MapAction(s_hRenderSwingLimits, szSubPath, 4.0f);
   pMap->MapAction(s_hRenderTwistLimits, szSubPath, 5.0f);
   pMap->MapAction(s_hRenderPreviewMesh, szSubPath, 6.0f);
+  pMap->MapAction(s_hGenerateRagdoll, szSubPath, 7.0f);
 }
 
 ezSkeletonAction::ezSkeletonAction(const ezActionContext& context, const char* szName, ezSkeletonAction::ActionType type)
@@ -87,6 +91,10 @@ ezSkeletonAction::ezSkeletonAction(const ezActionContext& context, const char* s
 
     case ActionType::RenderPreviewMesh:
       SetIconPath(":/EditorPluginAssets/PreviewMesh.svg");
+      break;
+
+    case ActionType::GenerateRagdoll:
+      SetIconPath(":/EditorPluginAssets/GenerateRagdoll.svg");
       break;
   }
 
@@ -125,6 +133,19 @@ void ezSkeletonAction::Execute(const ezVariant& value)
     case ActionType::RenderPreviewMesh:
       m_pSkeletonpDocument->SetRenderPreviewMesh(!m_pSkeletonpDocument->GetRenderPreviewMesh());
       return;
+
+    case ActionType::GenerateRagdoll:
+    {
+      if (m_pSkeletonpDocument->HasRagdollSetup())
+      {
+        if (ezQtUiServices::MessageBoxQuestion("This replaces all existing bone shapes and joint limits of the skeleton.\n\nContinue?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No, QMessageBox::Yes) != QMessageBox::Yes)
+          return;
+      }
+
+      const ezStatus res = m_pSkeletonpDocument->GenerateRagdoll();
+      ezQtUiServices::GetSingleton()->MessageBoxStatus(res, "Generating the ragdoll failed.");
+      return;
+    }
   }
 }
 

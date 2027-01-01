@@ -22,6 +22,7 @@ public:
   static ezActionDescriptorHandle s_hRenderSwingLimits;
   static ezActionDescriptorHandle s_hRenderTwistLimits;
   static ezActionDescriptorHandle s_hRenderPreviewMesh;
+  static ezActionDescriptorHandle s_hGenerateRagdoll;
 };
 
 class ezSkeletonAction : public ezButtonAction
@@ -37,6 +38,7 @@ public:
     RenderSwingLimits,
     RenderTwistLimits,
     RenderPreviewMesh,
+    GenerateRagdoll,
   };
 
   ezSkeletonAction(const ezActionContext& context, const char* szName, ActionType type);

@@ -1,0 +1,3409 @@
+HeaderV2
+{
+o
+{
+	Uuid %id{u4{4090569341575991374,117911702871532207}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.01.R"}
+			s %Parent{"DEF-hand.R"}
+			Transform %Transform{f{0x64D6D139,0x6309F93D,0xC864AA3B,0x99D388BC,0x35F834BF,0xD3D3883C,0xD6F7343F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.01.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{3541541399499302408,593574724182940904}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-forearm.L"}
+			s %Parent{"DEF-upper_arm.L"}
+			Transform %Transform{f{0x403EB932,0x6F838C3E,0x0000B1B0,0xE1C18C3C,0xDABBAAB7,0x3D14C534,0x53F67F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-forearm.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{15647483276259389868,814468830355415149}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.02.R"}
+			s %Parent{"DEF-f_pinky.01.R"}
+			Transform %Transform{f{0x00C06B30,0xB107253D,0x00F106B1,0x0F3DC131,0xE33F48B1,0x87B25A3A,0xFAFF7F3F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_pinky.02.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{968279339239879044,1495199263074054611}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.02.L"}
+			s %Parent{"DEF-f_middle.01.L"}
+			Transform %Transform{f{0x0000C82F,0x4F742D3D,0xC065AD32,0xE6704CB2,0xCB402AB2,0xA762C63A,0xEDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.02.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{9149078665382425549,2083997655944787539}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.01.L"}
+			s %Parent{"DEF-hand.L"}
+			Transform %Transform{f{0x9C0F033B,0x178EF53D,0xFE21FD3C,0x8F7B50B3,0x2105353F,0xFC7B50B3,0xC504353F,0xFEFF7F3F,0xFCFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-f_index.01.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{15998040376287425057,2289017550025570283}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.02.L"}
+			s %Parent{"DEF-thumb.01.L"}
+			Transform %Transform{f{0x00E0CA31,0x0240303D,0x00003833,0x824E0EB9,0xFC699BB8,0x5A0D4938,0x0000803F,0x0000803F,0xFDFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-thumb.02.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{1480714328325129431,2290020532536633568}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.01.R"}
+			s %Parent{"DEF-hand.R"}
+			Transform %Transform{f{0x2FADD1BA,0xCA91DC3D,0xE71D27BD,0x2B33C2BC,0x16EB34BF,0x8033C23C,0xB7EA343F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_pinky.01.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{4952879030850100129,2425814167396185588}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-hand.R"}
+			s %Parent{"DEF-forearm.R"}
+			Transform %Transform{f{0xD259BDB2,0x88978B3E,0x0014ED30,0x92390DBC,0x1BFF0F35,0x97A216B1,0x91FD7F3F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-hand.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{9791963654203114443,3305174404985387597}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.03.R"}
+			s %Parent{"DEF-thumb.02.R"}
+			Transform %Transform{f{0x80AD6FB3,0xE405493D,0x0000C031,0x02F28139,0x36DEA9B8,0x82540C3A,0xFDFF7F3F,0xFDFF7F3F,0xFEFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-thumb.03.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{16181378814657676898,3326485339051592894}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-head"}
+			s %Parent{"DEF-neck"}
+			Transform %Transform{f{0,0x4223A93D,0x0000C0B0,0xF41FA1BD,0,0,0xDD347F3F,0x0000803F,0xFEFF7F3F,0xFEFF7F3F}}
+		}
+		s %Name{"DEF-head"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{16289254139318902236,3445075359875662305}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.03.L"}
+			s %Parent{"DEF-f_ring.02.L"}
+			Transform %Transform{f{0x0038D4B1,0x014BFD3C,0x68D7DAB3,0xB55E0432,0x06B413AC,0xB5DC8BBA,0xF6FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_ring.03.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{9992597337141913484,3489071111129118950}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.03.R"}
+			s %Parent{"DEF-f_ring.02.R"}
+			Transform %Transform{f{0x00702831,0x124BFD3C,0x7CEDD7B3,0x57D90432,0x0766BB2D,0xB5DC8B3A,0xF6FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_ring.03.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{3489722217819897988,3833665259502887232}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.02.L"}
+			s %Parent{"DEF-f_index.01.L"}
+			Transform %Transform{f{0x7EF60CB0,0x10B5263D,0xA52D4332,0x56D849A9,0x802726B2,0xFE7494AF,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_index.02.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{11693176637050133643,3883270528332365787}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.02.R"}
+			s %Parent{"DEF-f_ring.01.R"}
+			Transform %Transform{f{0x00B02EB1,0x4513213D,0x45EC6AB4,0xD69F4A30,0x0F4E6CB1,0x00884CB7,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_ring.02.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{17650957619002588201,4277275160258287608}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-shin.R"}
+			s %Parent{"DEF-thigh.R"}
+			Transform %Transform{f{0x000000B2,0x67F5CC3E,0x000080AF,0x1BDB153D,0x8B8B09B9,0x8123A1B6,0x20D47F3F,0xFEFF7F3F,0xFDFF7F3F,0xFEFF7F3F}}
+		}
+		s %Name{"DEF-shin.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{114558942351192775,4294969539991838525}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"root"}
+			s %Parent{"Rig"}
+			Transform %Transform{f{0,0,0,0xF20435BF,0,0,0xF404353F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"root"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{13060413751998273674,4715601182361773244}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-foot.L"}
+			s %Parent{"DEF-shin.L"}
+			Transform %Transform{f{0x000CF8B1,0xCAE4DB3E,0x00802531,0x417107BF,0xEC03ACB9,0x7B11B439,0x573C593F,0x0000803F,0x0000803F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-foot.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{163738010439081662,5428185289543152652}}
+	s %t{"ezAssetDocumentInfo"}
+	u3 %v{2}
+	s %n{"Header"}
+	p
+	{
+		s %AssetType{"Skeleton"}
+		VarArray %Dependencies
+		{
+			s{"Animations/Al/Al.glb"}
+		}
+		Uuid %DocumentID{u4{163738010439081662,5428185289543152652}}
+		u4 %Hash{6572653492220478184}
+		VarArray %MetaInfo
+		{
+			Uuid{u4{14157591294798514440,17933925723004912035}}
+		}
+		VarArray %Outputs{}
+		VarArray %PackageDeps{}
+		VarArray %References
+		{
+			s{"Animations/Al/Al.glb"}
+		}
+		s %Tags{""}
+	}
+}
+o
+{
+	Uuid %id{u4{3739960221168789058,5449310193227069027}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-spine.002"}
+			s %Parent{"DEF-spine.001"}
+			Transform %Transform{f{0,0xFC05FE3D,0x0000C02F,0xE5449EBD,0,0,0x033C7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-spine.002"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{12652009708256443127,6128429226004362492}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thigh.L"}
+			s %Parent{"DEF-hips"}
+			Transform %Transform{f{0xA245B63D,0xAD7FE33C,0x73833C3D,0x77137E3F,0,0,0x739DFA3D,0x0000803F,0xFFFF7F3F,0xFCFF7F3F}}
+		}
+		s %Name{"DEF-thigh.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{16978153662063069096,6407560678319639029}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.02.L"}
+			s %Parent{"DEF-f_ring.01.L"}
+			Transform %Transform{f{0x004057B0,0x3C13213D,0x9A0ADCB3,0xB40D6EB0,0x466625B2,0x00844C37,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_ring.02.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{4345544555631303859,7066716883390613779}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.02.L"}
+			s %Parent{"DEF-f_pinky.01.L"}
+			Transform %Transform{f{0x00006631,0xBA07253D,0x006CCCB0,0xB31BCA31,0x80DC2EB2,0x05B35ABA,0xFAFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_pinky.02.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{12087254052255182843,7314912868561023171}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.03.L"}
+			s %Parent{"DEF-thumb.02.L"}
+			Transform %Transform{f{0x601504B4,0xF505493D,0x0000D8B2,0x84F68139,0x2AB3A938,0xBF550CBA,0xFDFF7F3F,0xFDFF7F3F,0xFDFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-thumb.03.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{4234119346955716594,7450756384356250355}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-toe.L"}
+			s %Parent{"DEF-foot.L"}
+			Transform %Transform{f{0x00B08631,0xD775313E,0x006013B2,0xFEC90FB9,0xCFDC763F,0x2C9287BE,0x7AEC02BA,0x0000803F,0x0300803F,0xFCFF7F3F}}
+		}
+		s %Name{"DEF-toe.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{12784669058212761651,7512883785565464852}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"Rig"}
+			s %Parent{""}
+			Transform %Transform{f{0,0,0,0,0,0,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"Rig"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{4905452994417798262,7572866277336832167}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-upper_arm.R"}
+			s %Parent{"DEF-shoulder.R"}
+			Transform %Transform{f{0x435AF63C,0xE5D35F3E,0x6E018BBC,0x9798383E,0xCC102FBF,0x0A27383E,0x160A2F3F,0x0000803F,0x0000803F,0x0100803F}}
+		}
+		s %Name{"DEF-upper_arm.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{2352753257367710309,7978591575892196452}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.01.R"}
+			s %Parent{"DEF-hand.R"}
+			Transform %Transform{f{0x8B0F03BB,0x1C8EF53D,0xFF21FD3C,0x8C7B50B3,0x230535BF,0xFC7B5033,0xC304353F,0xFFFF7F3F,0xFFFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-f_index.01.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{9915115203393123355,8487937618199171543}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.03.R"}
+			s %Parent{"DEF-f_middle.02.R"}
+			Transform %Transform{f{0x00301331,0x85FD0A3D,0xF8F03333,0xBAA30C32,0x0993C62D,0x1011943A,0xF5FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.03.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{2082285453171437852,8738766120736407907}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.01.R"}
+			s %Parent{"DEF-hand.R"}
+			Transform %Transform{f{0xB2C6BABC,0x2FA4DF3C,0x26A0093D,0xDA597DBE,0x961F723F,0xDD52503E,0xF77A5BBD,0xFCFF7F3F,0x0100803F,0xFCFF7F3F}}
+		}
+		s %Name{"DEF-thumb.01.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{3519047968938596414,9048447122780749357}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-spine.003"}
+			s %Parent{"DEF-spine.002"}
+			Transform %Transform{f{0,0x93A9103E,0x0000C031,0xC0D18CB9,0,0,0x0000803F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-spine.003"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{7589712899884796567,9620328053929335207}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-shoulder.R"}
+			s %Parent{"DEF-spine.003"}
+			Transform %Transform{f{0x75029ABC,0x47ED0F3E,0x4CACA53D,0x19A11ABF,0x5AB1B03E,0xB3A3B63E,0x05A11F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-shoulder.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{5083827149386764532,9760581891094350246}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-hand.L"}
+			s %Parent{"DEF-forearm.L"}
+			Transform %Transform{f{0x5EB25A32,0x8B978B3E,0x00CBF8B0,0x92390DBC,0xD1FEDFB4,0x97A11631,0x91FD7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-hand.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{2553689215596762355,9996352437187820453}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.02.R"}
+			s %Parent{"DEF-f_index.01.R"}
+			Transform %Transform{f{0x4D01B8B1,0x28B5263D,0x499AE7B3,0xAEF66BA9,0x006583B1,0xF075942F,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_index.02.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{1445412401947092136,10070063466109256551}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.01.R"}
+			s %Parent{"DEF-hand.R"}
+			Transform %Transform{f{0x0623D238,0xABEAF33D,0x4E158CBC,0x00414EBC,0xCAFD34BF,0x53414E3C,0x6CFD343F,0x0000803F,0xFCFF7F3F,0x0100803F}}
+		}
+		s %Name{"DEF-f_ring.01.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{6579645813891575192,10227702737258162876}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-neck"}
+			s %Parent{"DEF-spine.003"}
+			Transform %Transform{f{0,0x480A313E,0x000000B1,0x954CE33D,0,0,0x1E6B7E3F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-neck"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{17601751780792512617,10616910035986815429}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-foot.R"}
+			s %Parent{"DEF-shin.R"}
+			Transform %Transform{f{0x00FA0332,0xC8E4DB3E,0x0000B530,0x417107BF,0xEC03ACB9,0x7B11B439,0x573C593F,0x0000803F,0x0000803F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-foot.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{7144706154124397247,10725445077200359249}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.03.L"}
+			s %Parent{"DEF-f_pinky.02.L"}
+			Transform %Transform{f{0x005076B1,0x69A2E23C,0xE8127234,0xDE3297B1,0x0450932C,0x63C81F3A,0xFDFF7F3F,0xFFFF7F3F,0xFEFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-f_pinky.03.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{8630648407199445668,10940044597390946967}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-upper_arm.L"}
+			s %Parent{"DEF-shoulder.L"}
+			Transform %Transform{f{0x435AF6BC,0xE5D35F3E,0x6E018BBC,0x9798383E,0xCC102F3F,0x0A2738BE,0x160A2F3F,0x0000803F,0x0000803F,0x0100803F}}
+		}
+		s %Name{"DEF-upper_arm.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{15702994332283244075,12535441344635473295}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"Mannequin"}
+			s %Parent{"Rig"}
+			Transform %Transform{f{0,0,0,0,0,0,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"Mannequin"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{17523801978613135582,12651233899861769980}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.01.L"}
+			s %Parent{"DEF-hand.L"}
+			Transform %Transform{f{0x9BADD13A,0xC691DC3D,0xE71D27BD,0x2A33C2BC,0x15EB343F,0x8033C2BC,0xB8EA343F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_pinky.01.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{6346072463794393357,13402487633570814420}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.01.L"}
+			s %Parent{"DEF-hand.L"}
+			Transform %Transform{f{0xB5C6BA3C,0x1DA4DF3C,0x26A0093D,0xD8597D3E,0x971F723F,0xE252503E,0xF47A5B3D,0x0000803F,0x0100803F,0x0000803F}}
+		}
+		s %Name{"DEF-thumb.01.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{7725529515479791745,13784780829921730148}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.01.L"}
+			s %Parent{"DEF-hand.L"}
+			Transform %Transform{f{0x6DD5D1B9,0x5F09F93D,0xC464AA3B,0x99D388BC,0x34F8343F,0xD5D388BC,0xD7F7343F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.01.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{1198184493355309468,13820914998974297304}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-toe.R"}
+			s %Parent{"DEF-foot.R"}
+			Transform %Transform{f{0x00A072B1,0xD775313E,0x00A00CB2,0xFEC90FB9,0xCFDC763F,0x2C9287BE,0x7AEC02BA,0x0000803F,0x0300803F,0xFCFF7F3F}}
+		}
+		s %Name{"DEF-toe.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{1887541745320121160,13962422974498587537}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-hips"}
+			s %Parent{"root"}
+			Transform %Transform{f{0,0xB0354D3D,0xDAAC6A3F,0x275C4A3F,0,0,0xF9CC1C3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-hips"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{438909471449123752,14116421917640695164}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-spine.001"}
+			s %Parent{"DEF-hips"}
+			Transform %Transform{f{0,0x197E0D3E,0x000050B2,0xCF8284BD,0,0,0xAD767F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-spine.001"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{16819786988848087919,14959426690325678314}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.03.L"}
+			s %Parent{"DEF-f_index.02.L"}
+			Transform %Transform{f{0x00A08530,0x808A0E3D,0x00B73732,0x888F0723,0x0000002A,0x211919A5,0x0000803F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		}
+		s %Name{"DEF-f_index.03.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{8954317921754775009,15881548505984959783}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-shin.L"}
+			s %Parent{"DEF-thigh.L"}
+			Transform %Transform{f{0x00000032,0x67F5CC3E,0x000080AF,0x1BDB153D,0x8B8B09B9,0x8123A1B6,0x20D47F3F,0xFEFF7F3F,0xFDFF7F3F,0xFEFF7F3F}}
+		}
+		s %Name{"DEF-shin.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{11984671604497292412,16449941333614116717}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thigh.R"}
+			s %Parent{"DEF-hips"}
+			Transform %Transform{f{0xA245B6BD,0xAD7FE33C,0x73833C3D,0x77137E3F,0,0,0x739DFA3D,0x0000803F,0xFFFF7F3F,0xFCFF7F3F}}
+		}
+		s %Name{"DEF-thigh.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{10776251413118321142,16909646729004179857}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_pinky.03.R"}
+			s %Parent{"DEF-f_pinky.02.R"}
+			Transform %Transform{f{0x00507631,0x79A2E23C,0x204749B2,0x3EBF97B1,0x026C8EAD,0x42C81FBA,0xFDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_pinky.03.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{4711994474497884110,17005817201100518274}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-shoulder.L"}
+			s %Parent{"DEF-spine.003"}
+			Transform %Transform{f{0x75029A3C,0x47ED0F3E,0x4CACA53D,0x19A11ABF,0x5AB1B0BE,0xB3A3B6BE,0x05A11F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-shoulder.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{15037706839180213835,17277411508802869128}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-thumb.02.R"}
+			s %Parent{"DEF-thumb.01.R"}
+			Transform %Transform{f{0x0070F6B1,0x1440303D,0x000090B2,0x81420EB9,0xE8389B38,0xECC148B8,0x0000803F,0x0000803F,0xFEFF7F3F,0xFFFF7F3F}}
+		}
+		s %Name{"DEF-thumb.02.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{15551277852493411385,17296749611643574846}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.02.R"}
+			s %Parent{"DEF-f_middle.01.R"}
+			Transform %Transform{f{0x00802D30,0x58742D3D,0x001DD1B3,0x2C263DB2,0x1B8768B1,0xAF62C6BA,0xEDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.02.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{5989451817357476835,17599623319099485792}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-forearm.R"}
+			s %Parent{"DEF-upper_arm.R"}
+			Transform %Transform{f{0xD60B1FB4,0x6E838C3E,0x007008B2,0xE9C18C3C,0xDABBAA37,0xC835C6B4,0x53F67F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-forearm.R"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{14157591294798514440,17933925723004912035}}
+	s %t{"ezExposedParameters"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Parameters
+		{
+			Uuid{u4{3714952481978048296,18334623080831081325}}
+			Uuid{u4{12784669058212761651,7512883785565464852}}
+			Uuid{u4{15702994332283244075,12535441344635473295}}
+			Uuid{u4{114558942351192775,4294969539991838525}}
+			Uuid{u4{1887541745320121160,13962422974498587537}}
+			Uuid{u4{438909471449123752,14116421917640695164}}
+			Uuid{u4{3739960221168789058,5449310193227069027}}
+			Uuid{u4{3519047968938596414,9048447122780749357}}
+			Uuid{u4{6579645813891575192,10227702737258162876}}
+			Uuid{u4{16181378814657676898,3326485339051592894}}
+			Uuid{u4{4711994474497884110,17005817201100518274}}
+			Uuid{u4{8630648407199445668,10940044597390946967}}
+			Uuid{u4{3541541399499302408,593574724182940904}}
+			Uuid{u4{5083827149386764532,9760581891094350246}}
+			Uuid{u4{9149078665382425549,2083997655944787539}}
+			Uuid{u4{3489722217819897988,3833665259502887232}}
+			Uuid{u4{16819786988848087919,14959426690325678314}}
+			Uuid{u4{7725529515479791745,13784780829921730148}}
+			Uuid{u4{968279339239879044,1495199263074054611}}
+			Uuid{u4{2367825470501833621,17946182533349204321}}
+			Uuid{u4{17523801978613135582,12651233899861769980}}
+			Uuid{u4{4345544555631303859,7066716883390613779}}
+			Uuid{u4{7144706154124397247,10725445077200359249}}
+			Uuid{u4{8633212025074856674,18222206890689013178}}
+			Uuid{u4{16978153662063069096,6407560678319639029}}
+			Uuid{u4{16289254139318902236,3445075359875662305}}
+			Uuid{u4{6346072463794393357,13402487633570814420}}
+			Uuid{u4{15998040376287425057,2289017550025570283}}
+			Uuid{u4{12087254052255182843,7314912868561023171}}
+			Uuid{u4{7589712899884796567,9620328053929335207}}
+			Uuid{u4{4905452994417798262,7572866277336832167}}
+			Uuid{u4{5989451817357476835,17599623319099485792}}
+			Uuid{u4{4952879030850100129,2425814167396185588}}
+			Uuid{u4{2352753257367710309,7978591575892196452}}
+			Uuid{u4{2553689215596762355,9996352437187820453}}
+			Uuid{u4{7357437863145998273,18399151337412798025}}
+			Uuid{u4{4090569341575991374,117911702871532207}}
+			Uuid{u4{15551277852493411385,17296749611643574846}}
+			Uuid{u4{9915115203393123355,8487937618199171543}}
+			Uuid{u4{1480714328325129431,2290020532536633568}}
+			Uuid{u4{15647483276259389868,814468830355415149}}
+			Uuid{u4{10776251413118321142,16909646729004179857}}
+			Uuid{u4{1445412401947092136,10070063466109256551}}
+			Uuid{u4{11693176637050133643,3883270528332365787}}
+			Uuid{u4{9992597337141913484,3489071111129118950}}
+			Uuid{u4{2082285453171437852,8738766120736407907}}
+			Uuid{u4{15037706839180213835,17277411508802869128}}
+			Uuid{u4{9791963654203114443,3305174404985387597}}
+			Uuid{u4{12652009708256443127,6128429226004362492}}
+			Uuid{u4{8954317921754775009,15881548505984959783}}
+			Uuid{u4{13060413751998273674,4715601182361773244}}
+			Uuid{u4{4234119346955716594,7450756384356250355}}
+			Uuid{u4{11984671604497292412,16449941333614116717}}
+			Uuid{u4{17650957619002588201,4277275160258287608}}
+			Uuid{u4{17601751780792512617,10616910035986815429}}
+			Uuid{u4{1198184493355309468,13820914998974297304}}
+		}
+	}
+}
+o
+{
+	Uuid %id{u4{2367825470501833621,17946182533349204321}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_middle.03.L"}
+			s %Parent{"DEF-f_middle.02.L"}
+			Transform %Transform{f{0x000099AF,0x7CFD0A3D,0xB4592C34,0xC41F0C32,0x0C007BAC,0x181194BA,0xF5FF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_middle.03.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{8633212025074856674,18222206890689013178}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_ring.01.L"}
+			s %Parent{"DEF-hand.L"}
+			Transform %Transform{f{0xBE1DD2B8,0xA6EAF33D,0x4F158CBC,0xFD404EBC,0xCAFD343F,0x58414EBC,0x6CFD343F,0x0000803F,0xFCFF7F3F,0x0100803F}}
+		}
+		s %Name{"DEF-f_ring.01.L"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{3714952481978048296,18334623080831081325}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"<root-transform>"}
+			s %Parent{""}
+			Transform %Transform{f{0,0,0,0x0000003F,0x000000BF,0x000000BF,0x0000003F,0x0000803F,0x0000803F,0x000080BF}}
+		}
+		s %Name{"<root-transform>"}
+		s %Type{""}
+	}
+}
+o
+{
+	Uuid %id{u4{7357437863145998273,18399151337412798025}}
+	s %t{"ezExposedParameter"}
+	u3 %v{3}
+	p
+	{
+		VarArray %Attributes{}
+		s %Category{"ezPropertyCategory::Member"}
+		ezExposedBone %DefaultValue
+		{
+			s %Name{"DEF-f_index.03.R"}
+			s %Parent{"DEF-f_index.02.R"}
+			Transform %Transform{f{0x0060A1B1,0x788A0E3D,0x3009E7B3,0x807C08A5,0x000000AA,0x9311F1A5,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		}
+		s %Name{"DEF-f_index.03.R"}
+		s %Type{""}
+	}
+}
+}
+Objects
+{
+o
+{
+	Uuid %id{u4{17823080499460501947,4611799481073334727}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x00007E36,0xE8FFFFB3,0x0000803F,0x000020B3}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x604F0DBD,0x462E6FBF,0x992AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.03.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00A08530,0x808A0E3D,0x00B73732,0x888F0723,0x0000002A,0x211919A5,0x0000803F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{2642374079221512356,4628760248990238356}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xE40A6F3E}
+		Vec3 %Offset{f{0x00A0EBB8,0xFE5A0A3D,0xC28294BC}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0xE0BC173E}
+		f %Width{0x60F7E53D}
+	}
+}
+o
+{
+	Uuid %id{u4{6478122530156002485,4629638987230114754}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{11521338529674761636,5623531749950757856}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{171}
+		Quat %GizmoOffsetRotationRO{f{0x099D24B4,0xF60435BF,0x1F3594B3,0xF004353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x384002BD,0xAC25443F,0x0681B53F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.01.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0xB2C6BABC,0x2FA4DF3C,0x26A0093D,0xDA597DBE,0x961F723F,0xDD52503E,0xF77A5BBD,0xFCFF7F3F,0x0100803F,0xFCFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{4196067092982576035,4639832627820150080}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{8169406767547042447,5145276608103787534}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{5606802963336950153,4817585210789799333}}
+			Uuid{u4{825574318125248411,5348529689478245427}}
+			Uuid{u4{4756177004316680593,5348761641239292464}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xCA05023F,0xCA0502BF,0xCCE3FBBE,0xCCE3FB3E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x008EA0BB,0,0x5E4BA83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x00D08C39,0x000080B3,0x00008033,0x0000803F}}
+		s %Name{"DEF-spine.003"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8B23E}}
+		Angle %SwingLimitZ{f{0xC2B8323E}}
+		Transform %Transform{f{0,0x93A9103E,0x0000C031,0xC0D18CB9,0,0,0x0000803F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0xC2B8B23E}}
+	}
+}
+o
+{
+	Uuid %id{u4{17152940510285268894,4647109598492204642}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{2770428716977483911,5234206630618117283}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{32}
+		Quat %GizmoOffsetRotationRO{f{0x188D83B4,0x11977B36,0xEC51093D,0x29DB7F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xB006DFBD,0x4E05633F,0xB537B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.02.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00C06B30,0xB107253D,0x00F106B1,0x0F3DC131,0xE33F48B1,0x87B25A3A,0xFAFF7F3F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{7519266527289025710,4649014049046944864}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{12221982183432268218,4796427672413918957}}
+		}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xB38EE63E,0xB38EE6BE,0x08910BBF,0x09910B3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x0021A73B,0x00000034,0x2ACBC83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xFC1FA13D,0x000000B3,0x000000B3,0xDE347F3F}}
+		s %Name{"DEF-head"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0x920A063F}}
+		Angle %SwingLimitZ{f{0xF366DF3E}}
+		Transform %Transform{f{0,0x4223A93D,0x0000C0B0,0xF41FA1BD,0,0,0xDD347F3F,0x0000803F,0xFEFF7F3F,0xFEFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{8872184672003426966,4678289091706012571}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xA8DB103E}
+		Vec3 %Offset{f{0x808A783B,0x724AEE31,0x00DA36BB}}
+		Quat %Rotation{f{0,0,0,0x0000803F}}
+		f %Thickness{0xE401823E}
+		f %Width{0x20D0A83E}
+	}
+}
+o
+{
+	Uuid %id{u4{900058835182421419,4708434112861970995}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0x7E699E3E}
+		Vec3 %Offset{f{0xB0083C3C,0x86D41F3B,0xA083B93B}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0x3C2EB13D}
+		f %Width{0x3C2EB13D}
+	}
+}
+o
+{
+	Uuid %id{u4{5768301595183864211,4735282542240397074}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{16276612479212952967,4840018878697656353}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF504353F,0x671D1934,0xF10435BF,0xB76B7A33}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xC09376BD,0xB8495CBF,0x3E79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.01.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x6DD5D1B9,0x5F09F93D,0xC464AA3B,0x99D388BC,0x34F8343F,0xD5D388BC,0xD7F7343F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{9384550037320904847,4754674939288776993}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0x1844643E}
+		Vec3 %Offset{f{0x39F777BD,0,0xDDBEFBBC}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0xC8966A3E}
+		f %Width{0x00188C3E}
+	}
+}
+o
+{
+	Uuid %id{u4{436360913339330455,4762656527728687760}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{9555963088539796610,5086606651781612530}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{450978450466435241,5408688693616021077}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xEA0205BF,0x290B053F,0x8C91F5BE,0xAC7FF53E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x26A312BD,0xA245B63D,0xC060D43D}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x4371073F,0xFE7FE9B8,0xFFBF9138,0x563C593F}}
+		s %Name{"DEF-foot.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA611C3F}}
+		Angle %SwingLimitZ{f{0xC2B8B23E}}
+		Transform %Transform{f{0x00FA0332,0xC8E4DB3E,0x0000B530,0x417107BF,0xEC03ACB9,0x7B11B439,0x573C593F,0x0000803F,0x0000803F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x01C2873A}}
+		Angle %TwistLimitHalfAngle{f{0x920A863E}}
+	}
+}
+o
+{
+	Uuid %id{u4{11297912550692411571,4770583535488073361}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{14991540559502478516,4854843744429784104}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF504353F,0x671D1934,0xF10435BF,0xB76B7A33}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x404002BD,0xAC2544BF,0x0681B53F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.01.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0xB5C6BA3C,0x1DA4DF3C,0x26A0093D,0xD8597D3E,0x971F723F,0xE252503E,0xF47A5B3D,0x0000803F,0x0100803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{12221982183432268218,4796427672413918957}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xEC5C8D3E}
+		Vec3 %Offset{f{0xDC4781BC,0xE40EF830,0x60AAE13B}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0x78C06F3E}
+		f %Width{0x00A0313E}
+	}
+}
+o
+{
+	Uuid %id{u4{2036677586836301215,4806448248546854972}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{15851580329951260036,5052431681326829085}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{16166399089302207372,5455410505079647108}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xEA0205BF,0x290B053F,0x8C91F5BE,0xAC7FF53E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x28A312BD,0xA245B6BD,0xB860D43D}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x4371073F,0xFE7FE9B8,0xFFBF9138,0x563C593F}}
+		s %Name{"DEF-foot.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA611C3F}}
+		Angle %SwingLimitZ{f{0xC2B8B23E}}
+		Transform %Transform{f{0x000CF8B1,0xCAE4DB3E,0x00802531,0x417107BF,0xEC03ACB9,0x7B11B439,0x573C593F,0x0000803F,0x0000803F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x01C2873A}}
+		Angle %TwistLimitHalfAngle{f{0x920A863E}}
+	}
+}
+o
+{
+	Uuid %id{u4{537254829555544228,4812979200365907013}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{17376748857796461498,5391322304307686775}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x0000003F,0x000000BF,0x000000BF,0x0000003F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0,0,0}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"root"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0,0,0,0xF20435BF,0,0,0xF404353F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{5606802963336950153,4817585210789799333}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{6563859485981500860,4961018538451566209}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{7519266527289025710,4649014049046944864}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x730E023F,0x730E02BF,0xE8D1FBBE,0xE8D1FB3E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80062CBC,0x000000B4,0xAE69BE3F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x924CE3BD,0x01000033,0x010000B3,0x206B7E3F}}
+		s %Name{"DEF-neck"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8B23E}}
+		Angle %SwingLimitZ{f{0xC2B8B23E}}
+		Transform %Transform{f{0,0x480A313E,0x000000B1,0x954CE33D,0,0,0x1E6B7E3F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{16276612479212952967,4840018878697656353}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{11007085332569233048,5158362876318667300}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x66BD7E36,0x515660B4,0xB7ED7F3F,0x8080C13C}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xC0C47EBD,0xE51D67BF,0x3E79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.02.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x0000C82F,0x4F742D3D,0xC065AD32,0xE6704CB2,0xCB402AB2,0xA762C63A,0xEDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{14991540559502478516,4854843744429784104}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{4964698262793654183,5125966834549721385}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xE181213F,0x11B6FEBC,0x27E8343F,0x0B3AA3BE}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x000267BC,0x02E74CBF,0xE10BB33F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.02.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00E0CA31,0x0240303D,0x00003833,0x824E0EB9,0xFC699BB8,0x5A0D4938,0x0000803F,0x0000803F,0xFDFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{11197803762015147928,4907929002671323106}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{9218454812425620114,4971381139447814763}}
+			Uuid{u4{537254829555544228,4812979200365907013}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x0000003F,0x000000BF,0x000000BF,0x0000003F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0,0,0}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"Rig"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0,0,0,0,0,0,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{6643248459262899342,4909528750451855254}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{2642374079221512356,4628760248990238356}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{13760145264680191387,5554653540360858198}}
+			Uuid{u4{12341624580081917592,5675004848635899827}}
+			Uuid{u4{3910468097509780376,5440872629360334537}}
+			Uuid{u4{17376692305815787156,5250976602075088145}}
+			Uuid{u4{6478122530156002485,4629638987230114754}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{96}
+		Quat %GizmoOffsetRotationRO{f{0x7EBAC7BB,0x370335BF,0x14B9C7BB,0x3E03353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x30F085BD,0x8A283D3F,0x216CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x93390D3C,0xFD0D18B5,0x010000B1,0x92FD7F3F}}
+		s %Name{"DEF-hand.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8323F}}
+		Angle %SwingLimitZ{f{0x920A063F}}
+		Transform %Transform{f{0xD259BDB2,0x88978B3E,0x0014ED30,0x92390DBC,0x1BFF0F35,0x97A216B1,0x91FD7F3F,0x0000803F,0xFFFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{4065006786936218001,4951782839815243917}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xDC7559B4,0xE5C27C36,0x111BB53C,0xFCEF7F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xE07482BD,0x8FCB6F3F,0x3F79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.03.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00301331,0x85FD0A3D,0xF8F03333,0xBAA30C32,0x0993C62D,0x1011943A,0xF5FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{8291963533385180325,4954523693583247512}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0x0CED243E}
+		Vec3 %Offset{f{0x1430743D,0xC084FFBB,0x906C1E3B}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0xA82F743D}
+		f %Width{0xA82F743D}
+	}
+}
+o
+{
+	Uuid %id{u4{6563859485981500860,4961018538451566209}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0x30679E3D}
+		Vec3 %Offset{f{0xC075A23B,0,0xA2A7203D}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0x408D423E}
+		f %Width{0xB018733E}
+	}
+}
+o
+{
+	Uuid %id{u4{9218454812425620114,4971381139447814763}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x0000003F,0x000000BF,0x000000BF,0x0000003F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0,0,0}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"Mannequin"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0,0,0,0,0,0,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{6196576853063942590,4974375182603059748}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xCD5DFEBC,0x817B213F,0x6449A3BE,0x7FEA343F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x00E6C73B,0xE7E2563F,0x433EB03F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.03.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x80AD6FB3,0xE405493D,0x0000C031,0x02F28139,0x36DEA9B8,0x82540C3A,0xFDFF7F3F,0xFDFF7F3F,0xFEFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{9524761551860934317,5022527134719155044}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{10731495326749223040,5350438164983316068}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF504353F,0x671D1934,0xF10435BF,0xB76B7A33}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x207FD9BD,0xC6BA58BF,0xB537B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.01.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x9BADD13A,0xC691DC3D,0xE71D27BD,0x2A33C2BC,0x15EB343F,0x8033C2BC,0xB8EA343F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{15851580329951260036,5052431681326829085}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0x2C3B9B3E}
+		Vec3 %Offset{f{0xF8DC51BD,0xA41323BC,0x442C003C}}
+		Quat %Rotation{f{0x000040AE,0xF08384BE,0x0000202E,0xED46773F}}
+		f %Thickness{0x47BBEE3D}
+		f %Width{0xFBD5E63D}
+	}
+}
+o
+{
+	Uuid %id{u4{9555963088539796610,5086606651781612530}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xDD3D9B3E}
+		Vec3 %Offset{f{0x2EF351BD,0xC958223C,0x98AD003C}}
+		Quat %Rotation{f{0x000040AE,0xF08384BE,0x0000202E,0xED46773F}}
+		f %Thickness{0x319EEE3D}
+		f %Width{0xEDFEE63D}
+	}
+}
+o
+{
+	Uuid %id{u4{15333339276431677320,5095181943353588574}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{900058835182421419,4708434112861970995}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{4165772632012799889,5763000252506478892}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{112}
+		Quat %GizmoOffsetRotationRO{f{0xE7BFDD3E,0xE7BFDDBE,0x12170FBF,0x11170F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x0085B73A,0xA045B63D,0x1A9E6E3F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x7EE5683F,0,0,0xE98ED4BE}}
+		s %Name{"DEF-thigh.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA619C3F}}
+		Angle %SwingLimitZ{f{0x920A063F}}
+		Transform %Transform{f{0xA245B6BD,0xAD7FE33C,0x73833C3D,0x77137E3F,0,0,0x739DFA3D,0x0000803F,0xFFFF7F3F,0xFCFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x00008033}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{2946929862437239424,5096021799748142188}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xE8DA8036,0xFFCB4DB4,0x4ED97F3F,0x3DBC0C3D}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xD0EAE2BD,0x1C166ABF,0xB337B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.03.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x005076B1,0x69A2E23C,0xE8127234,0xDE3297B1,0x0450932C,0x63C81F3A,0xFDFF7F3F,0xFFFF7F3F,0xFEFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{10330598152555916958,5115074622405348769}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{8291963533385180325,4954523693583247512}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{6589444004158099120,5234343901729499053}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x4B0235BF,0xD867C63B,0x3504353F,0xAC6AC63B}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x60908FBD,0xE0BEEEBE,0x226CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xC56A16BF,0x00F68B37,0x00004B37,0x24264F3F}}
+		s %Name{"DEF-forearm.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0x368DA73F}}
+		Angle %SwingLimitZ{f{0xC2B8323E}}
+		Transform %Transform{f{0x403EB932,0x6F838C3E,0x0000B1B0,0xE1C18C3C,0xDABBAAB7,0x3D14C534,0x53F67F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0x000040B5}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{12030525966117802374,5120598626526671343}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{16379998782849022127,5702863952912000849}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{10330598152555916958,5115074622405348769}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x8FFE763F,0x789B86BE,0x11C06638,0x279E9DB9}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x40F085BD,0x708144BE,0x246CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xC05FB13B,0x21898F3C,0xBEF6343F,0x930335BF}}
+		s %Name{"DEF-upper_arm.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xF366DF3F}}
+		Angle %SwingLimitZ{f{0xF366DF3F}}
+		Transform %Transform{f{0x435AF6BC,0xE5D35F3E,0x6E018BBC,0x9798383E,0xCC102F3F,0x0A2738BE,0x160A2F3F,0x0000803F,0x0000803F,0x0100803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0xDB0F493F}}
+	}
+}
+o
+{
+	Uuid %id{u4{4964698262793654183,5125966834549721385}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x817B213F,0xFB5DFEBC,0x7EEA343F,0x6649A3BE}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x00E6C73B,0xE7E256BF,0x413EB03F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.03.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x601504B4,0xF505493D,0x0000D8B2,0x84F68139,0x2AB3A938,0xBF550CBA,0xFDFF7F3F,0xFDFF7F3F,0xFDFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{8169406767547042447,5145276608103787534}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0x80D4803E}
+		Vec3 %Offset{f{0xB083B8BC,0xCCD8A7B1,0x6874263C}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0x84F3943E}
+		f %Width{0x8871D13E}
+	}
+}
+o
+{
+	Uuid %id{u4{11007085332569233048,5158362876318667300}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x69D97E36,0x072F1AB4,0xFCEF7F3F,0x401BB53C}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xE07482BD,0x90CB6FBF,0x3C79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.03.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x000099AF,0x7CFD0A3D,0xB4592C34,0xC41F0C32,0x0C007BAC,0x181194BA,0xF5FF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{781435774811371709,5205341483047577142}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{10788637728178229428,5746140678575906959}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF504353F,0x671D1934,0xF10435BF,0xB76B7A33}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80F5A8BD,0xDEA55BBF,0x686FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.01.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0xBE1DD2B8,0xA6EAF33D,0x4F158CBC,0xFD404EBC,0xCAFD343F,0x58414EBC,0x6CFD343F,0x0000803F,0xFCFF7F3F,0x0100803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{7351731374822783917,5212852234040030528}}
+	s %t{"ezEditableSkeleton"}
+	u3 %v{2}
+	p
+	{
+		s %BoneDirection{"ezBasisAxis::PositiveY"}
+		VarArray %Children
+		{
+			Uuid{u4{11197803762015147928,4907929002671323106}}
+		}
+		u1 %CollisionLayer{0}
+		s %File{"Animations/Al/Al.glb"}
+		b %FlipForwardDir{0}
+		s %ImportTransform{"ezMeshImportTransform::Blender_YUp"}
+		s %LeftFootJoint{""}
+		f %MaxImpulse{0x0000C842}
+		s %PreviewMesh{""}
+		s %RightDir{"ezBasisAxis::NegativeX"}
+		s %RightFootJoint{""}
+		s %Surface{""}
+		f %UniformScaling{0x0000803F}
+		s %UpDir{"ezBasisAxis::PositiveY"}
+	}
+}
+o
+{
+	Uuid %id{u4{6935653246143244717,5213125408691223072}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{6205582057355971750,5630749414968323790}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{240}
+		Quat %GizmoOffsetRotationRO{f{0x40E846B4,0x6FD17836,0xDAD7913C,0x9EF57F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80D3ABBD,0x70B5653F,0x6B6FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.02.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00B02EB1,0x4513213D,0x45EC6AB4,0xD69F4A30,0x0F4E6CB1,0x00884CB7,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{2770428716977483911,5234206630618117283}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xF53A85B4,0x89937B36,0x3DBC0C3D,0x4ED97F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xD0EAE2BD,0x1A166A3F,0xB537B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.03.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00507631,0x79A2E23C,0x204749B2,0x3EBF97B1,0x026C8EAD,0x42C81FBA,0xFDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{6589444004158099120,5234343901729499053}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{9947591516425858748,5505121483431762420}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{13033949036093282190,5322423688343751330}}
+			Uuid{u4{5768301595183864211,4735282542240397074}}
+			Uuid{u4{9524761551860934317,5022527134719155044}}
+			Uuid{u4{781435774811371709,5205341483047577142}}
+			Uuid{u4{11297912550692411571,4770583535488073361}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x370335BF,0x67BAC7BB,0x3E03353F,0xFDB8C7BB}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x30F085BD,0x8E283DBF,0x226CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xB8390DBC,0x411DF0B4,0x020040B1,0x92FD7FBF}}
+		s %Name{"DEF-hand.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8323F}}
+		Angle %SwingLimitZ{f{0x920A063F}}
+		Transform %Transform{f{0x5EB25A32,0x8B978B3E,0x00CBF8B0,0x92390DBC,0xD1FEDFB4,0x97A11631,0x91FD7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{17376692305815787156,5250976602075088145}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{6935653246143244717,5213125408691223072}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x099D24B4,0xF60435BF,0x1F3594B3,0xF004353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80F5A8BD,0xE0A55B3F,0x686FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.01.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x0623D238,0xABEAF33D,0x4E158CBC,0x00414EBC,0xCAFD34BF,0x53414E3C,0x6CFD343F,0x0000803F,0xFCFF7F3F,0x0100803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{12448030047357923512,5265765613410811130}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{4065006786936218001,4951782839815243917}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{80}
+		Quat %GizmoOffsetRotationRO{f{0xC2945FB4,0x8BBD7C36,0x7080C13C,0xB7ED7F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xE0C47EBD,0xE21D673F,0x3F79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.02.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00802D30,0x58742D3D,0x001DD1B3,0x2C263DB2,0x1B8768B1,0xAF62C6BA,0xEDFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{2182901766130150318,5267134602453722204}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{17823080499460501947,4611799481073334727}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x00007E36,0xE8FFFFB3,0x0000803F,0x000020B3}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x604F0DBD,0x9E4566BF,0x992AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.02.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x7EF60CB0,0x10B5263D,0xA52D4332,0x56D849A9,0x802726B2,0xFE7494AF,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{4403261624248932509,5300477359687947154}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{13859050746087408002,5534776756027943355}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{9455888977772721025,5402883934829520772}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xE7BFDD3E,0xE7BFDDBE,0x12170FBF,0x11170F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80967FBC,0,0xC876863F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xD482843D,0,0,0xAE767F3F}}
+		s %Name{"DEF-spine.001"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8B23E}}
+		Angle %SwingLimitZ{f{0xC2B8323E}}
+		Transform %Transform{f{0,0x197E0D3E,0x000050B2,0xCF8284BD,0,0,0xAD767F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0xC2B8B23E}}
+	}
+}
+o
+{
+	Uuid %id{u4{12184163848254645687,5308150827244954326}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{15299609489395009467,5699479161689524486}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{2036677586836301215,4806448248546854972}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x6872003F,0x687200BF,0x631AFF3E,0x631AFFBE}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x007FB7BA,0xA045B6BD,0x0C24083F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x175B113F,0x000080B3,0x00000033,0x39BB52BF}}
+		s %Name{"DEF-shin.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA619C3F}}
+		Angle %SwingLimitZ{f{0xC2B8B23D}}
+		Transform %Transform{f{0x00000032,0x67F5CC3E,0x000080AF,0x1BDB153D,0x8B8B09B9,0x8123A1B6,0x20D47F3F,0xFEFF7F3F,0xFDFF7F3F,0xFEFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x00A08939}}
+		Angle %TwistLimitHalfAngle{f{0xC2B8323E}}
+	}
+}
+o
+{
+	Uuid %id{u4{13033949036093282190,5322423688343751330}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{2182901766130150318,5267134602453722204}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF504353F,0x671D1934,0xF10435BF,0xB76B7A33}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x604F0DBD,0x4EDA5BBF,0x992AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.01.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x9C0F033B,0x178EF53D,0xFE21FD3C,0x8F7B50B3,0x2105353F,0xFC7B50B3,0xC504353F,0xFEFF7F3F,0xFCFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{18201488424739003315,5334696410524786668}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x92688036,0xD02249B4,0xA1F57F3F,0x56BE913C}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x4014AEBD,0x819E6DBF,0x6C6FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.03.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x0038D4B1,0x014BFD3C,0x68D7DAB3,0xB55E0432,0x06B413AC,0xB5DC8BBA,0xF6FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{7799152567980445623,5344599316457430806}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{15283766273764422062,5399613631798071691}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0xFE9FA02A,0x00808036,0xFEFF5FB3,0x0000803F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x584F0DBD,0x9E45663F,0x9A2AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.02.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x4D01B8B1,0x28B5263D,0x499AE7B3,0xAEF66BA9,0x006583B1,0xF075942F,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{825574318125248411,5348529689478245427}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{12030525966117802374,5120598626526671343}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x730E023F,0x730E02BF,0xE8D1FBBE,0xE8D1FB3E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x603A923D,0x80029ABC,0x789CBA3F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-shoulder.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x75029A3C,0x47ED0F3E,0x4CACA53D,0x19A11ABF,0x5AB1B0BE,0xB3A3B6BE,0x05A11F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{4756177004316680593,5348761641239292464}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{15703239191789374655,5706010832938982172}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x730E023F,0x730E02BF,0xE8D1FBBE,0xE8D1FB3E}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x583A923D,0x80029A3C,0x789CBA3F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-shoulder.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x75029ABC,0x47ED0F3E,0x4CACA53D,0x19A11ABF,0x5AB1B03E,0xB3A3B63E,0x05A11F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{10731495326749223040,5350438164983316068}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{2946929862437239424,5096021799748142188}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x45DC8036,0x545B4AB4,0x29DB7F3F,0xED51093D}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xB006DFBD,0x520563BF,0xB537B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.02.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00006631,0xBA07253D,0x006CCCB0,0xB31BCA31,0x80DC2EB2,0x05B35ABA,0xFAFF7F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{18184573101581676432,5352829687564889768}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0xFE63563E}
+		Vec3 %Offset{f{0x40B04DBB,0xE0C3CABB,0xD04C10BB}}
+		Quat %Rotation{f{0,0,0,0x0000803F}}
+		f %Thickness{0x8C67973D}
+		f %Width{0x8C67973D}
+	}
+}
+o
+{
+	Uuid %id{u4{17376748857796461498,5391322304307686775}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{9384550037320904847,4754674939288776993}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{4403261624248932509,5300477359687947154}}
+			Uuid{u4{7007537670061916321,5431373827791432556}}
+			Uuid{u4{15333339276431677320,5095181943353588574}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xF304353F,0xF30435BF,0xB6C387B3,0xB6C38733}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x80354DBD,0,0xD8AC6A3F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-hips"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0,0xB0354D3D,0xDAAC6A3F,0x275C4A3F,0,0,0xF9CC1C3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{15283766273764422062,5399613631798071691}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{189}
+		Quat %GizmoOffsetRotationRO{f{0xFE9FA02A,0x00808036,0xFEFF5FB3,0x0000803F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x584F0DBD,0x462E6F3F,0x9B2AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.03.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x0060A1B1,0x788A0E3D,0x3009E7B3,0x807C08A5,0x000000AA,0x9311F1A5,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{9455888977772721025,5402883934829520772}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{8872184672003426966,4678289091706012571}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{4196067092982576035,4639832627820150080}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x32CDEF3E,0x32CDEFBE,0xCB9D07BF,0xCC9D073F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x0090D1B9,0,0x8638963F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xE1449E3D,0x01000033,0x010000B3,0x043C7F3F}}
+		s %Name{"DEF-spine.002"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xC2B8B23E}}
+		Angle %SwingLimitZ{f{0xC2B8323E}}
+		Transform %Transform{f{0,0xFC05FE3D,0x0000C02F,0xE5449EBD,0,0,0x033C7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0xC2B8B23E}}
+	}
+}
+o
+{
+	Uuid %id{u4{450978450466435241,5408688693616021077}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x5D5D3FBE,0x8316403E,0x3F952EBF,0x8A882E3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x5CD5E73D,0xA145B63D,0x000A793C}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-toe.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00A072B1,0xD775313E,0x00A00CB2,0xFEC90FB9,0xCFDC763F,0x2C9287BE,0x7AEC02BA,0x0000803F,0x0300803F,0xFCFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{7007537670061916321,5431373827791432556}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{15229355340408940943,5448601689707565128}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{12184163848254645687,5308150827244954326}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{32}
+		Quat %GizmoOffsetRotationRO{f{0xE7BFDD3E,0xE7BFDDBE,0x12170FBF,0x11170F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x0084B73A,0xA045B6BD,0x199E6E3F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x7EE5683F,0,0,0xE98ED4BE}}
+		s %Name{"DEF-thigh.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA619C3F}}
+		Angle %SwingLimitZ{f{0x920A063F}}
+		Transform %Transform{f{0xA245B63D,0xAD7FE33C,0x73833C3D,0x77137E3F,0,0,0x739DFA3D,0x0000803F,0xFFFF7F3F,0xFCFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x00008033}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{3910468097509780376,5440872629360334537}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{17152940510285268894,4647109598492204642}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x099D24B4,0xF60435BF,0x1F3594B3,0xF004353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x207FD9BD,0xC4BA583F,0xB437B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_pinky.01.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x2FADD1BA,0xCA91DC3D,0xE71D27BD,0x2B33C2BC,0x16EB34BF,0x8033C23C,0xB7EA343F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{15229355340408940943,5448601689707565128}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0x82699E3E}
+		Vec3 %Offset{f{0x40083C3C,0xFAD41FBB,0x4084B93B}}
+		Quat %Rotation{f{0,0,0,0x0200803F}}
+		f %Thickness{0x3C2EB13D}
+		f %Width{0x3C2EB13D}
+	}
+}
+o
+{
+	Uuid %id{u4{16166399089302207372,5455410505079647108}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{236}
+		Quat %GizmoOffsetRotationRO{f{0x5D5D3FBE,0x8316403E,0x3F952EBF,0x8A882E3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x5AD5E73D,0xA445B6BD,0xC409793C}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-toe.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00B08631,0xD775313E,0x006013B2,0xFEC90FB9,0xCFDC763F,0x2C9287BE,0x7AEC02BA,0x0000803F,0x0300803F,0xFCFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{6316133035933486253,5467332591968057657}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0x1CED243E}
+		Vec3 %Offset{f{0xF02F743D,0xE081FF3B,0x506E1E3B}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0xA02F743D}
+		f %Width{0xA02F743D}
+	}
+}
+o
+{
+	Uuid %id{u4{9947591516425858748,5505121483431762420}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xDC0A6F3E}
+		Vec3 %Offset{f{0x0084ECB8,0x605B0ABD,0x148394BC}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0xD8BC173E}
+		f %Width{0x80F7E53D}
+	}
+}
+o
+{
+	Uuid %id{u4{13859050746087408002,5534776756027943355}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Box"}
+		f %Length{0xA86A0A3E}
+		Vec3 %Offset{f{0x0000F034,0,0x9825CEBC}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0x24645F3E}
+		f %Width{0x905A843E}
+	}
+}
+o
+{
+	Uuid %id{u4{13760145264680191387,5554653540360858198}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{7799152567980445623,5344599316457430806}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x099D24B4,0xF60435BF,0x1F3594B3,0xF004353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x584F0DBD,0x4EDA5B3F,0x992AB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_index.01.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x8B0F03BB,0x1C8EF53D,0xFF21FD3C,0x8C7B50B3,0x230535BF,0xFC7B5033,0xC304353F,0xFFFF7F3F,0xFFFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{10589023532539727783,5574978984587572275}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0x9131973E}
+		Vec3 %Offset{f{0xC4BB8E3D,0x225A923B,0xD8448BBC}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0x26A4933D}
+		f %Width{0x26A4933D}
+	}
+}
+o
+{
+	Uuid %id{u4{11521338529674761636,5623531749950757856}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{6196576853063942590,4974375182603059748}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{224}
+		Quat %GizmoOffsetRotationRO{f{0x1AB6FEBC,0xDF81213F,0x0A3AA3BE,0x29E8343F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x800167BC,0x01E74C3F,0xE20BB33F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-thumb.02.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x0070F6B1,0x1440303D,0x000090B2,0x81420EB9,0xE8389B38,0xECC148B8,0x0000803F,0x0000803F,0xFEFF7F3F,0xFFFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{6205582057355971750,5630749414968323790}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children{}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{160}
+		Quat %GizmoOffsetRotationRO{f{0xDADB46B4,0x79D17836,0x58BE913C,0xA1F57F3F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x3414AEBD,0x809E6D3F,0x6C6FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.03.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x00702831,0x124BFD3C,0x7CEDD7B3,0x57D90432,0x0766BB2D,0xB5DC8B3A,0xF6FF7F3F,0x0000803F,0xFFFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{12341624580081917592,5675004848635899827}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{12448030047357923512,5265765613410811130}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{23}
+		Quat %GizmoOffsetRotationRO{f{0x099D24B4,0xF60435BF,0x1F3594B3,0xF004353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0xC09376BD,0xB5495C3F,0x3E79B83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_middle.01.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x64D6D139,0x6309F93D,0xC864AA3B,0x99D388BC,0x35F834BF,0xD3D3883C,0xD6F7343F,0xFFFF7F3F,0xFDFF7F3F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{15299609489395009467,5699479161689524486}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0xFD31973E}
+		Vec3 %Offset{f{0xDEBA8E3D,0xBBE992BB,0x88388BBC}}
+		Quat %Rotation{f{0,0,0,0x0100803F}}
+		f %Thickness{0x4AA3933D}
+		f %Width{0x4AA3933D}
+	}
+}
+o
+{
+	Uuid %id{u4{16379998782849022127,5702863952912000849}}
+	s %t{"ezEditableSkeletonBoneShape"}
+	u3 %v{1}
+	p
+	{
+		s %Geometry{"ezSkeletonJointGeometryType::Capsule"}
+		f %Length{0xFE63563E}
+		Vec3 %Offset{f{0x40B04DBB,0xE0C5CA3B,0xD04C10BB}}
+		Quat %Rotation{f{0,0,0,0x0000803F}}
+		f %Thickness{0x8C67973D}
+		f %Width{0x8C67973D}
+	}
+}
+o
+{
+	Uuid %id{u4{15703239191789374655,5706010832938982172}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{18184573101581676432,5352829687564889768}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{1155373298990101933,5737805006382956973}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x789B86BE,0x8FFE763F,0x279E9DB9,0x11C06638}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x38F085BD,0x7081443E,0x236CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x805FB1BB,0x30898F3C,0xBDF6343F,0x9403353F}}
+		s %Name{"DEF-upper_arm.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xF366DF3F}}
+		Angle %SwingLimitZ{f{0xF366DF3F}}
+		Transform %Transform{f{0x435AF63C,0xE5D35F3E,0x6E018BBC,0x9798383E,0xCC102FBF,0x0A27383E,0x160A2F3F,0x0000803F,0x0000803F,0x0100803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0xDB0F493F}}
+	}
+}
+o
+{
+	Uuid %id{u4{1155373298990101933,5737805006382956973}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{6316133035933486253,5467332591968057657}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{6643248459262899342,4909528750451855254}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0xD867C63B,0x4B0235BF,0xAC6AC63B,0x3504353F}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x60908FBD,0xD8BEEE3E,0x226CB83F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0xC56A16BF,0x00F68BB7,0x00004BB7,0x24264F3F}}
+		s %Name{"DEF-forearm.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0x368DA73F}}
+		Angle %SwingLimitZ{f{0xC2B8323E}}
+		Transform %Transform{f{0xD60B1FB4,0x6E838C3E,0x007008B2,0xE9C18C3C,0xDABBAA37,0xC835C6B4,0x53F67F3F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0x00004035}}
+		Angle %TwistLimitHalfAngle{f{0x920A063F}}
+	}
+}
+o
+{
+	Uuid %id{u4{10788637728178229428,5746140678575906959}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes{}
+		VarArray %Children
+		{
+			Uuid{u4{18201488424739003315,5334696410524786668}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{188}
+		Quat %GizmoOffsetRotationRO{f{0x8E688036,0x9F2F49B4,0x9EF57F3F,0xDAD7913C}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x70D3ABBD,0x70B565BF,0x6A6FB83F}}
+		s %JointType{"ezSkeletonJointType::None"}
+		Quat %LocalRotation{f{0,0,0,0x0000803F}}
+		s %Name{"DEF-f_ring.02.L"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0}}
+		Angle %SwingLimitZ{f{0}}
+		Transform %Transform{f{0x004057B0,0x3C13213D,0x9A0ADCB3,0xB40D6EB0,0x466625B2,0x00844C37,0x0000803F,0x0000803F,0x0000803F,0x0000803F}}
+		Angle %TwistLimitCenterAngle{f{0}}
+		Angle %TwistLimitHalfAngle{f{0}}
+	}
+}
+o
+{
+	Uuid %id{u4{4165772632012799889,5763000252506478892}}
+	s %t{"ezEditableSkeletonJoint"}
+	u3 %v{2}
+	p
+	{
+		VarArray %BoneShapes
+		{
+			Uuid{u4{10589023532539727783,5574978984587572275}}
+		}
+		VarArray %Children
+		{
+			Uuid{u4{436360913339330455,4762656527728687760}}
+		}
+		VarArray %Colliders{}
+		u1 %CollisionLayer{0}
+		Quat %GizmoOffsetRotationRO{f{0x6872003F,0x687200BF,0x631AFF3E,0x631AFFBE}}
+		Vec3 %GizmoOffsetTranslationRO{f{0x0080B7BA,0xA045B63D,0x0C24083F}}
+		s %JointType{"ezSkeletonJointType::SwingTwist"}
+		Quat %LocalRotation{f{0x175B113F,0x000080B3,0x00000033,0x39BB52BF}}
+		s %Name{"DEF-shin.R"}
+		b %OverrideCollisionLayer{0}
+		b %OverrideSurface{0}
+		f %Stiffness{0x00002041}
+		s %Surface{""}
+		Angle %SwingLimitY{f{0xAA619C3F}}
+		Angle %SwingLimitZ{f{0xC2B8B23D}}
+		Transform %Transform{f{0x000000B2,0x67F5CC3E,0x000080AF,0x1BDB153D,0x8B8B09B9,0x8123A1B6,0x20D47F3F,0xFEFF7F3F,0xFDFF7F3F,0xFEFF7F3F}}
+		Angle %TwistLimitCenterAngle{f{0x00A08939}}
+		Angle %TwistLimitHalfAngle{f{0xC2B8323E}}
+	}
+}
+o
+{
+	Uuid %id{u4{18096612296587978288,6449934965513159559}}
+	s %t{"ezDocumentRoot"}
+	u3 %v{1}
+	s %n{"ObjectTree"}
+	p
+	{
+		VarArray %Children
+		{
+			Uuid{u4{7351731374822783917,5212852234040030528}}
+		}
+	}
+}
+}
+Types
+{
+o
+{
+	Uuid %id{u4{1546572509689650450,163761612659977183}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezSkeletonJointGeometryType"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{18145823255500990886,658922949661762930}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezPropertyAttribute"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezManipulatorAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{7487808954123518552,1038212999886154059}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEditableSkeletonBoneShape"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{18279452915205134680,5221391091314873386}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezSkeletonColliderType"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{17859901446394967209,7194868322181501778}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEditableSkeletonJoint"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{6089094783765586323,8705960867921430659}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezDocumentRoot"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{16959510582460493866,8962221111705621108}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezMeshImportTransform"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{13569856615221415969,9151104531254943604}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEditableSkeletonBoneCollider"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{455663516835322266,10016785433957589977}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezManipulatorAttribute"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezTransformManipulatorAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{10395479654444300045,10796011810626369603}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEditableSkeleton"}
+		u3 %TypeVersion{2}
+	}
+}
+o
+{
+	Uuid %id{u4{9604010176759229512,12868035041842190965}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezReflectedClass"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezPropertyAttribute"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{8114326279546664217,12970061331727704798}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezSkeletonJointType"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{2947336711354777548,15013008608905564043}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezEnumBase"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{14469700887475489738,16951777026318265606}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::IsEnum|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{"ezEnumBase"}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezBasisAxis"}
+		u3 %TypeVersion{1}
+	}
+}
+o
+{
+	Uuid %id{u4{983387834180907111,17935407260904399048}}
+	s %t{"ezReflectedTypeDescriptor"}
+	u3 %v{1}
+	p
+	{
+		VarArray %Attributes{}
+		s %Flags{"ezTypeFlags::Class|ezTypeFlags::Minimal"}
+		VarArray %Functions{}
+		s %ParentTypeName{""}
+		s %PluginName{"Static"}
+		VarArray %Properties{}
+		s %TypeName{"ezReflectedClass"}
+		u3 %TypeVersion{1}
+	}
+}
+}

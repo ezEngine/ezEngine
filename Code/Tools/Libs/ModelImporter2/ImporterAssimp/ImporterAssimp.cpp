@@ -82,6 +82,11 @@ namespace ezModelImporter2
       }
     }
 
+    if (m_Options.m_pSkeletonOutput != nullptr)
+    {
+      // meshes without any triangles are skipped, which would ignore bone colliders that only consist of quads
+      uiAssimpFlags |= aiProcess_Triangulate;
+    }
 
 
     m_pScene = m_Importer.ReadFile(m_Options.m_sSourceFile, uiAssimpFlags);
@@ -131,7 +136,7 @@ namespace ezModelImporter2
 
     EZ_SUCCEED_OR_RETURN(ImportAnimations());
 
-    EZ_SUCCEED_OR_RETURN(ImportBoneColliders(nullptr));
+    EZ_SUCCEED_OR_RETURN(ImportBoneColliders());
 
     if (m_Options.m_pMeshOutput)
     {
@@ -238,71 +243,139 @@ namespace ezModelImporter2
   }
 
 
-  ezResult ImporterAssimp::ImportBoneColliders(ezEditableSkeletonJoint* pJoint)
+  /// Removes the prefix that specifies the collider type from the name. Uses the same prefixes as Unreal Engine.
+  static bool ParseColliderPrefix(ezStringView& ref_sName, ezSkeletonColliderType::Enum& out_type)
+  {
+    if (ref_sName.TrimWordStart("UCX_"))
+      out_type = ezSkeletonColliderType::ConvexMesh;
+    else if (ref_sName.TrimWordStart("UBX_"))
+      out_type = ezSkeletonColliderType::Box;
+    else if (ref_sName.TrimWordStart("USP_"))
+      out_type = ezSkeletonColliderType::Sphere;
+    else if (ref_sName.TrimWordStart("UCP_"))
+      out_type = ezSkeletonColliderType::Capsule;
+    else
+      return false;
+
+    return true;
+  }
+
+  /// Searches for the joint that a collider with the given name (without prefix) belongs to.
+  ///
+  /// The name has to be "BoneName" or "BoneName_xyz".
+  /// The suffix ".001", which Blender appends to duplicated objects, is not accepted, since bones are commonly named like that as well.
+  /// If multiple joints match, the one with the longest name is used, so "Arm_L" is attached to the bone "Arm_L", even if there is also a bone "Arm".
+  static void FindColliderJoint(ezEditableSkeletonJoint* pJoint, ezStringView sColliderName, ezEditableSkeletonJoint*& ref_pBestJoint)
+  {
+    const ezStringView sJointName = pJoint->m_sName.GetView();
+
+    ezStringView sRemainder = sColliderName;
+    if (!sJointName.IsEmpty() && sRemainder.TrimWordStart(sJointName) && (sRemainder.IsEmpty() || sRemainder.StartsWith("_")))
+    {
+      if (ref_pBestJoint == nullptr || sJointName.GetElementCount() > ref_pBestJoint->m_sName.GetView().GetElementCount())
+        ref_pBestJoint = pJoint;
+    }
+
+    for (ezEditableSkeletonJoint* pChild : pJoint->m_Children)
+    {
+      FindColliderJoint(pChild, sColliderName, ref_pBestJoint);
+    }
+  }
+
+  ezResult ImporterAssimp::ImportBoneColliders()
   {
     if (m_Options.m_pSkeletonOutput == nullptr)
       return EZ_SUCCESS;
-
-    if (pJoint == nullptr)
-    {
-      for (ezEditableSkeletonJoint* pJoint : m_Options.m_pSkeletonOutput->m_Children)
-      {
-        EZ_SUCCEED_OR_RETURN(ImportBoneColliders(pJoint));
-      }
-
-      return EZ_SUCCESS;
-    }
-    else
-    {
-      for (ezEditableSkeletonJoint* pChild : pJoint->m_Children)
-      {
-        EZ_SUCCEED_OR_RETURN(ImportBoneColliders(pChild));
-      }
-    }
-
-    ezStringBuilder sTmp;
-
-    const ezString& sName = pJoint->m_sName.GetString();
 
     for (auto meshIt : m_MeshInstances)
     {
       for (const MeshInstance& meshInst : meshIt.Value())
       {
-        auto pMesh = meshInst.m_pMesh;
+        const aiMesh* pMesh = meshInst.m_pMesh;
 
-        if (ezStringUtils::FindSubString(pMesh->mName.C_Str(), sName) != nullptr)
+        // The node is the object that is visible in most modeling tools, the mesh may have an unrelated name.
+        const ezStringView names[] = {meshInst.m_sNodeName, ezStringView(pMesh->mName.C_Str())};
+
+        ezStringView sIdentifier;
+        ezSkeletonColliderType::Enum type = ezSkeletonColliderType::ConvexMesh;
+        ezEditableSkeletonJoint* pJoint = nullptr;
+
+        for (ezStringView sName : names)
         {
-          sTmp = pMesh->mName.C_Str();
+          ezStringView sColliderName = sName;
+          if (!ParseColliderPrefix(sColliderName, type))
+            continue;
 
-          if (sTmp.TrimWordStart("UCX_") && sTmp.TrimWordStart(sName) && (sTmp.IsEmpty() || sTmp.TrimWordStart("_")))
+          sIdentifier = sName;
+
+          for (ezEditableSkeletonJoint* pRootJoint : m_Options.m_pSkeletonOutput->m_Children)
           {
-            // mesh is named "UCX_BoneName_xyz" or "UCX_BoneName" -> use mesh as convex collider for this bone
-
-            EZ_ASSERT_DEV(pMesh->HasPositions(), "TODO: early out");
-            EZ_ASSERT_DEV(pMesh->HasFaces(), "TODO: early out");
-
-            ezEditableSkeletonBoneCollider& col = pJoint->m_BoneColliders.ExpandAndGetRef();
-            col.m_sIdentifier = pMesh->mName.C_Str();
-            col.m_TriangleIndices.Reserve(pMesh->mNumFaces * 3);
-            col.m_VertexPositions.Reserve(pMesh->mNumVertices);
-
-            for (ezUInt32 v = 0; v < pMesh->mNumVertices; ++v)
-            {
-              col.m_VertexPositions.PushBack(meshInst.m_GlobalTransform * ConvertAssimpType(pMesh->mVertices[v]));
-            }
-
-            for (ezUInt32 f = 0; f < pMesh->mNumFaces; ++f)
-            {
-              col.m_TriangleIndices.PushBack(pMesh->mFaces[f].mIndices[0]);
-              col.m_TriangleIndices.PushBack(pMesh->mFaces[f].mIndices[1]);
-              col.m_TriangleIndices.PushBack(pMesh->mFaces[f].mIndices[2]);
-            }
+            FindColliderJoint(pRootJoint, sColliderName, pJoint);
           }
-          else
-          {
-            // ezLog::Error("TODO: error message");
-          }
+
+          if (pJoint != nullptr)
+            break;
         }
+
+        if (sIdentifier.IsEmpty())
+          continue; // not a collider
+
+        if (pJoint == nullptr)
+        {
+          ezLog::Warning("Collider mesh '{}' is ignored, because there is no bone with a matching name.", sIdentifier);
+          continue;
+        }
+
+        if (!pMesh->HasPositions() || !pMesh->HasFaces())
+        {
+          ezLog::Warning("Collider mesh '{}' is ignored, because it has no geometry.", sIdentifier);
+          continue;
+        }
+
+        ezDynamicArray<ezVec3> positions;
+        positions.Reserve(pMesh->mNumVertices);
+
+        for (ezUInt32 v = 0; v < pMesh->mNumVertices; ++v)
+        {
+          positions.PushBack(meshInst.m_GlobalTransform * ConvertAssimpType(pMesh->mVertices[v]));
+        }
+
+        ezDynamicArray<ezUInt32> indices;
+        indices.Reserve(pMesh->mNumFaces * 3);
+
+        for (ezUInt32 f = 0; f < pMesh->mNumFaces; ++f)
+        {
+          const aiFace& face = pMesh->mFaces[f];
+
+          // the mesh is triangulated, but may still contain points and lines
+          if (face.mNumIndices != 3)
+            continue;
+
+          indices.PushBack(face.mIndices[0]);
+          indices.PushBack(face.mIndices[1]);
+          indices.PushBack(face.mIndices[2]);
+        }
+
+        ezEditableSkeletonBoneCollider collider;
+        collider.m_sIdentifier = sIdentifier;
+
+        if (type == ezSkeletonColliderType::ConvexMesh)
+        {
+          collider.m_TriangleIndices.Reserve(indices.GetCount());
+          for (ezUInt32 uiIndex : indices)
+          {
+            collider.m_TriangleIndices.PushBack(static_cast<ezUInt8>(uiIndex));
+          }
+
+          collider.m_VertexPositions = std::move(positions);
+        }
+        else if (collider.FitShape(type, positions, indices).Failed())
+        {
+          ezLog::Warning("Collider mesh '{}' is ignored, because it has no size.", sIdentifier);
+          continue;
+        }
+
+        pJoint->m_BoneColliders.PushBack(std::move(collider));
       }
     }
 

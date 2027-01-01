@@ -197,6 +197,7 @@ namespace ezModelImporter2
       auto& mi = m_MeshInstances[pMesh->mMaterialIndex].ExpandAndGetRef();
       mi.m_GlobalTransform = transform;
       mi.m_pMesh = pMesh;
+      mi.m_sNodeName = sNodeName;
 
       m_uiTotalMeshVertices += pMesh->mNumVertices;
       m_uiTotalMeshTriangles += pMesh->mNumFaces;

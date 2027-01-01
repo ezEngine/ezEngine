@@ -235,11 +235,7 @@ namespace
       vRight = vDir.GetOrthogonalVector().GetNormalized();
     }
 
-    ezMat3 mRotation;
-    mRotation.SetColumn(0, vDir);
-    mRotation.SetColumn(1, vRight);
-    mRotation.SetColumn(2, vDir.CrossRH(vRight));
-    return ezQuat::MakeFromMat3(mRotation);
+    return ezQuat::MakeFromAxes(vDir, vRight);
   }
 } // namespace
 

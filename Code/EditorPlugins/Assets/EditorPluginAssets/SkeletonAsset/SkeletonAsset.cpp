@@ -1,16 +1,18 @@
 #include <EditorPluginAssets/EditorPluginAssetsPCH.h>
 
 #include <EditorFramework/GUI/ExposedParameters.h>
+#include <EditorPluginAssets/SkeletonAsset/RagdollGenerator.h>
 #include <EditorPluginAssets/SkeletonAsset/SkeletonAsset.h>
 #include <Foundation/Utilities/Progress.h>
 #include <GuiFoundation/PropertyGrid/PropertyMetaState.h>
 #include <ModelImporter2/ModelImporter.h>
 #include <RendererCore/AnimationSystem/SkeletonResource.h>
+#include <RendererCore/Meshes/MeshResourceDescriptor.h>
 
 //////////////////////////////////////////////////////////////////////////
 
 // clang-format off
-EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezSkeletonAssetDocument, 12, ezRTTINoAllocator)
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezSkeletonAssetDocument, 13, ezRTTINoAllocator)
 EZ_END_DYNAMIC_REFLECTED_TYPE;
 // clang-format on
 
@@ -248,6 +250,80 @@ void ezSkeletonAssetDocument::SetRenderPreviewMesh(bool bEnable)
   e.m_pDocument = this;
   e.m_Type = ezSkeletonAssetEvent::RenderStateChanged;
   m_Events.Broadcast(e);
+}
+
+bool ezSkeletonAssetDocument::HasRagdollSetup() const
+{
+  auto HasSetup = [](const auto& self, const ezEditableSkeletonJoint* pJoint) -> bool
+  {
+    if (!pJoint->m_BoneShapes.IsEmpty() || pJoint->m_JointType != ezSkeletonJointType::None)
+      return true;
+
+    for (const ezEditableSkeletonJoint* pChild : pJoint->m_Children)
+    {
+      if (self(self, pChild))
+        return true;
+    }
+
+    return false;
+  };
+
+  for (const ezEditableSkeletonJoint* pJoint : GetProperties()->m_Children)
+  {
+    if (HasSetup(HasSetup, pJoint))
+      return true;
+  }
+
+  return false;
+}
+
+ezStatus ezSkeletonAssetDocument::GenerateRagdoll()
+{
+  ezEditableSkeleton* pProp = GetProperties();
+
+  if (pProp->m_Children.IsEmpty())
+    return ezStatus("The skeleton has no bones. Transform the asset first.");
+
+  ezStringBuilder sAbsFilename = pProp->m_sSourceFile;
+  if (!ezQtEditorApp::GetSingleton()->MakeDataDirectoryRelativePathAbsolute(sAbsFilename))
+    return ezStatus(ezFmt("Couldn't make path absolute: '{0}'", sAbsFilename));
+
+  ezUniquePtr<ezModelImporter2::Importer> pImporter = ezModelImporter2::RequestImporterForFileType(sAbsFilename);
+  if (pImporter == nullptr)
+    return ezStatus("No known importer for this file type.");
+
+  ezMeshResourceDescriptor mesh;
+
+  ezModelImporter2::ImportOptions opt;
+  opt.m_sSourceFile = sAbsFilename;
+  opt.m_bImportSkinningData = true;
+  opt.m_pMeshOutput = &mesh;
+
+  for (const char* szTag : {"$", "UCX_", "UBX_", "USP_", "UCP_"})
+  {
+    opt.m_MeshExcludeTags.PushBack(szTag);
+  }
+
+  if (pImporter->Import(opt).Failed())
+    return ezStatus("Model importer was unable to read the source file.");
+
+  // this only modifies the native object, and only if it succeeds, so there is nothing to undo in case of an error
+  const ezStatus res = ezRagdollGenerator::Generate(*pProp, CalculateTransformationMatrix(pProp), mesh);
+
+  if (res.Failed())
+    return res;
+
+  GetObjectAccessor()->StartTransaction("Generate Ragdoll");
+  {
+    // prevents live updates of the preview, while the native object is only partially synchronized
+    m_bIsTransforming = true;
+    EZ_SCOPE_EXIT(m_bIsTransforming = false);
+
+    ApplyNativePropertyChangesToObjectManager(true);
+  }
+  GetObjectAccessor()->FinishTransaction();
+
+  return ezStatus(EZ_SUCCESS);
 }
 
 void ezSkeletonAssetDocument::UpdateAssetDocumentInfo(ezAssetDocumentInfo* pInfo) const

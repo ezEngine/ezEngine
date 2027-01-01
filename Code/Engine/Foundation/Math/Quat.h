@@ -74,6 +74,11 @@ public:
   /// Creates a quaternion from the given matrix.
   [[nodiscard]] static ezQuatTemplate<Type> MakeFromMat3(const ezMat3Template<Type>& m); // [tested]
 
+  /// Creates a quaternion that rotates +X to vAxisX, +Y to vAxisY and +Z to their (right-handed) cross product.
+  ///
+  /// Both axes must be normalized and orthogonal to each other, otherwise the result is not a meaningful rotation.
+  [[nodiscard]] static ezQuatTemplate<Type> MakeFromAxes(const ezVec3Template<Type>& vAxisX, const ezVec3Template<Type>& vAxisY); // [tested]
+
   /// Reconstructs a rotation quaternion from a matrix that may contain scaling and mirroring.
   ///
   /// In skeletal animation it is possible that matrices with mirroring are used, that need to be converted to a

@@ -478,12 +478,7 @@ void ezSceneContext::HandleGridSettingsMsg(const ezGridSettingsMsgToEngine* pMsg
     else
     {
       m_GridTransform.m_vScale.Set(1.0f);
-
-      ezMat3 mRot;
-      mRot.SetColumn(0, pMsg->m_vGridTangent1);
-      mRot.SetColumn(1, pMsg->m_vGridTangent2);
-      mRot.SetColumn(2, pMsg->m_vGridTangent1.CrossRH(pMsg->m_vGridTangent2));
-      m_GridTransform.m_qRotation = ezQuat::MakeFromMat3(mRot);
+      m_GridTransform.m_qRotation = ezQuat::MakeFromAxes(pMsg->m_vGridTangent1, pMsg->m_vGridTangent2);
     }
   }
 }

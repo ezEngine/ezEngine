@@ -31,7 +31,7 @@ namespace ezModelImporter2
     ezResult ImportMaterials();
     ezResult ImportAnimations();
 
-    ezResult ImportBoneColliders(ezEditableSkeletonJoint* pJoint);
+    ezResult ImportBoneColliders();
 
     void SimplifyAiMesh(aiMesh* pMesh);
 
@@ -44,6 +44,7 @@ namespace ezModelImporter2
     {
       ezMat4 m_GlobalTransform;
       aiMesh* m_pMesh;
+      ezString m_sNodeName;
     };
 
     ezMap<ezUInt32, ezHybridArray<MeshInstance, 4>> m_MeshInstances;
