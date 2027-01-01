@@ -15,6 +15,7 @@ eval set --$opts
 Target="linux-gcc-debug"
 NoUnity=""
 WindowSystem=""
+RequestedWindowSystem=""
 SolutionName=""
 WorkspaceDir=""
 
@@ -23,7 +24,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --help)
       echo "Usage: $(basename $0) [--setup] [--target <preset>] [--no-unity] [--window-system <auto|x11|wayland>] [--solution-name <name>] [--workspace-dir <dir>]"
-      echo "  --setup          Run first time setup. This installs dependencies and makes sure the git repository is setup correctly."
+      echo "  --setup          Run first time setup. This installs dependencies (for the selected window system) and makes sure the git repository is setup correctly."
       echo "  --force          Auto confirm any prompts during setup"
       echo "  --target         CMake preset to use (e.g., linux-gcc-debug, linux-clang-dev). Default: linux-gcc-debug"
       echo "  --no-unity       Disable unity builds. This might help to improve code completion in various editors"
@@ -54,6 +55,11 @@ while [[ $# -gt 0 ]]; do
       ;;
 
     --window-system)
+      RequestedWindowSystem=${2,,}
+      if [[ ! $RequestedWindowSystem =~ ^(auto|x11|wayland)$ ]]; then
+        >&2 echo "--window-system is set to '$2', but has to be 'auto', 'x11' or 'wayland'."
+        exit 1
+      fi
       WindowSystem="-DEZ_LINUX_WINDOW_SYSTEM=$2"
       shift 2
       ;;
@@ -112,11 +118,54 @@ verlt() {
     [ "$1" = "$2" ] && return 1 || verlte $1 $2
 }
 
+# Prints the window system to install packages for, either 'x11' or 'wayland'.
+# Uses the same rules as ez_select_linux_window_system() in ezUtilsWayland.cmake.
+select_window_system() {
+  local sessionType=${XDG_SESSION_TYPE,,}
+
+  if [[ $RequestedWindowSystem = "x11" || $RequestedWindowSystem = "wayland" ]]; then
+    echo $RequestedWindowSystem
+    return
+  fi
+
+  # These presets always build for X11, unless specified otherwise.
+  if [[ -z $RequestedWindowSystem && $Target = linux-steam-* ]]; then
+    echo "x11"
+    return
+  fi
+
+  # sudo removes the variables that identify a Wayland session, but usually keeps DISPLAY. Therefore ask for the session of the actual user.
+  if [[ -z $sessionType && -n $SUDO_UID ]]; then
+    local sessionId=$(loginctl show-user "$SUDO_UID" -p Display --value 2>/dev/null)
+    if [[ -n $sessionId ]]; then
+      sessionType=$(loginctl show-session "$sessionId" -p Type --value 2>/dev/null)
+    fi
+  fi
+
+  if [[ $sessionType = "x11" || $sessionType = "wayland" ]]; then
+    echo $sessionType
+  elif [[ -n $WAYLAND_DISPLAY ]]; then
+    # Has to be checked first, DISPLAY is usually set on Wayland as well (XWayland).
+    echo "wayland"
+  else
+    echo "x11"
+  fi
+}
+
+SetupWindowSystem=$(select_window_system)
+
 PACKAGE_MANAGER=apt
 INSTALL_COMMAND=install
 FORCE_INSTALL=-y
 if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" -o "$Version" = "27" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
-  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev libwayland-dev wayland-protocols pkg-config liblttng-ust-dev lttng-tools)
+  # Some X11 packages are needed on Wayland as well. OpenXR requires libx11-dev, libxrandr-dev and libxxf86vm-dev, the Vulkan renderer and the editor libxcb1-dev.
+  packages=(cmake build-essential ninja-build libx11-dev libxcb1-dev libxrandr-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
+
+  if [ "$SetupWindowSystem" = "wayland" ]; then
+    packages+=(libwayland-dev wayland-protocols pkg-config)
+  else
+    packages+=(libxinerama-dev libxcursor-dev libxi-dev)
+  fi
 
   # The Jinja2 copy bundled with OpenXR is incompatible with the MarkupSafe version installed on Mint.
   # A system Jinja2 takes precedence over the bundled copy and matches the installed MarkupSafe.
@@ -133,7 +182,13 @@ elif [[ $Distribution = "Arch" ]]; then
     PACKAGE_MANAGER=pacman
     INSTALL_COMMAND=-Sy
     FORCE_INSTALL=--noconfirm
-    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon wayland wayland-protocols pkgconf)
+    packages=(ncurses cmake ninja libx11 libxcb libxrandr libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon)
+
+    if [ "$SetupWindowSystem" = "wayland" ]; then
+      packages+=(wayland wayland-protocols pkgconf)
+    else
+      packages+=(libxinerama libxcursor libxi)
+    fi
 else
   >&2 echo "Your Distribution or Distribution version is not supported by this script"
   >&2 echo "Currently supported are:"
@@ -176,6 +231,7 @@ if [ "$Setup" = true ]; then
   fi
 
   git submodule update --init
+  echo "Installing the packages to build for $SetupWindowSystem. Use --window-system <x11|wayland> to select a different window system."
   echo "Attempting to install the following packages through the package manager:"
   echo ${packages[@]}
   if [ "$Force" = true ]; then
