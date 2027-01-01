@@ -127,6 +127,15 @@ public:
   /// Scopes are discarded if their duration is shorter than the specified threshold. Default is 0.1ms.
   static void SetDiscardThreshold(ezTime threshold);
 
+  /// When enabled, the per-thread buffers grow instead of overwriting the oldest scopes and frame times.
+  ///
+  /// Used to record a complete trace of a longer period, e.g. a benchmark run. Memory usage grows with the length of the recording,
+  /// so typically Clear() is called before enabling it and the data is captured before disabling it again. During unbounded recording,
+  /// producers append without taking buffer locks and capture is a best-effort snapshot rather than an exact global boundary.
+  /// Switching modes discards all previously recorded data.
+  static void SetUnboundedRecording(bool bEnable);
+  static bool GetUnboundedRecording();
+
   using ScopeTimeoutDelegate = ezDelegate<void(ezStringView sName, ezStringView sFunctionName, ezTime duration)>;
 
   /// Sets a callback that is triggered when a profiling scope takes longer than desired.

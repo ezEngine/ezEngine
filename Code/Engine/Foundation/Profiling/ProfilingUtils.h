@@ -5,8 +5,9 @@
 class EZ_FOUNDATION_DLL ezProfilingUtils
 {
 public:
-  /// Captures profiling data via ezProfilingSystem::Capture and saves it to the giben file location.
+  /// Captures profiling data via ezProfilingSystem::Capture and saves it to the given file location.
   static ezResult SaveProfilingCapture(ezStringView sCapturePath);
+
   /// Reads two profiling captures and merges them into one.
   static ezResult MergeProfilingCaptures(ezStringView sCapturePath1, ezStringView sCapturePath2, ezStringView sMergedCapturePath);
 };

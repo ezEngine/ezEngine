@@ -5,9 +5,9 @@
 #include <Foundation/Configuration/CVar.h>
 #include <Foundation/Configuration/Startup.h>
 #include <Foundation/Containers/IdTable.h>
-#include <Foundation/Containers/StaticRingBuffer.h>
 #include <Foundation/IO/JSONWriter.h>
 #include <Foundation/Memory/CommonAllocators.h>
+#include <Foundation/Profiling/Implementation/ProfilingBuffer.h>
 #include <Foundation/Profiling/Profiling.h>
 #include <Foundation/Threading/ThreadUtils.h>
 
@@ -54,7 +54,7 @@ EZ_BEGIN_SUBSYSTEM_DECLARATION(Foundation, ProfilingSystem)
     ezProfilingSystem::Initialize();
   }
   ON_CORESYSTEMS_STARTUP
-  { 
+  {
     s_PluginEventSubscription = ezPlugin::Events().AddEventHandler(&PluginEvent);
     s_ProfileCaptureDataTransfer.EnableDataTransfer("Profiling Capture");
   }
@@ -73,7 +73,7 @@ namespace
   enum
   {
     BUFFER_SIZE_OTHER_THREAD = 1024 * 1024,
-    BUFFER_SIZE_MAIN_THREAD = BUFFER_SIZE_OTHER_THREAD * 4 ///< Typically the main thread allocated a lot more profiling events than other threads
+    BUFFER_SIZE_MAIN_THREAD = BUFFER_SIZE_OTHER_THREAD * 4, ///< Typically the main thread allocates a lot more profiling events than other threads
   };
 
   enum
@@ -81,7 +81,9 @@ namespace
     BUFFER_SIZE_FRAMES = 120 * 60,
   };
 
-  using GPUScopesBuffer = ezStaticRingBuffer<ezProfilingSystem::GPUScope, BUFFER_SIZE_OTHER_THREAD / sizeof(ezProfilingSystem::GPUScope)>;
+  static std::atomic<bool> s_bUnboundedRecording;
+
+  using GPUScopesBuffer = ProfilingBuffer<ezProfilingSystem::GPUScope, BUFFER_SIZE_OTHER_THREAD>;
 
   static ezUInt64 s_MainThreadId = 0;
 
@@ -96,7 +98,7 @@ namespace
   template <ezUInt32 SizeInBytes>
   struct CpuScopesBuffer : public CpuScopesBufferBase
   {
-    ezStaticRingBuffer<ezProfilingSystem::CPUScope, SizeInBytes / sizeof(ezProfilingSystem::CPUScope)> m_Data;
+    ProfilingBuffer<ezProfilingSystem::CPUScope, SizeInBytes> m_Data;
   };
 
   CpuScopesBuffer<BUFFER_SIZE_MAIN_THREAD>* CastToMainThreadEventBuffer(CpuScopesBufferBase* pEventBuffer)
@@ -113,7 +115,7 @@ namespace
 
   ezCVarFloat cvar_ProfilingDiscardThresholdMS("Profiling.DiscardThresholdMS", 0.1f, ezCVarFlags::Default, "Discard profiling scopes if their duration is shorter than this in milliseconds.");
 
-  ezStaticRingBuffer<ezTime, BUFFER_SIZE_FRAMES> s_FrameStartTimes;
+  ProfilingBuffer<ezTime, BUFFER_SIZE_FRAMES * sizeof(ezTime)> s_FrameStartTimes;
   ezUInt64 s_uiFrameCount = 0;
 
   static ezHybridArray<ezProfilingSystem::ThreadInfo, 16> s_ThreadInfos;
@@ -549,24 +551,85 @@ void ezProfilingSystem::Clear()
     {
       if (pEventBuffer->IsMainThread())
       {
-        CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear();
+        CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear(false);
+        CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear(true);
       }
       else
       {
-        CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear();
+        CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear(false);
+        CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear(true);
       }
     }
   }
 
-  s_FrameStartTimes.Clear();
+  s_FrameStartTimes.Clear(false);
+  s_FrameStartTimes.Clear(true);
 
   for (auto& gpuScopes : s_GPUScopes)
   {
     if (gpuScopes != nullptr)
     {
-      gpuScopes->Clear();
+      gpuScopes->Clear(false);
+      gpuScopes->Clear(true);
     }
   }
+}
+
+// static
+void ezProfilingSystem::SetUnboundedRecording(bool bEnable)
+{
+  if (s_bUnboundedRecording.load(std::memory_order_relaxed) == bEnable)
+    return;
+
+  if (bEnable)
+  {
+    {
+      EZ_LOCK(s_AllCpuScopesMutex);
+      for (auto pEventBuffer : s_AllCpuScopes)
+      {
+        if (pEventBuffer->IsMainThread())
+          CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear(true);
+        else
+          CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear(true);
+      }
+    }
+
+    s_FrameStartTimes.Clear(true);
+    for (auto& gpuScopes : s_GPUScopes)
+    {
+      if (gpuScopes != nullptr)
+      {
+        gpuScopes->Clear(true);
+      }
+    }
+  }
+
+  s_bUnboundedRecording.store(bEnable, std::memory_order_release);
+
+  EZ_LOCK(s_AllCpuScopesMutex);
+  for (auto pEventBuffer : s_AllCpuScopes)
+  {
+    if (pEventBuffer->IsMainThread())
+      CastToMainThreadEventBuffer(pEventBuffer)->m_Data.Clear(false);
+    else
+      CastToOtherThreadEventBuffer(pEventBuffer)->m_Data.Clear(false);
+  }
+
+  s_FrameStartTimes.Clear(false);
+
+  for (auto& gpuScopes : s_GPUScopes)
+  {
+    if (gpuScopes != nullptr)
+    {
+      gpuScopes->Clear(false);
+    }
+  }
+}
+
+// static
+bool ezProfilingSystem::GetUnboundedRecording()
+{
+  return s_bUnboundedRecording.load(std::memory_order_relaxed);
 }
 
 // static
@@ -605,47 +668,22 @@ void ezProfilingSystem::Capture(ezProfilingSystem::ProfilingData& ref_profilingD
 
       targetEventBuffer.m_uiThreadId = sourceEventBuffer->m_uiThreadId;
 
-      ezUInt32 uiSourceCount = sourceEventBuffer->IsMainThread() ? CastToMainThreadEventBuffer(sourceEventBuffer)->m_Data.GetCount() : CastToOtherThreadEventBuffer(sourceEventBuffer)->m_Data.GetCount();
-      targetEventBuffer.m_Data.SetCountUninitialized(uiSourceCount);
-      for (ezUInt32 j = 0; j < uiSourceCount; ++j)
-      {
-        const CPUScope& sourceEvent = sourceEventBuffer->IsMainThread() ? CastToMainThreadEventBuffer(sourceEventBuffer)->m_Data[j] : CastToOtherThreadEventBuffer(sourceEventBuffer)->m_Data[j];
-
-        CPUScope& copiedEvent = targetEventBuffer.m_Data[j];
-        copiedEvent.m_szFunctionName = sourceEvent.m_szFunctionName;
-        copiedEvent.m_BeginTime = sourceEvent.m_BeginTime;
-        copiedEvent.m_EndTime = sourceEvent.m_EndTime;
-        ezStringUtils::Copy(copiedEvent.m_szName, CPUScope::NAME_SIZE, sourceEvent.m_szName);
-      }
+      if (sourceEventBuffer->IsMainThread())
+        CastToMainThreadEventBuffer(sourceEventBuffer)->m_Data.CopyTo(targetEventBuffer.m_Data, s_bUnboundedRecording.load(std::memory_order_relaxed));
+      else
+        CastToOtherThreadEventBuffer(sourceEventBuffer)->m_Data.CopyTo(targetEventBuffer.m_Data, s_bUnboundedRecording.load(std::memory_order_relaxed));
     }
   }
 
   ref_profilingData.m_uiFrameCount = s_uiFrameCount;
 
-  ref_profilingData.m_FrameStartTimes.SetCountUninitialized(s_FrameStartTimes.GetCount());
-  for (ezUInt32 i = 0; i < s_FrameStartTimes.GetCount(); ++i)
-  {
-    ref_profilingData.m_FrameStartTimes[i] = s_FrameStartTimes[i];
-  }
+  s_FrameStartTimes.CopyTo(ref_profilingData.m_FrameStartTimes, s_bUnboundedRecording.load(std::memory_order_relaxed));
 
-  if (!s_GPUScopes.IsEmpty())
+  for (const auto& gpuScopes : s_GPUScopes)
   {
-    for (const auto& gpuScopes : s_GPUScopes)
+    if (gpuScopes != nullptr)
     {
-      if (gpuScopes != nullptr)
-      {
-        ezDynamicArray<GPUScope>& gpuScopesCopy = ref_profilingData.m_GPUScopes.ExpandAndGetRef();
-        gpuScopesCopy.SetCountUninitialized(gpuScopes->GetCount());
-        for (ezUInt32 i = 0; i < gpuScopes->GetCount(); ++i)
-        {
-          const GPUScope& sourceGpuDat = (*gpuScopes)[i];
-
-          GPUScope& copiedGpuData = gpuScopesCopy[i];
-          copiedGpuData.m_BeginTime = sourceGpuDat.m_BeginTime;
-          copiedGpuData.m_EndTime = sourceGpuDat.m_EndTime;
-          ezStringUtils::Copy(copiedGpuData.m_szName, GPUScope::NAME_SIZE, sourceGpuDat.m_szName);
-        }
-      }
+      gpuScopes->CopyTo(ref_profilingData.m_GPUScopes.ExpandAndGetRef(), s_bUnboundedRecording.load(std::memory_order_relaxed));
     }
   }
 
@@ -676,13 +714,7 @@ ezUInt64 ezProfilingSystem::GetFrameCount()
 void ezProfilingSystem::StartNewFrame()
 {
   ++s_uiFrameCount;
-
-  if (!s_FrameStartTimes.CanAppend())
-  {
-    s_FrameStartTimes.PopFront();
-  }
-
-  s_FrameStartTimes.PushBack(ezTime::Now());
+  s_FrameStartTimes.PushBack(ezTime::Now(), s_bUnboundedRecording.load(std::memory_order_acquire));
 
   EZ_PROFILER_FRAME_MARKER();
 }
@@ -724,26 +756,10 @@ void ezProfilingSystem::AddCPUScope(ezStringView sName, const char* szFunctionNa
   scope.m_EndTime = endTime;
   ezStringUtils::Copy(scope.m_szName, EZ_ARRAY_SIZE(scope.m_szName), sName.GetStartPointer(), sName.GetEndPointer());
 
-  if (ezThreadUtils::IsMainThread())
-  {
-    auto pMainThreadBuffer = CastToMainThreadEventBuffer(pScopes);
-    if (!pMainThreadBuffer->m_Data.CanAppend())
-    {
-      pMainThreadBuffer->m_Data.PopFront();
-    }
-
-    pMainThreadBuffer->m_Data.PushBack(scope);
-  }
+  if (pScopes->IsMainThread())
+    CastToMainThreadEventBuffer(pScopes)->m_Data.PushBack(scope, s_bUnboundedRecording.load(std::memory_order_acquire));
   else
-  {
-    auto pOtherThreadBuffer = CastToOtherThreadEventBuffer(pScopes);
-    if (!pOtherThreadBuffer->m_Data.CanAppend())
-    {
-      pOtherThreadBuffer->m_Data.PopFront();
-    }
-
-    pOtherThreadBuffer->m_Data.PushBack(scope);
-  }
+    CastToOtherThreadEventBuffer(pScopes)->m_Data.PushBack(scope, s_bUnboundedRecording.load(std::memory_order_acquire));
 
   if (scopeTimeout.IsPositive() && duration > scopeTimeout && s_ScopeTimeoutCallback.IsValid())
   {
@@ -833,17 +849,12 @@ void ezProfilingSystem::AddGPUScope(ezStringView sName, ezTime beginTime, ezTime
   if (endTime - beginTime < ezTime::MakeFromMilliseconds(cvar_ProfilingDiscardThresholdMS))
     return;
 
-  if (!s_GPUScopes[uiGpuIndex]->CanAppend())
-  {
-    s_GPUScopes[uiGpuIndex]->PopFront();
-  }
-
   GPUScope scope;
   scope.m_BeginTime = beginTime;
   scope.m_EndTime = endTime;
   ezStringUtils::Copy(scope.m_szName, EZ_ARRAY_SIZE(scope.m_szName), sName.GetStartPointer(), sName.GetEndPointer());
 
-  s_GPUScopes[uiGpuIndex]->PushBack(scope);
+  s_GPUScopes[uiGpuIndex]->PushBack(scope, s_bUnboundedRecording.load(std::memory_order_acquire));
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -917,6 +928,16 @@ void ezProfilingSystem::Capture(ezProfilingSystem::ProfilingData& out_Capture, b
 void ezProfilingSystem::SetDiscardThreshold(ezTime threshold)
 {
   EZ_IGNORE_UNUSED(threshold);
+}
+
+void ezProfilingSystem::SetUnboundedRecording(bool bEnable)
+{
+  EZ_IGNORE_UNUSED(bEnable);
+}
+
+bool ezProfilingSystem::GetUnboundedRecording()
+{
+  return false;
 }
 
 void ezProfilingSystem::StartNewFrame() {}

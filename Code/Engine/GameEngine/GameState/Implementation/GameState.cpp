@@ -558,6 +558,11 @@ void ezGameState::GetStartupOptions(ezString& out_sScene, ezString& out_sPreload
 
 void ezGameState::LoadScene(ezStringView sSceneFile, ezStringView sPreloadCollection, ezStringView sStartPosition, const ezTransform& startPositionOffset)
 {
+  m_sLastSceneFile = sSceneFile;
+  m_sLastPreloadCollection = sPreloadCollection;
+  m_sLastStartPosition = sStartPosition;
+  m_LastStartPositionOffset = startPositionOffset;
+
   m_sTargetSceneSpawnPoint = sStartPosition;
   m_TargetSceneSpawnOffset = startPositionOffset;
 
@@ -572,6 +577,19 @@ void ezGameState::LoadScene(ezStringView sSceneFile, ezStringView sPreloadCollec
     // switch to loading screen only if we can't immediately switch to the target scene
     SwitchToLoadingScreen(sSceneFile);
   }
+}
+
+ezResult ezGameState::ReloadScene()
+{
+  if (m_sLastSceneFile.IsEmpty())
+    return EZ_FAILURE;
+
+  // copy, because LoadScene() overwrites the members
+  const ezString sSceneFile = m_sLastSceneFile;
+  const ezString sPreloadCollection = m_sLastPreloadCollection;
+  const ezString sStartPosition = m_sLastStartPosition;
+  LoadScene(sSceneFile, sPreloadCollection, sStartPosition, m_LastStartPositionOffset);
+  return EZ_SUCCESS;
 }
 
 void ezGameState::SwitchToLoadingScreen(ezStringView sTargetSceneFile)

@@ -17,11 +17,13 @@
 #include <Foundation/System/Process.h>
 #include <Foundation/Time/Clock.h>
 #include <Foundation/Time/DefaultTimeStepSmoothing.h>
+#include <Foundation/Time/Timestamp.h>
 #include <Foundation/Utilities/CommandLineOptions.h>
 #include <GameEngine/Configuration/InputConfig.h>
 #include <GameEngine/Console/ConsoleActions.h>
 #include <GameEngine/Console/QuakeConsole.h>
 #include <GameEngine/GameApplication/GameApplication.h>
+#include <GameEngine/GameApplication/Implementation/BenchmarkRunner.h>
 #include <GameEngine/GameApplication/WindowOutputTarget.h>
 #include <RendererCore/Debug/DebugRenderer.h>
 #include <RendererCore/Pipeline/View.h>
@@ -103,9 +105,21 @@ void ezGameApplication::AfterCoreSystemsStartup()
 #endif
 }
 
+void ezGameApplication::BeforeHighLevelSystemsShutdown()
+{
+#if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
+  // before the CVars are saved during the high level systems shutdown, so that the runner restores the user's settings first
+  m_pBenchmarkRunner.Clear();
+#endif
+
+  SUPER::BeforeHighLevelSystemsShutdown();
+}
+
 void ezGameApplication::BeforeCoreSystemsShutdown()
 {
 #if EZ_ENABLED(EZ_COMPILE_FOR_DEVELOPMENT)
+  m_pBenchmarkRunner.Clear();
+
   // while the log writers are still attached, so that the summary ends up in '-logfile'
   Unattended_Finish();
 #endif
@@ -165,6 +179,23 @@ ezCommandLineOptionInt opt_Seed("_App", "-seed",
   "Seed for the random number generator of every world, so that random behavior repeats between runs.\n\
 Only useful together with -fixedtimestep.",
   -1, -1);
+ezCommandLineOptionString opt_Benchmark("_App", "-benchmark",
+  "Run the scene as a benchmark and write the results to this folder.\n\
+\n\
+The scene is run twice with a fixed time step (default 60 Hz, see -fixedtimestep) and seed (default 0, see -seed):\n\
+once to load all resources, then again after reloading it, while recording profiling data and stats.\n\
+The scene receives ezMsgBenchmarkStart at the start of each run and decides when it ends through ezBenchmark.\n\
+Writes Profiling.json, Stats.csv and Benchmark.json. A relative path is relative to ':appdata/Benchmarks'.\n\
+If no path is given, a timestamped folder is created in ':appdata/Benchmarks'.\n\
+Sets the return code to 3 if the benchmark fails. Implies -unattended.\n\
+\n\
+Example:\n\
+  -benchmark MyRun\n",
+  "");
+ezCommandLineOptionInt opt_BenchmarkFrames("_App", "-benchmarkframes",
+  "Ends each benchmark run after this many frames, unless the scene finished its sequences before.\n\
+Required, if the scene doesn't register any sequence through ezBenchmark. 0 means no limit.",
+  0, 0);
 ezCommandLineOptionBool opt_Unattended("_App", "-unattended",
   "Don't block on a modal dialogs, ignore user input and mute the sound.\n\
 Implied by all other unattended options.",
@@ -218,7 +249,43 @@ void ezGameApplication::Unattended_Setup()
     m_FixedTimeStep = ezTime::MakeFromSeconds(1.0 / fFixedTimeStepHz);
   }
 
-  m_bUnattended = opt_Unattended.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified) || (m_iRunFrames >= 0) || m_UnattendedTimeout.IsPositive() || m_bFailOnError;
+  const bool bRunBenchmark = opt_Benchmark.IsOptionSpecified();
+  m_sBenchmarkFolder = opt_Benchmark.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified);
+
+  if (bRunBenchmark)
+  {
+    m_uiBenchmarkFrames = static_cast<ezUInt32>(ezMath::Max(0, opt_BenchmarkFrames.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified)));
+
+    ezStringBuilder sBenchmarkFolder = m_sBenchmarkFolder;
+    sBenchmarkFolder.MakeCleanPath();
+
+    if (sBenchmarkFolder.IsEmpty())
+    {
+      const ezDateTime dt = ezDateTime::MakeFromTimestamp(ezTimestamp::CurrentTimestamp());
+      sBenchmarkFolder.SetFormat(":appdata/Benchmarks/{0}-{1}-{2}_{3}-{4}-{5}-{6}", dt.GetYear(), ezArgU(dt.GetMonth(), 2, true),
+        ezArgU(dt.GetDay(), 2, true), ezArgU(dt.GetHour(), 2, true), ezArgU(dt.GetMinute(), 2, true), ezArgU(dt.GetSecond(), 2, true),
+        ezArgU(dt.GetMicroseconds() / 1000, 3, true));
+    }
+    else if (sBenchmarkFolder.IsRelativePath())
+    {
+      sBenchmarkFolder.Prepend(":appdata/Benchmarks/");
+    }
+
+    m_sBenchmarkFolder = sBenchmarkFolder;
+
+    // a benchmark is only comparable to another one, if both simulate the exact same frames
+    if (!m_FixedTimeStep.IsPositive())
+    {
+      m_FixedTimeStep = ezTime::MakeFromSeconds(1.0 / 60.0);
+    }
+
+    if (m_iRandomSeed < 0)
+    {
+      m_iRandomSeed = 0;
+    }
+  }
+
+  m_bUnattended = opt_Unattended.GetOptionValue(ezCommandLineOption::LogMode::AlwaysIfSpecified) || (m_iRunFrames >= 0) || m_UnattendedTimeout.IsPositive() || m_bFailOnError || !m_sBenchmarkFolder.IsEmpty();
 
   // only replace the default handler, an application that installed its own (e.g. the editor's engine process) handles this itself
   if (m_bUnattended && ezGetAssertHandler() == &ezDefaultAssertHandler)
@@ -267,17 +334,51 @@ void ezGameApplication::Unattended_Start()
     {
       if (ezWorld* pWorld = ezWorld::GetWorld(static_cast<ezUInt8>(i)))
       {
-        EZ_LOCK(pWorld->GetWriteMarker());
-        pWorld->GetRandomNumberGenerator().Initialize(static_cast<ezUInt64>(m_iRandomSeed));
-        pWorld->GetClock().SetFixedTimeStep(m_FixedTimeStep);
+        Unattended_MakeWorldDeterministic(*pWorld, m_FixedTimeStep, m_iRandomSeed);
       }
     }
+  }
+
+  if (!m_sBenchmarkFolder.IsEmpty())
+  {
+    ezStringBuilder sFolder = m_sBenchmarkFolder;
+    sFolder.MakeCleanPath();
+
+    if (sFolder.IsAbsolutePath())
+    {
+      ezFileSystem::RemoveDataDirectory(":");
+      if (ezFileSystem::AddDataDirectory("", "Benchmark", ":", ezDataDirUsage::AllowWrites).Failed())
+      {
+        ezLog::Error("Benchmark: Could not enable writing to the absolute output folder '{}'.", m_sBenchmarkFolder);
+        SetReturnCode(3);
+        QuitApplication();
+        return;
+      }
+    }
+
+    ezBenchmarkRunner::Settings settings;
+    settings.m_sOutputFolder = sFolder;
+    settings.m_uiMaxFrames = m_uiBenchmarkFrames;
+    settings.m_FixedTimeStep = m_FixedTimeStep;
+    settings.m_uiSeed = static_cast<ezUInt64>(m_iRandomSeed);
+    m_pBenchmarkRunner = EZ_DEFAULT_NEW(ezBenchmarkRunner, this, settings);
   }
 
   if (m_iRunFrames >= 0 || !m_sScreenshotPath.IsEmpty())
   {
     m_UnattendedExecutionEventsID = m_ExecutionEvents.AddEventHandler(ezMakeDelegate(&ezGameApplication::Unattended_OnExecutionEvent, this));
   }
+}
+
+// static
+void ezGameApplication::Unattended_MakeWorldDeterministic(ezWorld& ref_world, ezTime fixedTimeStep, ezInt64 iSeed)
+{
+  if (iSeed < 0)
+    return;
+
+  EZ_LOCK(ref_world.GetWriteMarker());
+  ref_world.GetRandomNumberGenerator().Initialize(static_cast<ezUInt64>(iSeed));
+  ref_world.GetClock().SetFixedTimeStep(fixedTimeStep);
 }
 
 void ezGameApplication::Unattended_Finish()

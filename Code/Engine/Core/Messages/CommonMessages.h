@@ -49,6 +49,19 @@ struct EZ_CORE_DLL ezMsgGenericEvent : public ezMessage
   ezVariant m_Value;
 };
 
+/// Sent to all objects of the main world when a benchmark run starts (see ezBenchmark).
+///
+/// A benchmark is started with the '-benchmark' command line option of an ezGameApplication, e.g. ezPlayer.
+/// The scene starts its deterministic benchmark logic when it receives this message, for example a camera flight along a spline.
+/// The scene is run twice: once as a dry run to load all resources, then it is reloaded and the measured run is done.
+struct EZ_CORE_DLL ezMsgBenchmarkStart : public ezMessage
+{
+  EZ_DECLARE_MESSAGE_TYPE(ezMsgBenchmarkStart, ezMessage);
+
+  /// True for the warm-up run that is not measured.
+  bool m_bDryRun = false;
+};
+
 /// Sent when an animation reached its end (either forwards or backwards playing)
 ///
 /// This is sent regardless of whether the animation is played once, looped or back and forth,

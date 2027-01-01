@@ -118,6 +118,12 @@ public:
   /// If the scene was already fully preloaded, the switch happens immediately, without showing a loading screen.
   void LoadScene(ezStringView sSceneFile, ezStringView sPreloadCollection, ezStringView sStartPosition, const ezTransform& startPositionOffset);
 
+  /// Loads the scene again that was last requested with LoadScene(), using the same start position.
+  ///
+  /// Used by the benchmark mode to start the measured run with a fresh scene.
+  /// Returns EZ_FAILURE if LoadScene() was never called, e.g. when a custom game state sets up its worlds itself.
+  ezResult ReloadScene();
+
   /// Convenience function to switch to a loading screen.
   ///
   /// Nothing actually gets loaded. Without further logic, the app will stay in the loading screen indefinitely.
@@ -260,4 +266,9 @@ protected:
 
   ezString m_sTargetSceneSpawnPoint;
   ezTransform m_TargetSceneSpawnOffset = ezTransform::MakeIdentity();
+
+  ezString m_sLastSceneFile;
+  ezString m_sLastPreloadCollection;
+  ezString m_sLastStartPosition;
+  ezTransform m_LastStartPositionOffset = ezTransform::MakeIdentity();
 };

@@ -161,6 +161,19 @@ EZ_END_DYNAMIC_REFLECTED_TYPE;
 
 //////////////////////////////////////////////////////////////////////////
 
+EZ_IMPLEMENT_MESSAGE_TYPE(ezMsgBenchmarkStart);
+EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezMsgBenchmarkStart, 1, ezRTTIDefaultAllocator<ezMsgBenchmarkStart>)
+{
+  EZ_BEGIN_PROPERTIES
+  {
+    EZ_MEMBER_PROPERTY("DryRun", m_bDryRun),
+  }
+  EZ_END_PROPERTIES;
+}
+EZ_END_DYNAMIC_REFLECTED_TYPE;
+
+//////////////////////////////////////////////////////////////////////////
+
 EZ_IMPLEMENT_MESSAGE_TYPE(ezMsgAnimationReachedEnd);
 EZ_BEGIN_DYNAMIC_REFLECTED_TYPE(ezMsgAnimationReachedEnd, 1, ezRTTIDefaultAllocator<ezMsgAnimationReachedEnd>)
 EZ_END_DYNAMIC_REFLECTED_TYPE;

@@ -108,8 +108,10 @@ verlt() {
 PACKAGE_MANAGER=apt
 INSTALL_COMMAND=install
 FORCE_INSTALL=-y
+# LTTng tracing is optional and its UST and tools packages can come from
+# incompatible repositories. Install them separately when tracing is enabled.
 if [ "$Distribution" = "Ubuntu" -a \( "$Version" = "22" -o "$Version" = "24" -o "$Version" = "25" -o "$Version" = "26" \) ] || [ "$Distribution" = "Mint" -a \( "$Version" = "21" -o "$Version" = "22" \) ] || [ "$Distribution" = "Debian" -a "$Version" = "13" ]; then
-  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev liblttng-ust-dev lttng-tools)
+  packages=(cmake build-essential ninja-build libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev libvulkan-dev uuid-dev mold libfreetype-dev libxkbcommon-dev)
 
   # The Jinja2 copy bundled with OpenXR is incompatible with the MarkupSafe version installed on Mint.
   # A system Jinja2 takes precedence over the bundled copy and matches the installed MarkupSafe.
@@ -126,7 +128,7 @@ elif [[ $Distribution = "Arch" ]]; then
     PACKAGE_MANAGER=pacman
     INSTALL_COMMAND=-Sy
     FORCE_INSTALL=--noconfirm
-    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 lttng-ust libxkbcommon)
+    packages=(ncurses cmake ninja libxrandr libxinerama libxcursor libxi libxxf86vm vulkan-headers vulkan-icd-loader mold base-devel freetype2 libxkbcommon)
 else
   >&2 echo "Your Distribution or Distribution version is not supported by this script"
   >&2 echo "Currently supported are:"
