@@ -138,6 +138,8 @@ EZ_BEGIN_STATIC_REFLECTED_TYPE(ezKrautAssetBranchType, ezNoBase, 1, ezRTTINoAllo
     EZ_MEMBER_PROPERTY("BranchMaterial", m_sBranchMaterial)->AddAttributes(new ezAssetBrowserAttribute("CompatibleAsset_Material", "Kraut-Stem")),
     EZ_MEMBER_PROPERTY("BranchContour", m_BranchContour)->AddAttributes(new ezColorAttribute(ezColor::Brown), new ezCurveExtentsAttribute(0.0f, true, 1.0f, true), new ezClampValueAttribute(0.1, 1.0), new ezDefaultValueAttribute(1.0)),
     EZ_MEMBER_PROPERTY("Roundness", m_fRoundnessFactor)->AddAttributes(new ezDefaultValueAttribute(0.5f), new ezClampValueAttribute(0.0f, 1.0f)),
+    EZ_MEMBER_PROPERTY("Knot", m_bKnot),
+    EZ_MEMBER_PROPERTY("JointSize", m_fJointSize)->AddAttributes(new ezDefaultValueAttribute(0.0f), new ezClampValueAttribute(0.0f, 5.0f)),
     EZ_MEMBER_PROPERTY("Flares", m_uiFlares)->AddAttributes(new ezDefaultValueAttribute(0), new ezClampValueAttribute(0, 16)),
     EZ_MEMBER_PROPERTY("FlareWidth", m_fFlareWidth)->AddAttributes(new ezDefaultValueAttribute(2.0f), new ezClampValueAttribute(0.0f, 10.0f)),
     EZ_MEMBER_PROPERTY("FlareWidthCurve", m_FlareWidthCurve)->AddAttributes(new ezColorAttribute(ezColor::FloralWhite), new ezCurveExtentsAttribute(0.0, true, 1.0, true), new ezClampValueAttribute(0.0, 1.0), new ezDefaultValueAttribute(1.0)),
@@ -167,6 +169,8 @@ EZ_BEGIN_STATIC_REFLECTED_TYPE(ezKrautAssetBranchType, ezNoBase, 1, ezRTTINoAllo
     EZ_MEMBER_PROPERTY("EnableLeaves", m_bEnableLeaves)->AddAttributes(new ezGroupAttribute("Appearance: Leaves")),
     EZ_MEMBER_PROPERTY("LeafMaterial", m_sLeafMaterial)->AddAttributes(new ezAssetBrowserAttribute("CompatibleAsset_Material", "Kraut-Leaf")),
     EZ_MEMBER_PROPERTY("BillboardLeaves", m_bBillboardLeaves)->AddAttributes(new ezDefaultValueAttribute(true), new ezHiddenAttribute()),
+    EZ_MEMBER_PROPERTY("AttachedLeaves", m_bAttachedLeaves),
+    EZ_MEMBER_PROPERTY("LeafAngle", m_LeafAngle)->AddAttributes(new ezDefaultValueAttribute(ezAngle::MakeFromDegree(50)), new ezClampValueAttribute(ezAngle::MakeFromDegree(0), ezAngle::MakeFromDegree(180))),
     EZ_MEMBER_PROPERTY("LeafSize", m_fLeafSize)->AddAttributes(new ezDefaultValueAttribute(0.25f), new ezClampValueAttribute(0.01f, 10.0f), new ezSuffixAttribute("m")),
     EZ_MEMBER_PROPERTY("LeafScale", m_LeafScale)->AddAttributes(new ezColorAttribute(ezColor::LightGreen), new ezCurveExtentsAttribute(0.0, true, 1.0, true), new ezClampValueAttribute(0.0, 1.0), new ezDefaultValueAttribute(1.0)),
     EZ_MEMBER_PROPERTY("LeafInterval", m_fLeafInterval)->AddAttributes(new ezDefaultValueAttribute(0.0f), new ezClampValueAttribute(0.0f, 10.0f), new ezSuffixAttribute("m")),
@@ -193,6 +197,7 @@ EZ_BEGIN_STATIC_REFLECTED_TYPE(ezKrautAssetLod, ezNoBase, 1, ezRTTIDefaultAlloca
     EZ_BITFLAGS_MEMBER_PROPERTY("AllowBranch", ezKrautTreeTypeBits, m_AllowBranch),
     EZ_BITFLAGS_MEMBER_PROPERTY("AllowFrond", ezKrautTreeTypeBits, m_AllowFrond),
     EZ_BITFLAGS_MEMBER_PROPERTY("AllowLeaf", ezKrautTreeTypeBits, m_AllowLeaf),
+    EZ_BITFLAGS_MEMBER_PROPERTY("AllowJoints", ezKrautTreeTypeBits, m_AllowJoints),
     EZ_MEMBER_PROPERTY("MaxFrondDetail", m_iMaxFrondDetail)->AddAttributes(new ezDefaultValueAttribute(32), new ezClampValueAttribute(0, 64)),
     EZ_MEMBER_PROPERTY("FrondDetailReduction", m_iFrondDetailReduction)->AddAttributes(new ezDefaultValueAttribute(0), new ezClampValueAttribute(0, 32)),
     EZ_MEMBER_PROPERTY("LodDistance", m_uiLodDistance)->AddAttributes(new ezDefaultValueAttribute(0), new ezClampValueAttribute(0, 1000), new ezSuffixAttribute("m")),
@@ -265,6 +270,7 @@ void ezKrautTreeAssetProperties::PropertyMetaStateEventHandler(ezPropertyMetaSta
     props["AllowBranch"].m_Visibility = lodVis;
     props["AllowFrond"].m_Visibility = lodVis;
     props["AllowLeaf"].m_Visibility = lodVis;
+    props["AllowJoints"].m_Visibility = lodVis;
     props["MaxFrondDetail"].m_Visibility = lodVis;
     props["FrondDetailReduction"].m_Visibility = lodVis;
     props["LodDistance"].m_Visibility = lodVis;
@@ -278,6 +284,7 @@ void ezKrautTreeAssetProperties::PropertyMetaStateEventHandler(ezPropertyMetaSta
     const bool bEnableMesh = e.m_pObject->GetTypeAccessor().GetValue("EnableMesh").ConvertTo<bool>();
     const bool bEnableFronds = e.m_pObject->GetTypeAccessor().GetValue("EnableFronds").ConvertTo<bool>();
     const bool bEnableLeaves = e.m_pObject->GetTypeAccessor().GetValue("EnableLeaves").ConvertTo<bool>();
+    const bool bAttachedLeaves = e.m_pObject->GetTypeAccessor().GetValue("AttachedLeaves").ConvertTo<bool>();
     const bool bHasFlares = e.m_pObject->GetTypeAccessor().GetValue("Flares").ConvertTo<ezUInt32>() > 0;
     const bool bFrondContourOff = e.m_pObject->GetTypeAccessor().GetValue("FrondContourMode").ConvertTo<ezInt32>() == ezKrautFrondContourMode::Off;
     const bool bIsTrunk = e.m_pObject->GetParentProperty().StartsWith("BT_Trunk");
@@ -287,6 +294,8 @@ void ezKrautTreeAssetProperties::PropertyMetaStateEventHandler(ezPropertyMetaSta
     props["BranchMaterial"].m_Visibility = bEnableMesh ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["BranchContour"].m_Visibility = bEnableMesh ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["Roundness"].m_Visibility = bEnableMesh ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
+    props["Knot"].m_Visibility = (bEnableMesh && !bIsTrunk) ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
+    props["JointSize"].m_Visibility = (bEnableMesh && !bIsTrunk) ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["Flares"].m_Visibility = bEnableMesh ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["FlareWidth"].m_Visibility = (bEnableMesh && bHasFlares) ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["FlareWidthCurve"].m_Visibility = (bEnableMesh && bHasFlares) ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
@@ -317,6 +326,8 @@ void ezKrautTreeAssetProperties::PropertyMetaStateEventHandler(ezPropertyMetaSta
     // Leaf properties
     props["LeafMaterial"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["BillboardLeaves"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
+    props["AttachedLeaves"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
+    props["LeafAngle"].m_Visibility = (bEnableLeaves && bAttachedLeaves) ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["LeafSize"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["LeafScale"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
     props["LeafInterval"].m_Visibility = bEnableLeaves ? ezPropertyUiState::Default : ezPropertyUiState::Disabled;
@@ -477,6 +488,8 @@ void CopyKrautConfig(Kraut::SpawnNodeDesc& ref_node, const ezKrautAssetBranchTyp
 
   CopyKrautCurve(ref_node.m_BranchContour, bt.m_BranchContour, 50, 1.0f);
   ref_node.m_fRoundnessFactor = bt.m_fRoundnessFactor;
+  ref_node.m_bKnot = bt.m_bKnot;
+  ref_node.m_fJointSize = bt.m_fJointSize;
   ref_node.m_uiFlares = bt.m_uiFlares;
   ref_node.m_fFlareWidth = bt.m_fFlareWidth;
   CopyKrautCurve(ref_node.m_FlareWidthCurve, bt.m_FlareWidthCurve, 50, 1.0f);
@@ -500,7 +513,9 @@ void CopyKrautConfig(Kraut::SpawnNodeDesc& ref_node, const ezKrautAssetBranchTyp
 
   // Leaves
 
-  ref_node.m_bBillboardLeaves = bt.m_bBillboardLeaves;
+  ref_node.m_bBillboardLeaves = bt.m_bBillboardLeaves && !bt.m_bAttachedLeaves;
+  ref_node.m_bAttachedLeaves = bt.m_bAttachedLeaves;
+  ref_node.m_fLeafAngle = bt.m_LeafAngle.GetDegree();
   ref_node.m_fLeafSize = bt.m_fLeafSize;
   CopyKrautCurve(ref_node.m_LeafScale, bt.m_LeafScale, 25, 1.0f);
   ref_node.m_fLeafInterval = bt.m_fLeafInterval;

@@ -14,7 +14,7 @@ namespace Kraut
 
   void LodDesc::Serialize(aeStreamOut& s) const
   {
-    aeUInt8 uiVersion = 7;
+    aeUInt8 uiVersion = 8;
 
     s << uiVersion;
 
@@ -42,6 +42,9 @@ namespace Kraut
       aeInt8 uiLodMode = m_Mode;
       s << uiLodMode;
     }
+
+    // Version 8
+    s << m_AllowJoints;
   }
 
   void LodDesc::Deserialize(aeStreamIn& s)
@@ -84,6 +87,11 @@ namespace Kraut
       aeInt8 uiLodMode;
       s >> uiLodMode;
       m_Mode = (Kraut::LodMode::Enum)uiLodMode;
+    }
+
+    if (uiVersion >= 8)
+    {
+      s >> m_AllowJoints;
     }
   }
 } // namespace Kraut

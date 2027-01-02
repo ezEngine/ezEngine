@@ -188,6 +188,7 @@ ezStatus ezKrautTreeAssetDocument::WriteKrautAsset(ezStreamWriter& ref_stream) c
       desc.m_LodDesc[n].m_AllowTypes[Kraut::BranchGeometryType::Branch] = lod.m_AllowBranch.GetValue();
       desc.m_LodDesc[n].m_AllowTypes[Kraut::BranchGeometryType::Frond] = lod.m_AllowFrond.GetValue();
       desc.m_LodDesc[n].m_AllowTypes[Kraut::BranchGeometryType::Leaf] = lod.m_AllowLeaf.GetValue();
+      desc.m_LodDesc[n].m_AllowJoints = lod.m_AllowJoints.GetValue();
 
       desc.m_LodDesc[n].m_iMaxFrondDetail = lod.m_iMaxFrondDetail;
       desc.m_LodDesc[n].m_iFrondDetailReduction = lod.m_iFrondDetailReduction;

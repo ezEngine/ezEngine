@@ -52,7 +52,10 @@ namespace Kraut
     //!  Returns a pseudo-random float in range [0; max). All values for "max" are allowed, even 0 and negative numbers.
     float Randf(float max)
     {
-      return ((float(GetRandomNumber() % KRAUT_RAND_MAX - 1) / float(KRAUT_RAND_MAX - 2)) * max);
+      // the smallest number must not wrap around
+      const aeUInt32 uiNumber = GetRandomNumber() % KRAUT_RAND_MAX;
+
+      return ((float(uiNumber == 0 ? 0 : uiNumber - 1) / float(KRAUT_RAND_MAX - 2)) * max);
     }
 
     //!  Returns a pseudo-random float in range [min; max).
